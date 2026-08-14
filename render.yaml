@@ -1,0 +1,82 @@
+# Render Blueprint — Najim Sales Penetration Testing Course Platform
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Why "web service" and not "static site"?
+# This project uses Next.js in standalone mode with API routes, server-side logic,
+# future WebSocket support (mini-services), Prisma DB access, and payment webhooks.
+# Static sites cannot run a Node.js server — Web Service is the only correct choice.
+
+services:
+  - type: web
+    name: najim-sales-platform
+    runtime: node
+    plan: pro  # you mentioned Render Pro account — set to "starter" if needed
+    region: singapore  # closest to India; change to oregon / frankfurt if your users are elsewhere
+    branch: main
+    rootDir: .
+    # Build command: install deps + generate Prisma client + build Next.js (standalone output)
+    buildCommand: |
+      bun install --frozen-lockfile &&
+      bun run db:generate &&
+      bun run build
+    # Start command: run the standalone Next.js server produced by `next build`
+    startCommand: node .next/standalone/server.js
+    # Next.js standalone doesn't copy /public automatically — copy it in buildCommand
+    # (the package.json build script already handles this: see "build" script)
+    healthCheckPath: /
+    healthCheckTimeout: 60
+    autoDeploy: true
+    # Environment variables — set these in the Render dashboard (or via envVarGroups)
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: NEXTAUTH_URL
+        sync: false  # set manually to your Render URL e.g. https://najim-sales-platform.onrender.com
+      - key: NEXTAUTH_SECRET
+        generateValue: true  # Render will auto-generate a secret
+      - key: DATABASE_URL
+        sync: false  # set to your Render Postgres internal connection string
+      - key: RAZORPAY_KEY_ID
+        sync: false  # set after creating Razorpay account
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # Future mini-services (websockets, real-time commands) get their own service blocks below
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Future: PostgreSQL database (uncomment when you start collecting user data)
+# ─────────────────────────────────────────────────────────────────────────────
+#  - type: pserv
+#    name: najim-sales-db
+#    runtime: postgresql
+#    plan: pro
+#    region: singapore
+#    ipAllowList: []  # empty = allow only Render-internal traffic (recommended)
+#    databases:
+#      - name: najim_sales_prod
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Future: WebSocket / real-time mini-service (uncomment when you add live features)
+# ─────────────────────────────────────────────────────────────────────────────
+#  - type: web
+#    name: najim-sales-realtime
+#    runtime: node
+#    plan: pro
+#    region: singapore
+#    branch: main
+#    rootDir: mini-services/realtime
+#    buildCommand: bun install --frozen-lockfile
+#    startCommand: bun run index.ts
+#    envVars:
+#      - key: NODE_ENV
+#        value: production
+#      - key: PORT
+#        value: 3001
+#      - key: DATABASE_URL
+#        fromService:
+#          type: pserv
+#          name: najim-sales-db
+#          envVarKey: DATABASE_URL
