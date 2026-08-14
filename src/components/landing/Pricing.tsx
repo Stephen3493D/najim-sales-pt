@@ -20,7 +20,7 @@ const TRUST = [
   { icon: InfinityIcon, label: 'Lifetime access' },
 ];
 
-export default function Pricing() {
+export default function Pricing({ onReserve }: { onReserve?: () => void }) {
   return (
     <section id="pricing" className="section-y border-t border-border">
       <div className="container-editorial">
@@ -85,6 +85,7 @@ export default function Pricing() {
               {/* CTAs */}
               <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-border">
                 <button
+                  onClick={onReserve}
                   className="btn-primary-physical flex-1 inline-flex items-center justify-center gap-2 h-12 text-sm font-semibold"
                 >
                   Reserve Your Seat — ₹29,500

@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { label: 'FAQ', href: '#faq' },
 ];
 
-export default function Navbar() {
+export default function Navbar({ onReserve }: { onReserve?: () => void }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -68,13 +68,13 @@ export default function Navbar() {
 
             {/* Desktop CTA */}
             <div className="hidden md:flex items-center">
-              <a
-                href="#pricing"
+              <button
+                onClick={onReserve}
                 className="btn-primary-physical inline-flex items-center gap-1.5 h-9 px-4 text-sm font-semibold"
               >
                 Reserve Your Seat
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.25} />
-              </a>
+              </button>
             </div>
 
             {/* Mobile hamburger */}
@@ -132,14 +132,16 @@ export default function Navbar() {
             </div>
 
             <div className="p-5 border-t border-border space-y-3">
-              <a
-                href="#pricing"
-                onClick={() => setMobileOpen(false)}
+              <button
+                onClick={() => {
+                  setMobileOpen(false);
+                  onReserve?.();
+                }}
                 className="btn-primary-physical flex items-center justify-center gap-2 h-11 text-sm font-semibold"
               >
                 Reserve Your Seat — ₹29,500
                 <ArrowRight className="h-4 w-4" />
-              </a>
+              </button>
               <a
                 href="#curriculum"
                 onClick={() => setMobileOpen(false)}

@@ -3,7 +3,7 @@
 import { ArrowRight, Calendar } from 'lucide-react';
 import Reveal from './Reveal';
 
-export default function Hero() {
+export default function Hero({ onReserve }: { onReserve?: () => void }) {
   return (
     <section className="relative pt-28 md:pt-32 pb-12 md:pb-16 overflow-hidden">
       {/* Subtle ambient — no blobs, no glows */}
@@ -44,13 +44,13 @@ export default function Hero() {
 
             <Reveal delay={240}>
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <a
-                  href="#pricing"
+                <button
+                  onClick={onReserve}
                   className="btn-primary-physical inline-flex items-center justify-center gap-2 h-12 px-6 text-sm font-semibold"
                 >
                   Reserve Your Seat
                   <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
-                </a>
+                </button>
                 <a
                   href="#curriculum"
                   className="inline-flex items-center justify-center gap-2 h-12 px-6 text-sm font-medium text-foreground border border-border rounded-lg hover:bg-muted transition-colors"

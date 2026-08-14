@@ -6,12 +6,14 @@ import { ArrowRight } from 'lucide-react';
 /**
  * Subtle sticky purchase bar.
  * - Desktop: "Course · ₹29,500 · Reserve Your Seat →"
- * - Mobile: "₹29,500 · Reserve Your Seat →"
+ * - Mobile: full-width "Reserve Your Seat — ₹29,500" button (normal size, h-12)
  * - Hides when pricing section is in viewport (avoid overlap).
  * - Respects iOS safe area via env(safe-area-inset-bottom).
  * - Only visible after 120px scroll.
+ *
+ * `onReserve` is called when the user clicks to reserve — parent decides what to open.
  */
-export default function MobileCTA() {
+export default function MobileCTA({ onReserve }: { onReserve?: () => void }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -33,6 +35,10 @@ export default function MobileCTA() {
     };
   }, []);
 
+  const handleClick = () => {
+    onReserve?.();
+  };
+
   return (
     <div
       className={`fixed bottom-0 left-0 right-0 z-40 transition-all duration-300 ${
@@ -47,10 +53,19 @@ export default function MobileCTA() {
 
       <div className="bg-background/95 backdrop-blur-xl border-t border-border">
         <div className="container-editorial py-3">
-          <div className="flex items-center justify-between gap-4">
-            {/* Price block — desktop shows label, mobile just price */}
+          {/* Mobile: full-width normal-sized button */}
+          <button
+            onClick={handleClick}
+            className="md:hidden btn-primary-physical w-full inline-flex items-center justify-center gap-2 h-12 text-sm font-semibold"
+          >
+            Reserve Your Seat — ₹29,500
+            <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+          </button>
+
+          {/* Desktop: price + button split layout */}
+          <div className="hidden md:flex items-center justify-between gap-4">
             <div className="flex items-baseline gap-2.5 min-w-0">
-              <span className="hidden md:inline eyebrow">Course</span>
+              <span className="eyebrow">Course</span>
               <span
                 className="text-lg md:text-xl font-semibold text-foreground tabular-nums tracking-tight"
                 style={{ fontFamily: 'var(--font-display)' }}
@@ -62,15 +77,13 @@ export default function MobileCTA() {
               </span>
             </div>
 
-            {/* CTA */}
-            <a
-              href="#pricing"
-              className="btn-primary-physical inline-flex items-center gap-1.5 h-10 px-4 md:px-5 text-sm font-semibold"
+            <button
+              onClick={handleClick}
+              className="btn-primary-physical inline-flex items-center gap-1.5 h-10 px-5 text-sm font-semibold"
             >
-              <span className="hidden sm:inline">Reserve Your Seat</span>
-              <span className="sm:hidden">Reserve</span>
+              Reserve Your Seat
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.25} />
-            </a>
+            </button>
           </div>
         </div>
       </div>
