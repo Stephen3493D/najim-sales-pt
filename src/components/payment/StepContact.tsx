@@ -21,6 +21,12 @@ export default function StepContact({
     onPhoneChange(digits);
   };
 
+  // Indian mobile numbers must start with 6, 7, 8, or 9 and be exactly 10 digits
+  // (Reliance Jio starts with 6, most operators use 7/8/9)
+  // For other countries the rule differs, but we default to India (+91)
+  const isIndianValid =
+    phone.length === 10 && /^[6-9]\d{9}$/.test(phone);
+
   return (
     <div className="px-4 py-5 space-y-5">
       {/* Section title + language toggle */}
@@ -52,14 +58,15 @@ export default function StepContact({
         </label>
         <div className="relative">
           <Mail
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CA3AF]"
+            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CA3AF] pointer-events-none z-10"
             strokeWidth={1.5}
           />
+          {/* Email input — icon (16px) + 12px gap = 28px left padding to clear the icon */}
           <input
             type="email"
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
-            className="rz-input pl-10"
+            className="rz-input rz-input-with-icon"
             placeholder="you@example.com"
             autoComplete="email"
           />
@@ -90,12 +97,9 @@ export default function StepContact({
             maxLength={10}
           />
         </div>
-        {phone.length > 0 && phone.length < 10 && (
-          <p className="text-xs text-[#FF5B5B] mt-1.5">
-            {10 - phone.length} more digit{10 - phone.length !== 1 ? 's' : ''} needed
-          </p>
-        )}
-        {phone.length === 10 && (
+        {/* Only show valid message when the full 10-digit number is valid (starts with 6/7/8/9) */}
+        {/* No "X more digits needed" message — per user request */}
+        {isIndianValid && (
           <p className="text-xs text-[#10B981] mt-1.5 flex items-center gap-1">
             <ShieldCheck className="h-3 w-3" strokeWidth={2} />
             Valid mobile number
@@ -115,26 +119,42 @@ export default function StepContact({
         </span>
       </label>
 
-      {/* Order summary card (collapsible-looking) */}
+      {/* Order summary card — using actual course image now */}
       <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
         <div className="px-4 py-3 flex items-center justify-between bg-white">
           <span className="text-sm font-semibold text-[#111827]">Order summary</span>
           <ChevronDown />
         </div>
-        <div className="border-t border-[#E5E7EB] px-4 py-3 space-y-2 bg-[#FAFAFA]">
+        <div className="border-t border-[#E5E7EB] px-4 py-3 space-y-3 bg-[#FAFAFA]">
           <div className="flex items-start gap-3">
-            <div className="w-12 h-12 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex-shrink-0" />
+            {/* ACTUAL course hero image — not blank blue square */}
+            <div className="w-12 h-12 rounded-md overflow-hidden border border-[#E5E7EB] flex-shrink-0 bg-[#F3F4F6]">
+              {/* Using Next.js Image would require config; using plain img with the public asset */}
+              <img
+                src="/images/hero-lab.png"
+                alt="Penetration Testing course preview"
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+            </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium text-[#111827] leading-tight">
                 Penetration Testing — Zero to Pro
               </div>
               <div className="text-xs text-[#6B7280] mt-0.5">Cohort 07 · Lifetime access</div>
+              {/* Price block — ₹29,500 with ₹45,999 struck-through right below it */}
+              <div className="mt-1.5">
+                <div className="text-sm font-bold text-[#111827] tabular-nums leading-tight">
+                  ₹29,500
+                </div>
+                <div className="text-xs text-[#10B981] line-through tabular-nums leading-tight mt-0.5">
+                  ₹45,999
+                </div>
+              </div>
             </div>
-            <div className="text-sm font-bold text-[#111827] tabular-nums">₹29,500</div>
-          </div>
-          <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB]">
-            <span className="text-xs text-[#6B7280]">Qty. 1</span>
-            <span className="text-xs text-[#10B981] line-through">₹45,999</span>
+            <div className="text-xs text-[#6B7280] flex-shrink-0">
+              Qty. 1
+            </div>
           </div>
         </div>
       </div>

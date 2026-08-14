@@ -8,6 +8,7 @@ import StepCardEntry from './StepCardEntry';
 import StepBankRedirect from './StepBankRedirect';
 import StepPaymentSuccess from './StepPaymentSuccess';
 import StepPaymentFailed from './StepPaymentFailed';
+import ContinueButton from './ContinueButton';
 
 type Step =
   | 'contact'
@@ -187,7 +188,7 @@ export default function PaymentFlow({
   return null;
 }
 
-/* Sticky footer — shared price + CTA */
+/* Sticky footer — shared price + CTA using ContinueButton with 3-dot loader */
 function Footer({
   amount,
   ctaLabel,
@@ -209,13 +210,11 @@ function Footer({
           View Details ⌄
         </button>
       </div>
-      <button
-        onClick={onCta}
+      <ContinueButton
+        label={ctaLabel}
         disabled={ctaDisabled}
-        className="rz-cta min-w-[140px]"
-      >
-        {ctaLabel}
-      </button>
+        onClick={onCta}
+      />
     </div>
   );
 }

@@ -356,6 +356,14 @@
   box-shadow: none;
 }
 
+/* Input with leading icon — overrides padding-left to make room for the icon */
+.rz-input-with-icon {
+  padding-left: 40px !important;
+}
+.rz-input-with-icon:focus {
+  padding-left: 39px !important; /* compensate for 2px focus border */
+}
+
 /* Razorpay-style primary CTA — black, full-width, white text */
 .rz-cta {
   display: inline-flex;
@@ -519,6 +527,83 @@ body.payment-flow-open {
    End Razorpay payment flow styles
    ============================================================ */
 
+/* ============================================================
+   LOADING TRANSITION — 3-dot wave loader
+   ============================================================ */
+
+@keyframes loading-wave {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-14px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1.5); /* bounce up */
+  }
+  60% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1.5); /* bounce down at rest */
+  }
+}
+
+/* Continue button — 3-dot inline loader (inside the button) */
+.btn-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-loader-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  animation: btn-dot-wave 900ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.btn-loader-dot:nth-child(1) { animation-delay: 0ms; }
+.btn-loader-dot:nth-child(2) { animation-delay: 150ms; }
+.btn-loader-dot:nth-child(3) { animation-delay: 300ms; }
+
+@keyframes btn-dot-wave {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(-7px);
+    opacity: 0.85;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1.5);
+  }
+  60% {
+    transform: translateY(0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1.5);
+  }
+}
+
+/* QR code reveal animation */
+.qr-reveal {
+  animation: qr-fade-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes qr-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+/* QR code blur overlay (covers QR until "Show QR" is clicked) */
+.qr-blur-overlay {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  background-color: rgba(255, 255, 255, 0.5);
+}
+
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
@@ -533,3 +618,4 @@ body.payment-flow-open {
     transform: none;
   }
 }
+/* rebuild trigger */

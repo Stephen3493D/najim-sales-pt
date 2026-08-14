@@ -343,21 +343,22 @@ export default function CartSheet({ open, onOpenChange, onProceedToPay }: CartSh
                     id="cart-tnc"
                     checked={tncAccepted}
                     onCheckedChange={(v) => setTncAccepted(v === true)}
-                    className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground"
+                    className="mt-0.5 flex-shrink-0 data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-primary-foreground"
                   />
                   <Label
                     htmlFor="cart-tnc"
-                    className="text-xs text-muted-foreground leading-relaxed cursor-pointer select-none"
+                    className="text-[13px] leading-[1.5] cursor-pointer select-none block"
+                    style={{ wordBreak: 'break-word', hyphens: 'auto' }}
                   >
-                    I agree to the{' '}
-                    <a href="#" className="text-foreground underline underline-offset-2 hover:text-primary">
+                    <span className="text-muted-foreground">I agree to the </span>
+                    <a href="#" className="text-foreground underline underline-offset-2 hover:text-primary whitespace-nowrap">
                       Terms of Service
-                    </a>{' '}
-                    and{' '}
-                    <a href="#" className="text-foreground underline underline-offset-2 hover:text-primary">
+                    </a>
+                    <span className="text-muted-foreground"> and </span>
+                    <a href="#" className="text-foreground underline underline-offset-2 hover:text-primary whitespace-nowrap">
                       Refund Policy
                     </a>
-                    . I understand this is a 6-month live program with a 7-day refund window.
+                    <span className="text-muted-foreground">. I understand this is a 6-month live program with a 7-day refund window.</span>
                   </Label>
                 </div>
                 {submitAttempted && !tncAccepted && (

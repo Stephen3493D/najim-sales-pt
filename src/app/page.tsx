@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Navbar from '@/components/landing/Navbar';
 import Hero from '@/components/landing/Hero';
 import TrustStrip from '@/components/landing/TrustStrip';
@@ -16,6 +16,7 @@ import Footer from '@/components/landing/Footer';
 import MobileCTA from '@/components/landing/MobileCTA';
 import CartSheet from '@/components/landing/CartSheet';
 import PaymentFlow from '@/components/payment/PaymentFlow';
+import LoadingTransition from '@/components/payment/LoadingTransition';
 
 const COURSE_ITEM = {
   id: 'penetration-testing-zero-to-pro',
@@ -29,6 +30,7 @@ const COURSE_ITEM = {
 
 export default function Home() {
   const [cartOpen, setCartOpen] = useState(false);
+  const [loadingTransition, setLoadingTransition] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [cartQty, setCartQty] = useState(1);
   const [cartEmail, setCartEmail] = useState('');
@@ -46,10 +48,23 @@ export default function Home() {
   const openCart = useCallback(() => setCartOpen(true), []);
   const closeCart = useCallback(() => setCartOpen(false), []);
 
+  // Use a ref to avoid stale closure in handleLoadingComplete
+  const pendingPaymentRef = useRef<{ email: string; qty: number } | null>(null);
+
   const startPayment = useCallback((email: string, qty: number) => {
-    setCartEmail(email);
-    setCartQty(qty);
+    pendingPaymentRef.current = { email, qty };
     setCartOpen(false);
+    // Show loading transition for 3 seconds, then open payment flow
+    setLoadingTransition(true);
+  }, []);
+
+  const handleLoadingComplete = useCallback(() => {
+    const pending = pendingPaymentRef.current;
+    if (pending) {
+      setCartEmail(pending.email);
+      setCartQty(pending.qty);
+    }
+    setLoadingTransition(false);
     setPaymentOpen(true);
   }, []);
 
@@ -90,6 +105,11 @@ export default function Home() {
         onOpenChange={(v) => (v ? openCart() : closeCart())}
         onProceedToPay={startPayment}
       />
+
+      {/* Loading transition — blurred background + 3-dot wave loader (3s) */}
+      {loadingTransition && (
+        <LoadingTransition duration={3000} onComplete={handleLoadingComplete} />
+      )}
 
       {/* Payment flow — full-screen overlay */}
       {paymentOpen && (

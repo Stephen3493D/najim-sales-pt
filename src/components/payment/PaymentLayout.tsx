@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaymentLayoutProps {
   /** Current active step in the stepper */
@@ -26,6 +26,14 @@ interface PaymentLayoutProps {
  * - Sticky bottom bar (price + Continue button) — pinned to viewport bottom
  *
  * Stepper steps: Contact > Payment (we skip Address because this is a digital course)
+ *
+ * Layout math for stepper:
+ * - Two text labels ("Contact", "Payment") separated by a ">" chevron
+ * - Centered horizontally as a group
+ * - Active step gets a dark navy pill background (#1E3A8A) with white text
+ * - Inactive step is plain white text with 80% opacity
+ * - The chevron is centered between them (gap-2 on each side)
+ * - Vertically positioned with proper padding (px-4 pb-3 pt-1) so it doesn't touch the white rounded card below
  */
 export default function PaymentLayout({
   currentStep,
@@ -95,24 +103,31 @@ export default function PaymentLayout({
           </div>
         </div>
 
-        {/* Stepper row */}
-        <div className="flex items-center gap-2 px-4 pb-3">
-          {steps.map((step, i) => (
-            <div key={step.key} className="flex items-center gap-2">
-              {i === activeIndex ? (
-                <span className="rz-stepper-pill">{step.label}</span>
-              ) : (
-                <span className="rz-stepper-text">{step.label}</span>
-              )}
-              {i < steps.length - 1 && (
-                <ChevronLeft
-                  className="h-3 w-3 text-white/60 rotate-180"
-                  strokeWidth={2.5}
-                  aria-hidden
-                />
-              )}
-            </div>
-          ))}
+        {/* Stepper row — Contact > Payment, centered as a group */}
+        {/* Math: container is centered via justify-center. Inside, items are in a row.
+            Active step = dark navy pill. Inactive = plain white text.
+            Chevron between them, gap-1.5 on each side. */}
+        <div className="flex items-center justify-center gap-1.5 px-4 pb-4 pt-1">
+          {/* Step 1 — Contact */}
+          {activeIndex === 0 ? (
+            <span className="rz-stepper-pill">{steps[0].label}</span>
+          ) : (
+            <span className="rz-stepper-text">{steps[0].label}</span>
+          )}
+
+          {/* Center chevron — visually between the two labels */}
+          <ChevronRight
+            className="h-3 w-3 text-white/60"
+            strokeWidth={2.5}
+            aria-hidden
+          />
+
+          {/* Step 2 — Payment */}
+          {activeIndex === 1 ? (
+            <span className="rz-stepper-pill">{steps[1].label}</span>
+          ) : (
+            <span className="rz-stepper-text">{steps[1].label}</span>
+          )}
         </div>
       </header>
 
