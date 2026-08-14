@@ -42,6 +42,8 @@ interface CartItem {
 interface CartSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called with (email, quantity) when user clicks "Proceed to Pay" and all validation passes */
+  onProceedToPay?: (email: string, quantity: number) => void;
 }
 
 const COURSE_ITEM: CartItem = {
@@ -64,7 +66,7 @@ const formatINR = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-export default function CartSheet({ open, onOpenChange }: CartSheetProps) {
+export default function CartSheet({ open, onOpenChange, onProceedToPay }: CartSheetProps) {
   const [items, setItems] = useState<CartItem[]>([
     { ...COURSE_ITEM, quantity: 1 },
   ]);
@@ -125,16 +127,8 @@ export default function CartSheet({ open, onOpenChange }: CartSheetProps) {
     setSubmitAttempted(true);
     if (!canSubmit) return;
 
-    // TODO: replace with real Razorpay / backend flow in next iteration
-    console.log('Proceeding to pay with:', {
-      items: items.map((i) => ({ id: i.id, name: i.name, qty: i.quantity, price: i.price })),
-      email: email.trim(),
-      tncAccepted,
-      total: subtotal,
-    });
-
-    // For now: just close the cart. Next iteration will route to payment.
-    onOpenChange(false);
+    const totalQty = items.reduce((sum, it) => sum + it.quantity, 0);
+    onProceedToPay?.(email.trim(), totalQty);
   };
 
   return (

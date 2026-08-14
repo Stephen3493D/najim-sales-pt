@@ -77,6 +77,28 @@
 
   --destructive: #E5484D;
 
+  /* Razorpay payment-flow tokens — overrides for the checkout UI */
+  --rz-blue: #2563EB;           /* primary brand blue (header bg) */
+  --rz-blue-dark: #1E3A8A;      /* active stepper pill bg */
+  --rz-blue-soft: #EFF6FF;      /* very light blue tint for selected rows */
+  --rz-black: #111827;          /* primary CTA button bg */
+  --rz-black-deep: #0F172A;     /* alt CTA bg, almost-black navy */
+  --rz-success: #00B356;        /* success page full-bg green */
+  --rz-success-bright: #22C55E; /* inner success icon circle */
+  --rz-success-ring: #D1FAE5;  /* outer success icon ring (lime) */
+  --rz-error: #FF5B5B;          /* payment failed red */
+  --rz-lavender: #E8EAFF;       /* failure modal header curve */
+  --rz-mint: #ECFEFF;           /* coupons / offer tint */
+  --rz-mint-emerald: #10B981;   /* offer green */
+  --rz-mint-emerald-text: #059669;
+  --rz-mint-emerald-bg: #D1FAE5;
+  --rz-text-primary: #111827;
+  --rz-text-secondary: #6B7280;
+  --rz-border: #E5E7EB;
+  --rz-input-bg: #F9FAFB;
+  --rz-focus-border: #000000;
+  --rz-blue-link: #2563EB;
+
   --border: #1F242A;
   --input: #1F242A;
   --ring: #5B8CFF;
@@ -284,6 +306,219 @@
     background: linear-gradient(to bottom, var(--primary), transparent);
   }
 }
+
+/* ============================================================
+   RAZORPAY PAYMENT FLOW — full-screen overlay
+   Mobile-first, 390px viewport reference
+   ============================================================ */
+
+.payment-flow {
+  /* The payment flow has its own light-mode palette, independent of the dark landing site */
+  --background: #FFFFFF;
+  --foreground: #111827;
+  --card: #FFFFFF;
+  --card-foreground: #111827;
+  --border: #E5E7EB;
+  --muted: #F9FAFB;
+  --muted-foreground: #6B7280;
+  --primary: #2563EB;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F3F4F6;
+  --secondary-foreground: #111827;
+  --input: #F9FAFB;
+  --ring: #2563EB;
+}
+
+.payment-flow * {
+  border-color: var(--border);
+}
+
+/* Razorpay-style input field */
+.rz-input {
+  width: 100%;
+  background-color: #FFFFFF;
+  border: 1px solid var(--rz-border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 16px;
+  color: var(--rz-text-primary);
+  transition: border-color var(--motion-fast) var(--ease-out),
+              box-shadow var(--motion-fast) var(--ease-out);
+  outline: none;
+}
+.rz-input::placeholder {
+  color: #9CA3AF;
+}
+.rz-input:focus {
+  border-color: var(--rz-focus-border);
+  border-width: 2px;
+  padding: 13px 15px; /* compensate for 2px border */
+  box-shadow: none;
+}
+
+/* Razorpay-style primary CTA — black, full-width, white text */
+.rz-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background-color: var(--rz-black);
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 16px;
+  border-radius: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border: none;
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out),
+              background-color var(--motion-fast) var(--ease-out);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.rz-cta:hover:not(:disabled) {
+  background-color: #1F2937;
+  transform: translateY(-1px);
+}
+.rz-cta:active:not(:disabled) {
+  transform: translateY(0);
+}
+.rz-cta:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Razorpay-style stepper pill */
+.rz-stepper-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--rz-blue-dark);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rz-stepper-text {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Razorpay-style list item row */
+.rz-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background-color: #FFFFFF;
+  border: none;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+  text-align: left;
+}
+.rz-list-item:hover {
+  background-color: var(--rz-blue-soft);
+}
+.rz-list-item + .rz-list-item {
+  border-top: 1px solid var(--rz-border);
+}
+
+/* Razorpay-style green offer badge */
+.rz-offer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--rz-mint-emerald-bg);
+  color: var(--rz-mint-emerald-text);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Payment flow entrance/exit animation */
+.flow-enter {
+  animation: flow-enter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes flow-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.step-enter {
+  animation: step-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes step-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Progress bar animation for bank-redirect loading */
+.rz-progress-bar {
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+.rz-progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: #FFFFFF;
+  border-radius: 999px;
+  transform: translateX(-100%);
+  animation: rz-progress 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes rz-progress {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(0%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Success checkmark draw animation */
+.rz-success-check {
+  animation: rz-check-pop 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes rz-check-pop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Error shake animation */
+.rz-error-shake {
+  animation: rz-shake 400ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes rz-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-3px); }
+  40%, 60% { transform: translateX(3px); }
+}
+
+/* Mobile-only: prevent body scroll when flow is active */
+body.payment-flow-open {
+  overflow: hidden;
+}
+
+/* ============================================================
+   End Razorpay payment flow styles
+   ============================================================ */
+
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
