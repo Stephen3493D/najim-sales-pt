@@ -1,22 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Penetration Testing from Zero to Pro | Najim Sales",
+  title: "Penetration Testing from Zero to Pro · Najim Sales",
   description:
-    "Master ethical hacking & penetration testing from absolute beginner to professional level. 200+ hours of live classes, hands-on labs, real-world projects, and industry-recognized certification prep. Original price ₹45,999 — now just ₹29,500.",
+    "A 6-month practitioner-led program in ethical penetration testing. Live instruction, hands-on labs, capstone engagements, and certification preparation.",
   keywords: [
     "Penetration Testing",
     "Ethical Hacking",
@@ -24,26 +32,25 @@ export const metadata: Metadata = {
     "Najim Sales",
     "Pentesting",
     "Bug Bounty",
-    "CEH",
     "OSCP",
+    "Red Team",
   ],
   authors: [{ name: "Najim Sales" }],
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "/favicon.svg",
   },
   openGraph: {
-    title: "Penetration Testing from Zero to Pro | Najim Sales",
+    title: "Penetration Testing from Zero to Pro · Najim Sales",
     description:
-      "Master ethical hacking & penetration testing from absolute beginner to professional level. 200+ hours of live classes, hands-on labs, real-world projects.",
-    url: "https://najimsales.com",
+      "A 6-month practitioner-led program in ethical penetration testing. Live instruction, hands-on labs, capstone engagements.",
     siteName: "Najim Sales",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Penetration Testing from Zero to Pro | Najim Sales",
+    title: "Penetration Testing from Zero to Pro · Najim Sales",
     description:
-      "Master ethical hacking & penetration testing from absolute beginner to professional level.",
+      "A 6-month practitioner-led program in ethical penetration testing.",
   },
 };
 
@@ -55,7 +62,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} antialiased bg-background text-foreground`}
       >
         {children}
         <Toaster />

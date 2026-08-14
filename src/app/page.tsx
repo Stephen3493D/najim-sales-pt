@@ -2,11 +2,14 @@
 
 import Navbar from '@/components/landing/Navbar';
 import Hero from '@/components/landing/Hero';
-import Features from '@/components/landing/Features';
+import TrustStrip from '@/components/landing/TrustStrip';
+import SkillMap from '@/components/landing/SkillMap';
+import WhyThisCourse from '@/components/landing/WhyThisCourse';
+import SeeWhatYouGet from '@/components/landing/SeeWhatYouGet';
 import Curriculum from '@/components/landing/Curriculum';
 import Instructor from '@/components/landing/Instructor';
 import Testimonials from '@/components/landing/Testimonials';
-import FinalCTA from '@/components/landing/FinalCTA';
+import Pricing from '@/components/landing/Pricing';
 import FAQ from '@/components/landing/FAQ';
 import Footer from '@/components/landing/Footer';
 import MobileCTA from '@/components/landing/MobileCTA';
@@ -17,18 +20,20 @@ export default function Home() {
       <Navbar />
       <main className="flex-1">
         <Hero />
-        <Features />
+        <TrustStrip />
+        <SkillMap />
+        <WhyThisCourse />
+        <SeeWhatYouGet />
         <Curriculum />
         <Instructor />
         <Testimonials />
-        <FinalCTA />
+        <Pricing />
         <FAQ />
       </main>
       <Footer />
-      {/* Sticky mobile CTA — adds bottom padding to body via spacer on small screens */}
       <MobileCTA />
-      {/* Spacer so content above footer doesn't get hidden behind mobile CTA */}
-      <div className="h-20 md:hidden" aria-hidden="true" />
+      {/* Spacer for mobile so content above footer doesn't get hidden behind sticky CTA */}
+      <div className="h-16 md:hidden" aria-hidden="true" />
     </div>
   );
 }

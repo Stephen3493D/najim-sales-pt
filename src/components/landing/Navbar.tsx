@@ -1,15 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Shield, Menu, X, Lock, ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Menu, X, ArrowRight } from 'lucide-react';
 
 const NAV_LINKS = [
-  { label: 'Overview', href: '#overview' },
   { label: 'Curriculum', href: '#curriculum' },
+  { label: 'Outcomes', href: '#outcomes' },
   { label: 'Instructor', href: '#instructor' },
-  { label: 'Reviews', href: '#reviews' },
+  { label: 'Pricing', href: '#pricing' },
   { label: 'FAQ', href: '#faq' },
 ];
 
@@ -24,13 +22,8 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Lock body scroll when mobile menu open
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
@@ -41,61 +34,46 @@ export default function Navbar() {
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           scrolled
-            ? 'bg-background/85 backdrop-blur-xl border-b border-border shadow-lg shadow-black/40'
-            : 'bg-transparent'
+            ? 'bg-background/85 backdrop-blur-xl border-b border-border'
+            : 'bg-transparent border-b border-transparent'
         }`}
       >
-        <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <nav className="container-editorial">
           <div className="flex h-16 items-center justify-between">
-            {/* Brand */}
-            <a href="#" className="flex items-center gap-2 group" aria-label="Najim Sales Home">
-              <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-500/30 transition-transform group-hover:scale-105">
-                <Shield className="h-5 w-5 text-black" strokeWidth={2.5} />
-                <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400" />
-                </span>
-              </div>
-              <div className="flex flex-col leading-none">
-                <span className="text-base font-bold tracking-tight text-foreground">
-                  Najim<span className="text-emerald-400">Sales</span>
-                </span>
-                <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Cyber Academy
-                </span>
-              </div>
+            {/* Brand — minimal, no shield icon */}
+            <a href="#" className="flex items-center gap-2.5 group" aria-label="Najim Sales — home">
+              <span
+                className="font-display text-base font-semibold tracking-tight text-foreground"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Najim<span className="text-primary">.</span>Sales
+              </span>
+              <span className="hidden sm:inline eyebrow text-[10px] border-l border-border pl-2.5 ml-0.5">
+                Cyber Academy
+              </span>
             </a>
 
-            {/* Desktop nav */}
-            <div className="hidden md:flex items-center gap-1">
+            {/* Desktop nav — minimal labels */}
+            <div className="hidden md:flex items-center gap-7">
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:bg-secondary/60"
+                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-200"
                 >
                   {link.label}
                 </a>
               ))}
             </div>
 
-            {/* Desktop actions */}
-            <div className="hidden md:flex items-center gap-3">
-              <Badge
-                variant="outline"
-                className="hidden lg:flex items-center gap-1 border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+            {/* Desktop CTA */}
+            <div className="hidden md:flex items-center">
+              <a
+                href="#pricing"
+                className="btn-primary-physical inline-flex items-center gap-1.5 h-9 px-4 text-sm font-semibold"
               >
-                <Lock className="h-3 w-3" />
-                Secure Checkout
-              </Badge>
-              <a href="#buy">
-                <Button
-                  size="sm"
-                  className="bg-emerald-500 text-black hover:bg-emerald-400 font-semibold shadow-lg shadow-emerald-500/20"
-                >
-                  Enroll Now
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
+                Reserve Your Seat
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.25} />
               </a>
             </div>
 
@@ -103,7 +81,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-md text-foreground hover:bg-secondary"
+              className="md:hidden inline-flex h-10 w-10 items-center justify-center text-foreground"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -119,50 +97,55 @@ export default function Navbar() {
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="absolute top-0 right-0 h-full w-[82%] max-w-sm bg-card border-l border-border shadow-2xl flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600">
-                  <Shield className="h-4 w-4 text-black" strokeWidth={2.5} />
-                </div>
-                <span className="font-bold text-foreground">
-                  Najim<span className="text-emerald-400">Sales</span>
-                </span>
-              </div>
+          <div className="absolute top-0 right-0 h-full w-[85%] max-w-sm bg-background border-l border-border flex flex-col">
+            <div className="flex items-center justify-between px-5 h-16 border-b border-border">
+              <span
+                className="font-semibold text-base text-foreground"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Najim<span className="text-primary">.</span>Sales
+              </span>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-secondary"
+                className="inline-flex h-9 w-9 items-center justify-center text-muted-foreground hover:text-foreground"
                 aria-label="Close menu"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-1">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-md px-4 py-3 text-base font-medium text-foreground hover:bg-secondary transition-colors"
-                >
-                  {link.label}
-                </a>
-              ))}
+            <div className="flex-1 overflow-y-auto px-5 py-6">
+              <div className="eyebrow mb-4">Navigation</div>
+              <div className="space-y-1">
+                {NAV_LINKS.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-between py-3 text-base font-medium text-foreground border-b border-border"
+                  >
+                    {link.label}
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                  </a>
+                ))}
+              </div>
             </div>
 
-            <div className="p-4 border-t border-border space-y-3">
-              <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                <Lock className="h-3 w-3 text-emerald-400" />
-                256-bit SSL Secure Checkout
-              </div>
-              <a href="#buy" onClick={() => setMobileOpen(false)}>
-                <Button
-                  className="w-full bg-emerald-500 text-black hover:bg-emerald-400 font-semibold shadow-lg shadow-emerald-500/20"
-                >
-                  Enroll Now — ₹29,500
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
+            <div className="p-5 border-t border-border space-y-3">
+              <a
+                href="#pricing"
+                onClick={() => setMobileOpen(false)}
+                className="btn-primary-physical flex items-center justify-center gap-2 h-11 text-sm font-semibold"
+              >
+                Reserve Your Seat — ₹29,500
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <a
+                href="#curriculum"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-center h-11 text-sm font-medium text-muted-foreground border border-border rounded-lg hover:bg-muted"
+              >
+                Explore Curriculum
               </a>
             </div>
           </div>
