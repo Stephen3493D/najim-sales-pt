@@ -53,6 +53,8 @@ export default function Home() {
   const openCart = useCallback(() => {
     if (isDesktop) {
       setShowDesktopWarning(true);
+      // Auto-dismiss after 5 seconds
+      setTimeout(() => setShowDesktopWarning(false), 5000);
       return;
     }
     setCartOpen(true);
@@ -121,79 +123,26 @@ export default function Home() {
       <MobileCTA onReserve={openCart} />
       <div className="h-16 md:hidden" aria-hidden="true" />
 
-      {/* Desktop warning — shows when user tries to checkout on PC */}
+      {/* Desktop toast — simple red text at bottom, auto-dismisses in 5s */}
       {showDesktopWarning && (
         <div
-          className="fixed inset-0 z-[200] flex items-center justify-center"
-          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)', backdropFilter: 'blur(8px)' }}
-          onClick={() => setShowDesktopWarning(false)}
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            color: '#EF4444',
+            fontSize: '14px',
+            fontWeight: 500,
+            backgroundColor: 'rgba(11, 13, 15, 0.9)',
+            padding: '12px 24px',
+            borderRadius: '8px',
+            zIndex: 200,
+            textAlign: 'center',
+            maxWidth: '90vw',
+          }}
         >
-          <div
-            style={{
-              backgroundColor: '#111418',
-              border: '1px solid #EF4444',
-              borderRadius: '16px',
-              padding: '32px 28px',
-              maxWidth: '380px',
-              textAlign: 'center',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 20px',
-              }}
-            >
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                <path d="M12 9 V13 M12 17 H12.01" stroke="#EF4444" strokeWidth="2.5" strokeLinecap="round" />
-                <circle cx="12" cy="12" r="10" stroke="#EF4444" strokeWidth="2" fill="none" />
-              </svg>
-            </div>
-            <h3
-              style={{
-                fontSize: '20px',
-                fontWeight: 700,
-                color: '#FFFFFF',
-                marginBottom: '10px',
-              }}
-            >
-              Mobile Checkout Only
-            </h3>
-            <p
-              style={{
-                fontSize: '14px',
-                color: '#9CA3AF',
-                lineHeight: 1.6,
-                marginBottom: '20px',
-              }}
-            >
-              For your security, checkout is only available on mobile devices.
-              Please open this page on your phone to complete your purchase.
-            </p>
-            <button
-              onClick={() => setShowDesktopWarning(false)}
-              style={{
-                width: '100%',
-                height: '44px',
-                borderRadius: '10px',
-                backgroundColor: '#EF4444',
-                color: '#FFFFFF',
-                fontSize: '14px',
-                fontWeight: 600,
-                border: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Got it
-            </button>
-          </div>
+          For the best checkout experience, please open this page on a mobile device.
         </div>
       )}
 
