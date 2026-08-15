@@ -71,13 +71,13 @@ export default function PaymentLayout({
             <ChevronLeft className="h-6 w-6" strokeWidth={2.5} />
           </button>
 
-          {/* Brand avatar — circle with letter N */}
+          {/* Brand avatar — rounded box with letter N */}
           <div
             className="flex items-center justify-center font-bold"
             style={{
               width: '40px',
               height: '40px',
-              borderRadius: '50%',
+              borderRadius: '10px',
               backgroundColor: 'rgba(255, 255, 255, 0.2)',
               color: '#FFFFFF',
               fontSize: '18px',
