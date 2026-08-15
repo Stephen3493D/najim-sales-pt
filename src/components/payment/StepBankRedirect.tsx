@@ -27,6 +27,7 @@ interface StepBankRedirectProps {
 export default function StepBankRedirect({
   amount,
   merchantName = 'Najim.Sales',
+  onComplete,
 }: StepBankRedirectProps) {
   const [progress, setProgress] = useState(0);
   const onCompleteRef = useRef(onComplete);
