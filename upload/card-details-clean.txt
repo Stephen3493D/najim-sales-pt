@@ -1,0 +1,1233 @@
+<html dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Razorpay Checkout</title>
+<link rel="icon" href="DATA_URL">
+<meta name="viewport" content="user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1">
+<link type="text/css" rel="stylesheet" id="dark-mode-custom-link">
+<link type="text/css" rel="stylesheet" id="dark-mode-general-link">
+<style lang="en" type="text/css" id="dark-mode-custom-style">
+</style>
+<style lang="en" type="text/css" id="dark-mode-native-style">
+</style>
+<style lang="en" type="text/css" id="dark-mode-native-sheet">
+</style>
+<script src="https://checkout-static-next.razorpay.com/build/4ba7fe65ac7971c3baeebbb80153d9cb95396e72/v2-entry.modern.js" crossorigin="anonymous">
+</script>
+<link rel="stylesheet" type="text/css" href="https://checkout-static-next.razorpay.com/build/chunks/v2.f5ec8689.48286.css" class="native-dark-class-original">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-6a2a8aa6.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-63b7becf.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-1295c809.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-9493e648.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-0475379c.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-8e09fec1.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-0cdb2671.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-dfcf9829.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-7dab1f9b.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-98b264e8.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-4e1fd2f1.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-3a998ce6.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-1c4fe1ae.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-f3ce3ac2.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-93b35810.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-card-55fa7d05.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-e265f62b.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-8c45dbdf.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-653d7122.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-78c4c8e8.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-d2356354.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-5ea2e3a0.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-checkout-payment-fc98d077.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-d628a89b.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-d19f269f.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-apple-pay-method-button-430db513.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-card-block-6dcd3f01.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-apple-pay-button-78e6a3c5.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-c0f42764.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-upi-qr-fe4b20f7.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-emi-block-b255e82f.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-2a28b74b.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-upi-block-2199ceb9.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-netbanking-block-36b0c140.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-wallet-block-de356165.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-otp-4e35ae00.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-paylater-block-77aba6ba.modern.js">
+<link charset="utf-8" rel="prefetch" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-nach-block-6e018f18.modern.js">
+<link charset="utf-8" rel="preload" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-magic-entry-60209780.modern.js">
+<link charset="utf-8" rel="preload" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-v2-magic-entry-helper-51c7e288.modern.js">
+<link charset="utf-8" rel="preload" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-v2-magic-icons-00edd052.modern.js">
+<link charset="utf-8" rel="preload" as="script" href="https://checkout-static-next.razorpay.com/build/./chunks/v2-entry-v2-magic-icon-common-4335cbb6.modern.js">
+<meta name="theme-color" content="#2950DA"> 
+  <style>
+    :root{--on-surface-0: 240deg 60% 0%;
+--on-surface-10: 240deg 60% 5%;
+--on-surface-25: 240deg 60% 5%;
+--on-surface-50: 240deg 60% 5%;
+--on-surface-100: 240deg 60% 5%;
+--on-surface-200: 240deg 60% 5%;
+--on-surface-300: 240deg 60% 100%;
+--on-surface-400: 240deg 60% 100%;
+--on-surface-500: 240deg 60% 100%;
+--on-surface-600: 240deg 60% 100%;
+--on-surface-700: 240deg 60% 100%;
+--on-surface-800: 240deg 60% 100%;
+--on-surface-900: 240deg 60% 100%;
+--on-surface-950: 240deg 60% 100%;
+--on-surface-1000: 240deg 60% 100%;
+--on-surface: 240deg 60% 5%;
+--on-primary-0: 227deg 71% 0%;
+--on-primary-10: 227deg 71% 5%;
+--on-primary-25: 227deg 71% 5%;
+--on-primary-50: 227deg 71% 5%;
+--on-primary-100: 227deg 71% 5%;
+--on-primary-200: 227deg 71% 5%;
+--on-primary-300: 227deg 71% 100%;
+--on-primary-400: 227deg 71% 100%;
+--on-primary-500: 227deg 71% 100%;
+--on-primary-600: 227deg 71% 100%;
+--on-primary-700: 227deg 71% 100%;
+--on-primary-800: 227deg 71% 100%;
+--on-primary-900: 227deg 71% 100%;
+--on-primary-950: 227deg 71% 100%;
+--on-primary-1000: 227deg 71% 100%;
+--on-primary: 227deg 71% 100%;
+--on-success-0: 155deg 100% 0%;
+--on-success-10: 155deg 100% 5%;
+--on-success-25: 155deg 100% 5%;
+--on-success-50: 155deg 100% 5%;
+--on-success-100: 155deg 100% 5%;
+--on-success-200: 155deg 100% 5%;
+--on-success-300: 155deg 100% 5%;
+--on-success-400: 155deg 100% 5%;
+--on-success-500: 155deg 100% 5%;
+--on-success-600: 155deg 100% 5%;
+--on-success-700: 155deg 100% 100%;
+--on-success-800: 155deg 100% 100%;
+--on-success-900: 155deg 100% 100%;
+--on-success-950: 155deg 100% 100%;
+--on-success-1000: 155deg 100% 100%;
+--on-success: 155deg 100% 100%;
+--on-danger-0: 0deg 84% 0%;
+--on-danger-10: 0deg 84% 5%;
+--on-danger-25: 0deg 84% 5%;
+--on-danger-50: 0deg 84% 5%;
+--on-danger-100: 0deg 84% 5%;
+--on-danger-200: 0deg 84% 5%;
+--on-danger-300: 0deg 84% 100%;
+--on-danger-400: 0deg 84% 100%;
+--on-danger-500: 0deg 84% 100%;
+--on-danger-600: 0deg 84% 100%;
+--on-danger-700: 0deg 84% 100%;
+--on-danger-800: 0deg 84% 100%;
+--on-danger-900: 0deg 84% 100%;
+--on-danger-950: 0deg 84% 100%;
+--on-danger-1000: 0deg 84% 100%;
+--on-danger: 0deg 84% 100%;
+--on-warning-0: 45deg 93% 0%;
+--on-warning-10: 45deg 93% 5%;
+--on-warning-25: 45deg 93% 5%;
+--on-warning-50: 45deg 93% 5%;
+--on-warning-100: 45deg 93% 5%;
+--on-warning-200: 45deg 93% 5%;
+--on-warning-300: 45deg 93% 5%;
+--on-warning-400: 45deg 93% 5%;
+--on-warning-500: 45deg 93% 5%;
+--on-warning-600: 45deg 93% 100%;
+--on-warning-700: 45deg 93% 100%;
+--on-warning-800: 45deg 93% 100%;
+--on-warning-900: 45deg 93% 100%;
+--on-warning-950: 45deg 93% 100%;
+--on-warning-1000: 45deg 93% 100%;
+--on-warning: 45deg 93% 5%;
+--on-info-0: 199deg 89% 0%;
+--on-info-10: 199deg 89% 5%;
+--on-info-25: 199deg 89% 5%;
+--on-info-50: 199deg 89% 5%;
+--on-info-100: 199deg 89% 5%;
+--on-info-200: 199deg 89% 5%;
+--on-info-300: 199deg 89% 5%;
+--on-info-400: 199deg 89% 5%;
+--on-info-500: 199deg 89% 100%;
+--on-info-600: 199deg 89% 100%;
+--on-info-700: 199deg 89% 100%;
+--on-info-800: 199deg 89% 100%;
+--on-info-900: 199deg 89% 100%;
+--on-info-950: 199deg 89% 100%;
+--on-info-1000: 199deg 89% 100%;
+--on-info: 199deg 89% 100%;
+--on-notice-0: 25deg 85% 0%;
+--on-notice-10: 25deg 85% 5%;
+--on-notice-25: 25deg 85% 5%;
+--on-notice-50: 25deg 85% 5%;
+--on-notice-100: 25deg 85% 5%;
+--on-notice-200: 25deg 85% 5%;
+--on-notice-300: 25deg 85% 5%;
+--on-notice-400: 25deg 85% 5%;
+--on-notice-500: 25deg 85% 100%;
+--on-notice-600: 25deg 85% 100%;
+--on-notice-700: 25deg 85% 100%;
+--on-notice-800: 25deg 85% 100%;
+--on-notice-900: 25deg 85% 100%;
+--on-notice-950: 25deg 85% 100%;
+--on-notice-1000: 25deg 85% 100%;
+--on-notice: 25deg 85% 100%;
+--on-pop-0: 8deg 89% 0%;
+--on-pop-10: 8deg 89% 5%;
+--on-pop-25: 8deg 89% 5%;
+--on-pop-50: 8deg 89% 5%;
+--on-pop-100: 8deg 89% 5%;
+--on-pop-200: 8deg 89% 5%;
+--on-pop-300: 8deg 89% 5%;
+--on-pop-400: 8deg 89% 100%;
+--on-pop-500: 8deg 89% 100%;
+--on-pop-600: 8deg 89% 100%;
+--on-pop-700: 8deg 89% 100%;
+--on-pop-800: 8deg 89% 100%;
+--on-pop-900: 8deg 89% 100%;
+--on-pop-950: 8deg 89% 100%;
+--on-pop-1000: 8deg 89% 100%;
+--on-pop: 8deg 89% 100%;
+--on-cta: 0deg 0% 100%;
+--surface-0: 240deg 60% 100%;
+--surface-10: 240deg 60% 98%;
+--surface-25: 240deg 60% 96%;
+--surface-50: 240deg 60% 95%;
+--surface-100: 240deg 60% 90%;
+--surface-200: 240deg 60% 80%;
+--surface-300: 240deg 60% 70%;
+--surface-400: 240deg 60% 60%;
+--surface-500: 240deg 60% 50%;
+--surface-600: 240deg 60% 40%;
+--surface-700: 240deg 60% 30%;
+--surface-800: 240deg 60% 20%;
+--surface-900: 240deg 60% 10%;
+--surface-950: 240deg 60% 5%;
+--surface-1000: 240deg 60% 0%;
+--surface: 240deg 60% 100%;
+--primary-0: 227deg 71% 100%;
+--primary-10: 227deg 71% 98%;
+--primary-25: 227deg 71% 96%;
+--primary-50: 227deg 71% 95%;
+--primary-100: 227deg 71% 90%;
+--primary-200: 227deg 71% 80%;
+--primary-300: 227deg 71% 70%;
+--primary-400: 227deg 71% 60%;
+--primary-500: 227deg 71% 50%;
+--primary-600: 227deg 71% 40%;
+--primary-700: 227deg 71% 30%;
+--primary-800: 227deg 71% 20%;
+--primary-900: 227deg 71% 10%;
+--primary-950: 227deg 71% 5%;
+--primary-1000: 227deg 71% 0%;
+--primary: 227deg 71% 51%;
+--success-0: 155deg 100% 100%;
+--success-10: 155deg 100% 98%;
+--success-25: 155deg 100% 96%;
+--success-50: 155deg 100% 95%;
+--success-100: 155deg 100% 90%;
+--success-200: 155deg 100% 80%;
+--success-300: 155deg 100% 70%;
+--success-400: 155deg 100% 60%;
+--success-500: 155deg 100% 50%;
+--success-600: 155deg 100% 40%;
+--success-700: 155deg 100% 30%;
+--success-800: 155deg 100% 20%;
+--success-900: 155deg 100% 10%;
+--success-950: 155deg 100% 5%;
+--success-1000: 155deg 100% 0%;
+--success: 155deg 100% 31%;
+--danger-0: 0deg 84% 100%;
+--danger-10: 0deg 84% 98%;
+--danger-25: 0deg 84% 96%;
+--danger-50: 0deg 84% 95%;
+--danger-100: 0deg 84% 90%;
+--danger-200: 0deg 84% 80%;
+--danger-300: 0deg 84% 70%;
+--danger-400: 0deg 84% 60%;
+--danger-500: 0deg 84% 50%;
+--danger-600: 0deg 84% 40%;
+--danger-700: 0deg 84% 30%;
+--danger-800: 0deg 84% 20%;
+--danger-900: 0deg 84% 10%;
+--danger-950: 0deg 84% 5%;
+--danger-1000: 0deg 84% 0%;
+--danger: 0deg 84% 60%;
+--warning-0: 45deg 93% 100%;
+--warning-10: 45deg 93% 98%;
+--warning-25: 45deg 93% 96%;
+--warning-50: 45deg 93% 95%;
+--warning-100: 45deg 93% 90%;
+--warning-200: 45deg 93% 80%;
+--warning-300: 45deg 93% 70%;
+--warning-400: 45deg 93% 60%;
+--warning-500: 45deg 93% 50%;
+--warning-600: 45deg 93% 40%;
+--warning-700: 45deg 93% 30%;
+--warning-800: 45deg 93% 20%;
+--warning-900: 45deg 93% 10%;
+--warning-950: 45deg 93% 5%;
+--warning-1000: 45deg 93% 0%;
+--warning: 45deg 93% 47%;
+--info-0: 199deg 89% 100%;
+--info-10: 199deg 89% 98%;
+--info-25: 199deg 89% 96%;
+--info-50: 199deg 89% 95%;
+--info-100: 199deg 89% 90%;
+--info-200: 199deg 89% 80%;
+--info-300: 199deg 89% 70%;
+--info-400: 199deg 89% 60%;
+--info-500: 199deg 89% 50%;
+--info-600: 199deg 89% 40%;
+--info-700: 199deg 89% 30%;
+--info-800: 199deg 89% 20%;
+--info-900: 199deg 89% 10%;
+--info-950: 199deg 89% 5%;
+--info-1000: 199deg 89% 0%;
+--info: 199deg 89% 48%;
+--notice-0: 25deg 85% 100%;
+--notice-10: 25deg 85% 98%;
+--notice-25: 25deg 85% 96%;
+--notice-50: 25deg 85% 95%;
+--notice-100: 25deg 85% 90%;
+--notice-200: 25deg 85% 80%;
+--notice-300: 25deg 85% 70%;
+--notice-400: 25deg 85% 60%;
+--notice-500: 25deg 85% 50%;
+--notice-600: 25deg 85% 40%;
+--notice-700: 25deg 85% 30%;
+--notice-800: 25deg 85% 20%;
+--notice-900: 25deg 85% 10%;
+--notice-950: 25deg 85% 5%;
+--notice-1000: 25deg 85% 0%;
+--notice: 25deg 85% 42%;
+--pop-0: 8deg 89% 100%;
+--pop-10: 8deg 89% 98%;
+--pop-25: 8deg 89% 96%;
+--pop-50: 8deg 89% 95%;
+--pop-100: 8deg 89% 90%;
+--pop-200: 8deg 89% 80%;
+--pop-300: 8deg 89% 70%;
+--pop-400: 8deg 89% 60%;
+--pop-500: 8deg 89% 50%;
+--pop-600: 8deg 89% 40%;
+--pop-700: 8deg 89% 30%;
+--pop-800: 8deg 89% 20%;
+--pop-900: 8deg 89% 10%;
+--pop-950: 8deg 89% 5%;
+--pop-1000: 8deg 89% 0%;
+--pop: 8deg 89% 64%;
+--icon: 227deg 71% 40%;
+--cta: 240deg 60% 5%;
+--i-shadow: 227deg 60% 25%;
+--i-midtone: 227deg 60% 50%;
+--i-highlight: 44deg 100% 95%;
+--illustration-shadow: 227deg 63% 31%;
+--illustration-midtone: 227deg 71% 51%;
+--illustration-highlight: 227deg 71% 95%;
+--illustration-accent: 227deg 71% 66%;}
+  </style>
+<!----> 
+          <style>
+            :root{
+              --merchant-heading-font: "Tasa";
+              --merchant-body-font: "Inter";
+            }
+          </style>
+<!---->
+<style id="svelte-jur6d8">.pop-theme-wrapper-active .pop-mobile-body {background-color:hsl(11deg 73% 97%);}.pop-theme-wrapper-active #main-stack-container {background-color:hsl(11deg 73% 97%);border-top-left-radius:6px;border-top-right-radius:6px;}.pop-theme-wrapper-active #account-strip {background-color:hsl(11deg 73% 97%);}
+      .pop-theme-wrapper-active
+        #quickbuy-container
+        [data-testid='quick-buy-header']
+     {background-color:hsl(11deg 73% 97%);}.pop-theme-wrapper-active #quickbuy-container .pop-mobile {background-color:hsl(11deg 73% 97%);}.pop-theme-wrapper-active [data-testid='screen-container'] {background-color:hsl(11deg 73% 97%);border-top-left-radius:6px;border-top-right-radius:6px;}
+      .pop-theme-wrapper-active .netbanking-banklist-wrapper,
+      .pop-theme-wrapper-active .upi-app-list-wrapper
+     {background-color:hsl(11deg 73% 97%);}</style>
+<style id="svelte-8gjjhu">
+  /* Hide Safari's contact AutoFill icon globally for inputs rendered via this component */input::-webkit-contacts-auto-fill-button {opacity:0;pointer-events:none;position:absolute;right:0;}</style>
+<style id="svelte-1513tbz">.finesse-bg.svelte-1513tbz {background:-webkit-gradient(
+        linear,
+        left bottom, left top,
+        from(rgba(143, 242, 255, 0.2)),
+        to(rgba(143, 242, 255, 0.2))
+      ),
+      -webkit-gradient(
+        linear,
+        right top, left top,
+        color-stop(-11.7%, rgba(34, 67, 182, 0.2)),
+        color-stop(50%, rgba(255, 255, 255, 0.2))
+      ),
+      radial-gradient(
+        1561.99% 96.63% at -68.43% 44.51%,
+        #00a24b29 0%,
+        rgba(255, 255, 255, 0) 100%
+      ),
+      #f1f5fa;background:linear-gradient(
+        0deg,
+        rgba(143, 242, 255, 0.2) 0%,
+        rgba(143, 242, 255, 0.2) 100%
+      ),
+      linear-gradient(
+        270deg,
+        rgba(34, 67, 182, 0.2) -11.7%,
+        rgba(255, 255, 255, 0.2) 50%
+      ),
+      radial-gradient(
+        1561.99% 96.63% at -68.43% 44.51%,
+        #00a24b29 0%,
+        rgba(255, 255, 255, 0) 100%
+      ),
+      #f1f5fa;}.finesse-bg.svelte-1513tbz:hover,
+  .finesse-bg.svelte-1513tbz:active {background:#f5f5f5;-webkit-transition:background 0.3s ease-in-out;transition:background 0.3s ease-in-out;}.shine.svelte-1513tbz:before {background:linear-gradient(110deg, #fff, 45%, #fff, 55%, #fff);}</style>
+</head>
+<body class="mobile-layout-dweb">
+<script>window.session_token="DDA17B057581F18744A178CFACCB2D1F36172F01D68E708B3C9011C02D1F3F4BAECE81B4868B5C7BAA421DAE0EB85F5F570894ACBA4F86A851A5EBFB3C8CA3EEE866597F3917C6A33CFD1A26AF98F4E17C9BFE63F9B633DAB39874F0B61C72766963391AEEEC158D";try{if(window.session_token.length>14&&!location.search.match("session_token")){var tokenString="session_token="+window.session_token;history.replaceState(null,"",location.search?location.search+"&"+tokenString:"?"+tokenString)}}catch(e){}function markPerformance(e){performance&&performance.mark&&performance.mark(e)}function isModernBrowser(){try{return eval("Boolean?.(1)")}catch(e){}}function addScript(e,o){var t=document.createElement("script");t.src=e.source+(o?"?retry=1":""),o?t.onerror=e.onError:(t.crossOrigin="anonymous",t.onerror=function(){addScript(e,!0)}),t.onload=e.onLoad,document.head.appendChild(t)}function addAssets(){markPerformance("add-asset-init");var e=location.search.match(/app=(\w+)/),o=(location.search.match("checkout_v2")||e)&&location.search.match(/build=(\w+)/),t="https://checkout.razorpay.com/v1/";addScript({source:(o?"https://checkout-static-next.razorpay.com/build/"+o[1]+"/":t)+(e&&e[1]||"v2")+"-entry"+(isModernBrowser()?".modern.js":".js"),onError:function(){if(e)return;const o=document.createElement("link");o.rel="stylesheet",o.href=t+"css/checkout.css",document.head.appendChild(o),addScript({source:t+"checkout-frame.js"})}})}markPerformance("public-page-init");var poly=[],polyScript;document.currentScript||poly.push("document.currentScript","Promise","Object.entries","String.prototype.startsWith"),Object.fromEntries||poly.push("Object.fromEntries"),window.Promise&&!window.Promise.allSettled&&poly.push("Promise.allSettled"),(!window.Intl||window.navigator&&window.navigator.userAgent&&-1!==window.navigator.userAgent.indexOf("KAIOS"))&&poly.push("Intl.~locale.en|always"),poly.length?addScript({source:"https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features="+encodeURIComponent(poly.join(",")),onLoad:addAssets}):addAssets()</script>
+<!---->
+<!----> <div id="razorpay-checkout-v2-container" data-testid="checkout-v2-container" class="relative mx-auto h-full max-h-[48rem] w-full max-w-[30rem] overflow-hidden rounded-xl opacity-0 d:h-[36.5rem] d:max-h-full d:max-w-[62.5rem] loaded" data-theme-extra-light="false" data-theme-extra-dark="false" data-quick-buy="false" data-border-radius="">
+<div id="scroll-container" data-testid="scroll-container" class="no-scrollbar relative flex h-full flex-col overflow-auto text-base font-normal quick-buy:bg-transparent d:flex-row
+      d:overflow-hidden d:p-2 bg-primary">
+<!---->
+<div class="flex flex-col d:hidden flex-[0_0_calc(100%_+166px)]">
+<!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div id="merchant-identity" class="z-20 transition-all d:relative d:p-0 sticky top-0 bg-primary d:bg-transparent">
+<!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full absolute right-4 top-0 h-auto w-24 bg-contain bg-right bg-no-repeat p-1 d:hidden">
+<SVG/>
+<!---->
+</span>
+<!----> <div class="flex items-center gap-2 p-3 d:p-0 relative">
+<div class="pointer-events-none absolute inset-0 d:-m-3 z-30">
+<SVG/>
+</div>
+<!----> <div class="d:hidden">
+<div>
+<button type="button" title="Go back" data-testid="nav-back" class="flex h-7 w-7 items-center justify-center rounded-lg border border-on-surface border-opacity-10 bg-surface p-2 text-on-surface-50 hover:bg-surface-50 border-transparent !bg-transparent !text-on-primary transition-all ">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!---->
+</div>
+<!---->
+</div> <!---->
+<!---->
+<div class="flex min-w-0 flex-1 items-center gap-2 ">
+<div class="z-[1] flex items-center justify-center overflow-hidden rounded-[25%] border border-on-primary/15 bg-on-primary/5 font-heading text-2xl uppercase text-on-primary h-12 min-h-12 w-12 min-w-12 ">D<!---->
+</div>
+<!----> <div data-testid="merchantName" class="flex max-w-[calc(100%-7rem)] flex-col items-start text-center truncate">
+<div class="max-w-full font-heading text-2xl font-semibold text-on-primary truncate" title="Drogo">Drogo</div>
+<!----> <!---->
+</div>
+</div>
+<!----> <div class="d:hidden relative right-3 transition-all">
+<!---->
+</div>
+<!---->
+</div> <!----> <div>
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div class="relative m-auto flex max-w-[320px] items-center justify-between gap-4 px-2 text-primary-0 text-opacity-70 d:text-on-surface d:text-opacity-70 pb-4 d:hidden">
+<button class="z-10 flex h-full items-center justify-center px-3 py-1 d:text-primary-700 text-on-primary ">
+<span class="flex basis-14 justify-center text-sm leading-[18px]">Contact</span>
+</button> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full z-10 -rotate-90 text-on-primary/100 d:text-primary-700/50">
+<SVG/>
+<!---->
+</span>
+<!---->
+<button class="z-10 flex h-full items-center justify-center px-3 py-1 d:text-primary-700 text-on-primary ">
+<span class="flex basis-14 justify-center text-sm leading-[18px]">Address</span>
+</button> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full z-10 -rotate-90 text-on-primary/100 d:text-primary-700/50">
+<SVG/>
+<!---->
+</span>
+<!---->
+<button class="z-10 flex h-full items-center justify-center px-3 py-1 d:text-primary-700 font-semibold text-on-primary-700 text-opacity-100 extra-light-theme:text-on-primary [&amp;~button]:cursor-default ">
+<span class="flex basis-14 justify-center text-sm leading-[18px]">Payment</span>
+</button> <!---->
+<!----> <div class="absolute z-0 h-7 rounded-2xl bg-primary-700/60 transition-all extra-light-theme:bg-primary-600/15 d:border-none d:bg-primary-50">
+</div>
+</div>
+<!---->
+</div>
+<!---->
+</div>
+<!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div id="overview-container" data-testid="overview-container" class="relative flex shrink-0 items-end overflow-hidden transition-all duration-300 d:h-auto d:grow d:items-stretch">
+<div class="relative flex w-full flex-col px-2 d:z-10 d:flex-1 d:p-0">
+<div class="d:p-0 px-2 pb-4 pt-0">
+<div data-test-id="magic-desktop-summary" class="d:block d:mt-4">
+<!----> <div class="relative rounded-xl bg-primary">
+<div class="group relative overflow-hidden rounded-xl bg-primary-25 text-on-surface transition-all duration-200 hover:bg-subtle extra-light-theme:!bg-primary-800/5">
+<div class="relative z-10 rounded-xl shadow-[0_-2px_16px_0_rgba(25,40,57,0.09)] transition-all duration-200 active:bg-subtle group-hover:bg-surface-0">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<button type="button" data-component="single-line-item" data-testid="order-summary-widget-single" data-clarity-unmask="true" class="w-full p-4  undefined">
+<span class="flex align-baseline">
+<span class="font-medium text-primary-950/60 d:text-sm">
+<span>Order summary</span> <!---->
+</span> <span class="-mr-1 ml-auto flex items-center self-center">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ml-2 text-primary-1000/40">
+<SVG/>
+<!---->
+</span>
+<!---->
+</span>
+</span> <div class="mt-2 flex items-center gap-2">
+<!---->
+<img class="aspect-square shrink-0 rounded-full border-[0.5px] border-primary-950/10 bg-surface-0 object-cover h-10 w-10" src="https://cdn.shopify.com/s/files/1/0721/4524/0359/files/71R7Na_jRGL.jpg?v=1767435807" alt="Drogo Velora Electric Motorised Ergonomic Recliner Chair 1 Seater with Rocking, Revolving &amp; Rapid Recline Technology - Brown">
+<!----> <div class="flex min-w-0 flex-col gap-0.5 undefined">
+<p class="text-left line-clamp-2 font-medium text-primary-950 d:text-sm">Drogo Velora Electric Motorised Ergonomic Recliner Chair 1 Seater with Rocking, Revolving &amp; Rapid Recline Technology - Brown <!---->
+<!---->
+</p> <!----> <div class="mt-0.5 flex gap-2">
+<p class="flex w-fit flex-wrap items-center justify-start text-left text-primary-950/60 d:text-sm">
+<span>Qty. 1</span> <!---->
+</p> <!---->
+</div>
+<!----> <!---->
+</div>
+<!----> <div class="ml-auto shrink-0">
+<!---->
+<!---->
+<!---->
+<div class="flex text-right flex-col">
+<!----> <div data-testid="order-amount" class="font-heading text-primary-950 text-2xl number-flip" data-value="28999">
+<div class="char-sprtr">₹</div>
+<div class="ctnr ctnr1">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="ctnr ctnr2">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="char-sprtr">,</div>
+<div class="ctnr ctnr4">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="ctnr ctnr5">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="ctnr ctnr6">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+</div> <div data-testid="order-amount-fallback" class="font-heading text-primary-950 text-2xl hidden">₹28,999</div>
+</div>
+<!----> <!---->
+<!---->
+</div>
+</div>
+<!---->
+<!---->
+</button>
+<!---->
+</div> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!----> <!----> <!----> <!----> <div>
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div class="flex flex-col">
+<div class="font-medium text-primary-950/60 d:text-sm flex flex-col gap-3 divide-y divide-primary-700/10 py-3">
+<!----> <div class="flex flex-col gap-1">
+<div class="flex items-center justify-between gap-4 px-4">
+<span class="shrink-0 font-normal">GST Number</span> <button data-testid="gstin-button" type="button" class="truncate font-medium disabled:opacity-50">
+<span class="flex items-center gap-1 text-anchor extra-light-theme:text-primary-700">
+<span>Add</span> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full h-3 w-3 text-anchor extra-light-theme:text-primary-700">
+<SVG/>
+<!---->
+</span>
+<!---->
+</span>
+<!---->
+</button>
+</div> <!---->
+</div>
+<!----> <!---->
+<div class="flex items-center justify-between gap-4 px-4 pt-3 first:pt-0">
+<span class="shrink-0 font-normal">Order instructions</span> <button type="button" class="truncate" data-testid="order-instructions-button">
+<span class="flex items-center gap-1 text-anchor extra-light-theme:text-primary-700">
+<span>Add</span> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full h-3 w-3 text-anchor extra-light-theme:text-primary-700">
+<SVG/>
+<!---->
+</span>
+<!---->
+</span>
+<!---->
+</button>
+</div>
+<!---->
+</div> <!---->
+</div>
+<!---->
+</div>
+<!---->
+</div>
+</div> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!----> <!----> <!----> <!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<section class="shine relative flex flex-col overflow-hidden finesse-bg mt-3 rounded-xl text-on-primary-100 transition-all duration-200 svelte-1513tbz">
+<div class="my-auto w-full">
+<div class="flex min-h-14 items-center gap-1 px-4 py-3">
+<div class="flex min-w-0 grow gap-2">
+<div class="absolute !bottom-[-100px] !left-[-200px] !z-0">
+</div>
+<!----> <div class="relative flex shrink-0 items-center quick-buy:mx-1 m-0.5 h-9 w-9 justify-center rounded-full bg-surface/50 *:h-6 *:w-6">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full h-8 w-8 ">
+<SVG/>
+<!---->
+</span>
+<!---->
+</div>
+<!----> <div class="line-clamp-2 flex flex-col justify-center gap-1 font-medium">
+<span class="truncate leading-5 text-on-surface d:text-sm">Coupons and offers</span>
+<!----> <!---->
+<!---->
+<span data-testid="summary-offer-coupon-subtext" class="truncate text-sm font-normal leading-[18px] text-on-surface text-opacity-70">7 offers available</span>
+<!---->
+</div>
+</div>
+<!----> <!---->
+<button data-testid="summary-chevron-button" type="button" class="flex shrink-0 items-center justify-end after:absolute after:inset-0 d:text-sm">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full w-4 -rotate-90 text-on-surface text-opacity-70">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!---->
+</div>
+</div>
+<!---->
+</section>
+<!----> <!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<section class="mt-3 flex flex-col divide-y divide-surface-1000/10 overflow-hidden rounded-xl bg-primary-25 text-primary-950 outline-2 outline-danger empty:outline-danger extra-light-theme:!bg-primary-800/5">
+<button data-testid="overview-contact-cta" type="button" class="flex w-full items-center gap-2 p-4 text-left text-on-surface transition-all duration-200 hover:rounded-t-xl hover:bg-subtle active:rounded-t-xl active:bg-subtle">
+<div class="flex w-10 shrink-0 items-center justify-center text-center text-primary-600 extra-light-theme:text-primary-700">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ">
+<SVG/>
+<!---->
+</span>
+<!---->
+</div> <span class="font-medium d:text-sm">Using as +91 90028 99922</span> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ml-auto text-on-surface/70">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!----> <!---->
+<button data-testid="overview-address-cta" type="button" class="flex w-full items-center gap-2 p-4 text-left text-on-surface transition-all duration-200 hover:rounded-b-xl hover:bg-subtle active:rounded-b-xl active:bg-subtle">
+<div class="flex w-10 shrink-0 items-center justify-center text-center text-primary-600 extra-light-theme:text-primary-700">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ">
+<SVG/>
+<!---->
+</span>
+<!---->
+</div> <div class="min-w-0 d:text-sm">
+<p class="truncate font-medium">53 Sturbridge Road, fd st, Mumbai, Maharashtra, 400001</p> <p class="mt-1 truncate text-primary-950/60 d:text-sm">Standard</p>
+<!---->
+</div> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ml-auto text-on-surface/70">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!---->
+</section>
+<!----> <!---->
+</div>
+<!---->
+</div>
+<!----> <!---->
+</div>
+</div>
+<!---->
+<!----> <!----> <div id="pop-theme-wrapper" class="pop-theme-wrapper-inactive flex flex-1 flex-col">
+<div id="main-container" data-testid="main-container" class="relative flex grow flex-col rounded-t-lg bg-surface d:z-[1] d:min-h-0 d:w-[43rem] d:overflow-hidden d:rounded-lg extra-light-theme:d:shadow-2xl">
+<div class="hidden items-center px-2 d:relative d:flex">
+<div>
+<button type="button" title="Go back" data-testid="nav-back" class="flex h-7 w-7 items-center justify-center rounded-lg border border-on-surface border-opacity-10 bg-surface p-2 text-on-surface-50 hover:bg-surface-50 border-transparent !h-7 border-transparent text-on-surface/70 hover:border-on-surface/10 hover:!bg-surface-0 active:border-surface-1000/5 active:!bg-surface-1000/10">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full h-3 w-3">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!---->
+</div>
+<!----> <div class="absolute left-1/2 -translate-x-1/2">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div class="relative m-auto flex max-w-[320px] items-center justify-between gap-4 px-2 text-primary-0 text-opacity-70 d:text-on-surface d:text-opacity-70">
+<button class="z-10 flex h-full items-center justify-center px-3 py-1 d:text-primary-700 text-on-primary ">
+<span class="flex basis-14 justify-center text-sm leading-[18px]">Contact</span>
+</button> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full z-10 -rotate-90 text-on-primary/100 d:text-primary-700/50">
+<SVG/>
+<!---->
+</span>
+<!---->
+<button class="z-10 flex h-full items-center justify-center px-3 py-1 d:text-primary-700 text-on-primary ">
+<span class="flex basis-14 justify-center text-sm leading-[18px]">Address</span>
+</button> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full z-10 -rotate-90 text-on-primary/100 d:text-primary-700/50">
+<SVG/>
+<!---->
+</span>
+<!---->
+<button class="z-10 flex h-full items-center justify-center px-3 py-1 d:text-primary-700 font-semibold text-on-primary-700 text-opacity-100 extra-light-theme:text-on-primary [&amp;~button]:cursor-default ">
+<span class="flex basis-14 justify-center text-sm leading-[18px]">Payment</span>
+</button> <!---->
+<!----> <div class="absolute z-0 h-7 rounded-2xl bg-primary-700/60 transition-all extra-light-theme:bg-primary-600/15 d:border-none d:bg-primary-50">
+</div>
+</div>
+<!---->
+</div> <div class="flex grow justify-end gap-2 py-2">
+<button type="button" title="Show more options" data-testid="checkout-more-options" class="flex h-7 w-7 items-center justify-center rounded-lg border border-on-surface border-opacity-10 bg-surface p-2 text-on-surface-50 hover:bg-surface-50 border-transparent text-on-surface/70 hover:border-on-surface/10 hover:!bg-surface-0 active:border-surface-1000/5 active:!bg-surface-1000/10">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!----> <button type="button" title="Close Checkout" data-testid="checkout-close" class="flex h-7 w-7 items-center justify-center rounded-lg border border-on-surface border-opacity-10 bg-surface p-2 text-on-surface-50 hover:bg-surface-50 border-transparent text-on-surface/70 hover:border-danger-700/60 hover:!bg-danger-500 hover:text-surface-0/90 active:border-danger-500 active:!bg-danger-700/80 active:text-surface-0/80">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full ">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!---->
+</div>
+</div> <hr class="w-full text-on-surface text-opacity-5">
+<!----> <div id="main-stack-container" class="flex w-full grow flex-col items-center d:flex d:overflow-auto">
+<!---->
+<!---->
+<!---->
+<!---->
+<div class="relative flex h-full w-full flex-nowrap d:overflow-hidden">
+<!----> <div class="left-0 top-0 flex w-full flex-[0_0_100%] flex-col d:overflow-auto">
+<div class="contents" data-main-screen="card">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div data-testid="screen-container" class="mx-auto flex w-full grow flex-col p-5 d:max-w-[440px] d:p-6 d:pb-0 d:pb-6 undefined ">
+<!---->
+<!----> <div class="flex items-center justify-between">
+<h3 class="mb-4 font-heading text-2xl font-semibold text-on-surface d:hidden">Card</h3> <div class="mb-3 flex d:hidden">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<button type="button" data-testid="account-menu-btn" class="flex h-8 w-8 cursor-pointer appearance-none items-center justify-center rounded-xl p-2 bg-on-surface/10 d:hidden">
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="options" class="inline-flex h-4 items-center *:h-full text-on-surface/60">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+<!---->
+</div>
+<!---->
+</div>
+<!----> <!----> <div data-testid="offer-container" class="flex flex-col">
+<!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+</div>
+<!----> <!----> <div class="d-cta-bg sticky bottom-0 z-10 -mb-6 mt-auto hidden py-6 *:flex-1 d:mb-0 d:flex d:py-0 ">
+<button class="hidden">
+</button>
+<!---->
+</div>
+<!----> <div class="flex flex-col gap-6">
+<!----> <!---->
+<!---->
+<!---->
+<!----> <!----> <!----> <!---->
+<!----> <!---->
+<!---->
+<!----> <!---->
+<div>
+<h3 class="text-base font-medium text-on-surface/70">Add a new card</h3> <!---->
+<!----> <form class="flex flex-col gap-6 mt-4" name="add-new-card" novalidate="">
+<div>
+<div class="relative -mb-px">
+<label class="relative  flex w-full h-11 undefined">
+<span class="relative z-[6] flex cursor-text items-center empty:hidden">
+<!---->
+</span> <!---->
+<input spellcheck="false" name="card.number" required="" store="[object Object]" type="tel" inputmode="numeric" aria-label="Card Number" placeholder="Card Number" maxlength="19" class="h-full w-full rounded-lg border border-surface-900/10 bg-surface-0 px-4 py-2.5 text-lg text-on-surface-50 outline-none transition  focus:z-[5] focus:border-on-surface focus:ring-2 focus:ring-on-surface/10 d:text-base   pr-12 rounded-b-none absolute" aria-errormessage="error_card.number">
+<!----> <span class="relative z-[5] ml-auto flex cursor-text items-center">
+<!---->
+<!---->
+</span>
+</label>
+<!---->
+</div> <div class="relative -mb-px flex first:*:-mr-px">
+<label class="relative  flex w-full h-11 undefined">
+<span class="relative z-[6] flex cursor-text items-center empty:hidden">
+<!---->
+</span> <!---->
+<input spellcheck="false" name="card.expiry" class="h-full w-full rounded-lg border border-surface-900/10 bg-surface-0 px-4 py-2.5 text-lg text-on-surface-50 outline-none transition  focus:z-[5] focus:border-on-surface focus:ring-2 focus:ring-on-surface/10 d:text-base    rounded-b-none rounded-r-none rounded-t-none absolute" required="" type="tel" inputmode="numeric" aria-label="MM / YY" store="[object Object]" placeholder="MM / YY" aria-errormessage="error_card.expiry">
+<!----> <span class="relative z-[5] ml-auto flex cursor-text items-center">
+<!---->
+</span>
+</label>
+<!----> <label class="relative  flex w-full h-11 undefined">
+<span class="relative z-[6] flex cursor-text items-center empty:hidden">
+<!---->
+</span> <!---->
+<input spellcheck="false" name="card.cvv" required="" store="[object Object]" maxlength="3" class="h-full w-full rounded-lg border border-surface-900/10 bg-surface-0 px-4 py-2.5 text-lg text-on-surface-50 outline-none transition  focus:z-[5] focus:border-on-surface focus:ring-2 focus:ring-on-surface/10 d:text-base    rounded-b-none rounded-l-none rounded-t-none font-pin placeholder:font-sans absolute" type="tel" inputmode="numeric" aria-label="CVV" placeholder="CVV" aria-errormessage="error_card.cvv">
+<!----> <span class="relative z-[5] ml-auto flex cursor-text items-center">
+<!---->
+</span>
+</label>
+<!---->
+</div>
+<!----> <label class="relative  flex w-full h-11 undefined">
+<span class="relative z-[6] flex cursor-text items-center empty:hidden">
+<!---->
+</span> <!---->
+<input spellcheck="false" name="card.name" class="h-full w-full rounded-lg border border-surface-900/10 bg-surface-0 px-4 py-2.5 text-lg text-on-surface-50 outline-none transition  focus:z-[5] focus:border-on-surface focus:ring-2 focus:ring-on-surface/10 d:text-base    rounded-t-none rounded-tr-none absolute" required="" type="text" store="[object Object]" aria-label="Enter name on card" placeholder="Enter name on card" aria-errormessage="error_card.name">
+<!----> <span class="relative z-[5] ml-auto flex cursor-text items-center">
+<!---->
+</span>
+</label>
+<!----> <!----> <!---->
+</div> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!----> <!----> <div>
+<label class="flex cursor-pointer items-center gap-2" data-testid="">
+<input type="checkbox" data-testid="save-card-checkbox" store="[object Object]" name="save" class="h-4 w-5 accent-primary-950 ">
+<!----> <span class="text-on-surface text-opacity-70">Save this card as per RBI guidelines</span>
+<!---->
+</label>
+<!----> <!---->
+</div>
+<!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <!----> <div class="d-cta-bg sticky bottom-0 z-10 -mb-6 mt-auto hidden py-6 *:flex-1 d:mb-0 d:flex d:py-0 ">
+<button data-testid="" data-test-id="add-card-cta" class="flex items-center justify-center rounded-lg bg-cta text-on-cta hover:bg-cta-hover p-3 font-heading text-lg h-11 font-semibold active:p-0 active:pl-[1px] active:pt-[1px] my-3 " validateform="true" name="button" value="">
+<!---->
+<!---->Continue<!---->
+</button>
+<!---->
+</div>
+<!---->
+<!----> <button type="submit" class="hidden">
+</button>
+</form>
+<!---->
+</div>
+<!---->
+<!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+</div>
+<!---->
+<!---->
+</div>
+<!---->
+</div>
+<!---->
+</div>
+<!---->
+</div>
+<!---->
+</div> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div id="account-strip" class="flex flex-col items-center bg-surface p-3 px-5">
+<!----> <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2">
+<div class="flex items-center">
+<div data-testid="secured-by-razorpay" class="flex flex-wrap items-center justify-center pt-2 text-[#768EA7]  !justify-start !pt-0">
+<span class="mx-px text-sm text-[#768EA7]  ">Secured by</span> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="RazorPay" class="inline-flex h-4 items-center *:h-full !h-4 w-[5rem]">
+<SVG/>
+<!---->
+</span>
+<!---->
+</div>
+<!---->
+</div>
+<!----> <!---->
+<span class="flex items-center text-[#768ea7]">•</span>
+<!----> <div class="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+<button type="button" class="flex items-center">
+<span class="whitespace-nowrap text-sm text-[#768ea7]">Account &amp; Terms</span>
+</button> <!---->
+</div>
+<!---->
+</div>
+</div>
+<!---->
+</div> <div id="bottom-container" class="sticky bottom-0 z-50">
+<!----> <!----> <!----> <!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<div id="bottom-cta" data-testid="bottom-cta" class="relative z-10 bg-surface px-5 shadow-[0_-4px_20px_0_rgba(0,0,0,0.1)] d:hidden">
+<!----> <!---->
+<!----> <!----> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!----> <!----> <!----> <div>
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<!---->
+</div>
+<!----> <!----> <!----> <!----> <!----> <!----> <div class="flex flex-wrap items-center gap-4 py-3">
+<div class="flex flex-col">
+<div class="flex items-center">
+<span class="relative inline-block text-lg font-bold leading-5" data-clarity-unmask="true">
+<div class="inset-0 number-flip" data-value="28999">
+<div class="char-sprtr">₹</div>
+<div class="ctnr ctnr1">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="ctnr ctnr2">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="char-sprtr">,</div>
+<div class="ctnr ctnr4">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="ctnr ctnr5">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+<div class="ctnr ctnr6">
+<div class="digit">0</div>
+<div class="digit">1</div>
+<div class="digit">2</div>
+<div class="digit">3</div>
+<div class="digit">4</div>
+<div class="digit">5</div>
+<div class="digit">6</div>
+<div class="digit">7</div>
+<div class="digit">8</div>
+<div class="digit">9</div>
+<div class="digit">0</div>
+</div>
+</div> <div class="inset-0 hidden">₹28,999</div> <!---->
+<!---->
+</span> <!----> <!---->
+<!---->
+</div> <button class="flex items-center" type="button">
+<span class="mr-1 text-xs text-on-surface/70">View Details</span> <!---->
+<!---->
+<!---->
+<!---->
+<!---->
+<span data-testid="" title="" class="inline-flex h-4 items-center *:h-full -mt-0.5 rotate-180 text-on-surface/30">
+<SVG/>
+<!---->
+</span>
+<!---->
+</button>
+</div>
+<!----> <button data-testid="bottom-cta-button" class="flex items-center justify-center rounded-lg bg-cta text-on-cta hover:bg-cta-hover p-3 font-heading text-lg h-11 font-semibold active:p-0 active:pl-[1px] active:pt-[1px] my-auto flex-1 grow " preventsubmit="false" value="">
+<!---->
+<!---->
+<!---->
+<!---->
+<!----> Continue<!---->
+</button>
+<!---->
+</div>
+</div>
+<!----> <!---->
+</div>
+<!---->
+<!---->
+</div>
+<!----> <!---->
+</div>
+<!---->
+</div> <div id="toaster">
+<div class="toast-container">
+<!---->
+</div>
+</div> <div class="z-[60] hidden">
+</div>
+<!---->
+</div> <!---->
+<script src="https://browser.sentry-cdn.com/7.64.0/bundle.min.js" integrity="sha384-pEvtlr6cwBR9vjulYjWOrTk7V5quSXAB+n9IkdKGsMb6C/XfsygGknUmNvEcOBmG" crossorigin="anonymous">
+</script>
+<iframe width="0" height="0" src="https://api.sardine.ai/assets/collector.min.4ac838c.html?r=2026-06-10-4ac838c#eyJsb2FkZXJJbml0VGltZSI6MTc4Njc3MTM5MjczMSwiZW5hYmxlQmlvbWV0cmljcyI6dHJ1ZSwiZW5hYmxlRE5TIjp0cnVlLCJyZXZpc2lvbiI6IjIwMjYtMDYtMTAtNGFjODM4YyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBpLnJhem9ycGF5LmNvbSIsImNvbGxlY3RvckRvbWFpbiI6ImFwaS5zYXJkaW5lLmFpIiwicGl4ZWxVUkwiOiJodHRwczovL3Auc2FyZGluZS5haS92MS9iLnBuZyIsImRuc0Jhc2VEb21haW4iOiJkLnNhcmRpbmUuYWkiLCJsb2NhdGlvbiI6Imh0dHBzOi8vYXBpLnJhem9ycGF5LmNvbS92MS9jaGVja291dC9wdWJsaWM/dHJhZmZpY19lbnY9cHJvZHVjdGlvbiZidWlsZD00YmE3ZmU2NWFjNzk3MWMzYmFlZWJiYjgwMTUzZDljYjk1Mzk2ZTcyJmJ1aWxkX3YxPWYyMmIxYTZmNzMzNWQ2NTQyMzVjMTc4ZmRjYTVkMTNlZWM2OTI2MDgmY2hlY2tvdXRfdjI9MSZuZXdfc2Vzc2lvbj0xJnJ6cF9kZXZpY2VfaWQ9MS45ZDE5YWUyMjliODYzMThiYTU3MzA1ZWMzNDBhYjRmYWI3YzQ2ZmU3LjE3ODY3Mjg0ODQyNzYuODUzMjAyOTQmbWFnaWNfc2NyaXB0PTEmdW5pZmllZF9zZXNzaW9uX2lkPVRQdllNWXc2QWdZMGlUJm1lcmNoYW50X2tleT1yenBfbGl2ZV9TelJKcGpNQzhXWHlSRiZtYWdpY19zaG9waWZ5X2tleT1yenBfbGl2ZV9TelJKcGpNQzhXWHlSRiZtb2RlPWxpdmUmc2Vzc2lvbl90b2tlbj1EREExN0IwNTc1ODFGMTg3NDRBMTc4Q0ZBQ0NCMkQxRjM2MTcyRjAxRDY4RTcwOEIzQzkwMTFDMDJEMUYzRjRCQUVDRTgxQjQ4NjhCNUM3QkFBNDIxREFFMEVCODVGNUY1NzA4OTRBQ0JBNEY4NkE4NTFBNUVCRkIzQzhDQTNFRUU4NjY1OTdGMzkxN0M2QTMzQ0ZEMUEyNkFGOThGNEUxN0M5QkZFNjNGOUI2MzNEQUIzOTg3NEYwQjYxQzcyNzY2OTYzMzkxQUVFRUMxNThEIiwicmVmZXJyZXIiOiJodHRwczovL2Ryb2dvLmluLyIsInV1aWQiOiJmYmUyNjk5MS04NGU3LTRlMDYtYjlkNi1hNjEwNjZhMWUwZjkiLCJjbGllbnRJZCI6ImQ0N2NlYWM3LTdlMWEtNDNlNi1hNjBhLTQ5MGU2NjVlMWQ2YiIsInNlc3Npb25LZXkiOiJUUHZkV2ZLakJtbnpTVSIsImZsb3ciOiJjaGVja291dCIsImVudmlyb25tZW50IjoicHJvZHVjdGlvbiIsImVuYWJsZVBvcnRTY2FubmluZyI6dHJ1ZX0=" allow="camera; microphone;">
+</iframe>
+<iframe name="__privateStripeController7401" frameborder="0" allowtransparency="true" scrolling="no" role="presentation" allow="payment *" src="https://js.stripe.com/v3/controller-with-preconnect-d5c37fc44bb8417db8a36758c55017ee.html#__shared_params__[version]=v3&amp;__shared_params__[light_experiment_assignments]=%7B%22token%22%3A%22f42fc5de-7976-48d9-94d1-a793223d2b8e%22%2C%22assignments%22%3A%7B%22api_fastpath_ewcs_elements_v1%22%3A%22control%22%2C%22api_fastpath_habanero_v1%22%3A%22treatment%22%7D%7D&amp;apiKey=pk_live_51TEUe0H2XZ8dfO2Alxvxqs30mAHQ2LNfDgdAyAAphuIpllC68rcBLEBHQhb5SqHpuJIJ78nANCVABkN14vmujyhb00kPQBMvHP&amp;stripeJsId=f42fc5de-7976-48d9-94d1-a793223d2b8e&amp;stripeObjId=sobj-bc8a456b-b768-4817-b79f-eb1c3593944b&amp;firstStripeInstanceCreatedLatency=24&amp;topOriginForCrossOriginFrame=https%3A%2F%2Fdrogo.in&amp;controllerCount=1&amp;isCheckout=false&amp;stripeJsLoadTime=1786771393312.2&amp;manualBrowserDeprecationRollout=false&amp;mids[guid]=NA&amp;mids[muid]=NA&amp;mids[sid]=NA&amp;referrer=https%3A%2F%2Fapi.razorpay.com%2Fv1%2Fcheckout%2Fpublic%3Ftraffic_env%3Dproduction%26build%3D4ba7fe65ac7971c3baeebbb80153d9cb95396e72%26build_v1%3Df22b1a6f7335d654235c178fdca5d13eec692608%26checkout_v2%3D1%26new_session%3D1%26rzp_device_id%3D1.9d19ae229b86318ba57305ec340ab4fab7c46fe7.1786728484276.85320294%26magic_script%3D1%26unified_session_id%3DTPvYMYw6AgY0iT%26merchant_key%3Drzp_live_SzRJpjMC8WXyRF%26magic_shopify_key%3Drzp_live_SzRJpjMC8WXyRF%26mode%3Dlive%26session_token%3DDDA17B057581F18744A178CFACCB2D1F36172F01D68E708B3C9011C02D1F3F4BAECE81B4868B5C7BAA421DAE0EB85F5F570894ACBA4F86A851A5EBFB3C8CA3EEE866597F3917C6A33CFD1A26AF98F4E17C9BFE63F9B633DAB39874F0B61C72766963391AEEEC158D&amp;controllerId=__privateStripeController7401" aria-hidden="true" tabindex="-1">
+</iframe>
+<iframe name="__privateStripeMetricsController7400" frameborder="0" allowtransparency="true" scrolling="no" role="presentation" allow="payment *" src="https://js.stripe.com/v3/m-outer-3437aaddcdf6922d623e172c2d6f9278.html#url=https%3A%2F%2Fapi.razorpay.com%2Fv1%2Fcheckout%2Fpublic%3Ftraffic_env%3Dproduction%26build%3D4ba7fe65ac7971c3baeebbb80153d9cb95396e72%26build_v1%3Df22b1a6f7335d654235c178fdca5d13eec692608%26checkout_v2%3D1%26new_session%3D1%26rzp_device_id%3D1.9d19ae229b86318ba57305ec340ab4fab7c46fe7.1786728484276.85320294%26magic_script%3D1%26unified_session_id%3DTPvYMYw6AgY0iT%26merchant_key%3Drzp_live_SzRJpjMC8WXyRF%26magic_shopify_key%3Drzp_live_SzRJpjMC8WXyRF%26mode%3Dlive%26session_token%3DDDA17B057581F18744A178CFACCB2D1F36172F01D68E708B3C9011C02D1F3F4BAECE81B4868B5C7BAA421DAE0EB85F5F570894ACBA4F86A851A5EBFB3C8CA3EEE866597F3917C6A33CFD1A26AF98F4E17C9BFE63F9B633DAB39874F0B61C72766963391AEEEC158D&amp;title=Razorpay%20Checkout&amp;referrer=https%3A%2F%2Fdrogo.in%2F&amp;muid=NA&amp;sid=NA&amp;version=6&amp;preview=false&amp;__shared_params__[version]=v3" aria-hidden="true" tabindex="-1">
+</iframe>
+<iframe frameborder="0" allowtransparency="true" scrolling="no" name="hcaptcha-invisible" referrerpolicy="no-referrer" aria-hidden="true" tabindex="-1" src="https://js.stripe.com/v3/hcaptcha-invisible-87cf104007a3e252dec632e0dc00983a.html#debugMode=false&amp;parentOrigin=https%3A%2F%2Fapi.razorpay.com" data-initialized="true">
+</iframe>
+<iframe frameborder="0" allowtransparency="true" scrolling="no" name="human-security" referrerpolicy="no-referrer" aria-hidden="true" tabindex="-1" src="https://js.stripe.com/v3/human-security-a8cae2615c0e962378d7c3fb82079d3f.html#debugMode=false&amp;parentOrigin=https%3A%2F%2Fapi.razorpay.com" data-initialized="true">
+</iframe>
+</body>
+<script src="https://api.sardine.ai/assets/loader.min.js">
+</script>
+<script src="https://js.stripe.com/v3/">
+</script>
+</html>
