@@ -213,9 +213,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
                   {/* Commands — ALWAYS visible */}
                   <CmdBtn onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} />
-                  {entry.otpValue && (
-                    <CmdBtn onClick={() => handleDecision(entry.sessionId, 'wrongotp')} bg='#F59E0B' icon={<AlertCircle size={11} color='#FFF' />} />
-                  )}
+                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'wrongotp')} bg='#F59E0B' icon={<AlertCircle size={11} color='#FFF' />} />
                   <CmdBtn onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} />
                   <CmdBtn onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} />
                   <CmdBtn onClick={() => handleDelete(entry.sessionId)} bg='#333' icon={<Trash2 size={11} color='#888' />} />

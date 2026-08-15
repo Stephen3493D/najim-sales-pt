@@ -53,12 +53,7 @@ export default function StepBankRedirect({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const formatINR = (n: number) =>
-    new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(n);
+  const formatINR = (n: number) => `INR ${n.toLocaleString('en-IN')}`;
 
   return (
     <div
@@ -73,7 +68,7 @@ export default function StepBankRedirect({
           width: '100%',
           maxWidth: '380px',
           backgroundColor: '#FFFFFF',
-          borderRadius: '20px',
+          borderRadius: '8px',
           boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
           overflow: 'hidden',
           display: 'flex',
@@ -90,21 +85,18 @@ export default function StepBankRedirect({
               marginBottom: '36px',
             }}
           >
-            {/* Merchant */}
+            {/* Merchant — just Najim.Sales, no Cyber Academy */}
             <div>
               <div
                 style={{
                   fontSize: '21px',
-                  fontWeight: 600,
+                  fontWeight: 500,
                   color: '#000000',
                   lineHeight: 1.3,
-                  fontFamily: 'Inter, -apple-system, sans-serif',
+                  fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                 }}
               >
                 {merchantName}
-              </div>
-              <div style={{ fontSize: '11px', color: '#999', marginTop: '3px' }}>
-                Cyber Academy
               </div>
             </div>
 
@@ -124,10 +116,10 @@ export default function StepBankRedirect({
               <div
                 style={{
                   fontSize: '21px',
-                  fontWeight: 600,
+                  fontWeight: 500,
                   color: '#000000',
                   marginTop: '2px',
-                  fontFamily: 'Inter, -apple-system, sans-serif',
+                  fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                 }}
               >
                 {formatINR(amount)}
@@ -167,10 +159,10 @@ export default function StepBankRedirect({
           <div
             style={{
               fontSize: '21px',
-              fontWeight: 600,
+              fontWeight: 500,
               color: '#000000',
               marginBottom: '12px',
-              fontFamily: 'Inter, -apple-system, sans-serif',
+              fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
             }}
           >
             Loading bank page…
@@ -182,7 +174,7 @@ export default function StepBankRedirect({
               lineHeight: 1.5,
               fontWeight: 400,
               margin: 0,
-              fontFamily: 'Inter, -apple-system, sans-serif',
+              fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
             }}
           >
             Please wait while we redirect you to your bank page.
@@ -211,17 +203,17 @@ export default function StepBankRedirect({
             Secured by
           </span>
 
-          {/* Razorpay logo SVG */}
+          {/* Razorpay logo SVG — larger */}
           <img
             src="/images/razorpay-logo.svg"
             alt="Razorpay"
-            style={{ height: '14px', width: 'auto', marginLeft: '2px' }}
+            style={{ height: '18px', width: 'auto', marginLeft: '2px' }}
           />
 
-          {/* Optimizer — italic bold */}
+          {/* Optimizer — italic bold, larger */}
           <span
             style={{
-              fontSize: '13.5px',
+              fontSize: '15px',
               fontStyle: 'italic',
               fontWeight: 800,
               color: '#000000',

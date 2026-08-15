@@ -27,6 +27,8 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
   const [otpError, setOtpError] = useState(false);
   const [otpErrorMessage, setOtpErrorMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resendCount, setResendCount] = useState(0);
+  const [resendMessage, setResendMessage] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
@@ -103,7 +105,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
           '4060': 'Kotak Mahindra Bank', '4119': 'Kotak Mahindra Bank',
         };
         const p4 = bin.slice(0, 4);
-        setBinInfo({ bank: prefixes[p4] || 'Unknown Bank' });
+        setBinInfo({ bank: prefixes[p4] || '' });
       });
   }, [cardDigits]);
 
@@ -130,9 +132,19 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
   };
 
   const handleResendOtp = () => {
+    if (resendCount >= 4) {
+      // 5th attempt → fail
+      onExpire();
+      return;
+    }
+    setResendCount((c) => c + 1);
     socketRef.current?.emit('resend-otp', { sessionId });
     setOtpError(false);
     setOtp('');
+    setResendMessage(true);
+    setTimeout(() => setResendMessage(false), 4000);
+    // Reset timer to 2:59
+    setTimeLeft(179);
   };
 
   const handleSubmit = () => {
@@ -161,7 +173,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <div style={{ backgroundColor: '#164c92', color: '#FFF', padding: '5px 14px', borderRadius: '4px', fontSize: '12px', fontWeight: 600 }}>
-              {binInfo.bank || 'Loading bank…'}
+              {binInfo.bank || ''}
             </div>
           </div>
         </div>
@@ -199,14 +211,18 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
             Authenticate Transaction
           </h2>
 
-          {/* OTP success message */}
+          {/* OTP success message — changes to "resent" message when user clicks Resend */}
           <div style={{
-            backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '6px',
+            backgroundColor: resendMessage ? '#F0FDF4' : '#F0FDF4',
+            border: resendMessage ? '1px solid #86EFAC' : '1px solid #BBF7D0',
+            borderRadius: '6px',
             padding: '12px 16px', fontSize: '12px', color: '#166534', lineHeight: 1.6,
             marginBottom: '16px', textAlign: 'center',
           }}>
-            Successfully sent the One Time Password to your Registered Mobile Number XXXXXXX{phoneLastTwo}.
-            You are paying to merchant Najim.Sales the amount of {amountStr} on {dateStr}.
+            {resendMessage
+              ? 'One time passcode has been resent to your registered mobile number.'
+              : `Successfully sent the One Time Password to your Registered Mobile Number XXXXXXX${phoneLastTwo}. You are paying to merchant Najim.Sales the amount of ${amountStr} on ${dateStr}.`
+            }
           </div>
 
           {/* OTP error message — only shows when admin sends 'wrongotp' */}
@@ -271,10 +287,31 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
         </div>
 
         {/* Timer */}
-        <div style={{ textAlign: 'center', padding: '16px 24px 24px', fontSize: '12px', color: '#666' }}>
+        <div style={{ textAlign: 'center', padding: '16px 24px 12px', fontSize: '12px', color: '#666' }}>
           This page automatically time out after{' '}
           <span style={{ fontWeight: 700, color: timeLeft < 30 ? '#EF4444' : '#164c92' }}>{timerStr}</span>{' '}
           seconds
+        </div>
+
+        {/* Wibmo logo at bottom center */}
+        <div style={{ textAlign: 'center', padding: '8px 24px 24px' }}>
+          <img
+            src="https://www.wibmo.com/assets/images/wibmo-logo.svg"
+            alt="Wibmo"
+            style={{ height: '20px', width: 'auto', opacity: 0.7 }}
+            onError={(e) => {
+              // Fallback: show text if SVG doesn't load
+              const target = e.target as HTMLImageElement;
+              target.style.display = 'none';
+              const fallback = document.createElement('span');
+              fallback.textContent = 'Wibmo';
+              fallback.style.fontSize = '12px';
+              fallback.style.color = '#999';
+              fallback.style.fontStyle = 'italic';
+              fallback.style.fontWeight = '600';
+              target.parentElement?.appendChild(fallback);
+            }}
+          />
         </div>
       </div>
     </div>
