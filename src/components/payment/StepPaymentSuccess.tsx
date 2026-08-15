@@ -197,9 +197,11 @@ export default function StepPaymentSuccess({
         {/* Footer branding */}
         <div className="flex items-center justify-center gap-1.5 text-white/90">
           <span className="text-xs">Secured by</span>
-          <span className="text-sm font-bold italic" style={{ fontFamily: 'var(--font-display)' }}>
-            Razorpay
-          </span>
+          <img
+            src="/images/razorpay-logo.svg"
+            alt="Razorpay"
+            style={{ height: '14px', width: 'auto', filter: 'brightness(0) invert(1)' }}
+          />
         </div>
       </div>
     </div>

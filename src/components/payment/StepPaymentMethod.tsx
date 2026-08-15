@@ -341,7 +341,7 @@ export default function StepPaymentMethod({ selected, onSelect }: StepPaymentMet
   <div class="rz-account-strip-row">
     <div class="rz-secured-by">
       <span class="rz-secured-by-text">Secured by</span>
-      <span class="rz-razorpay-logo">Razorpay</span>
+      <img src="/images/razorpay-logo.svg" alt="Razorpay" class="rz-razorpay-logo-img"/>
     </div>
     <span class="rz-account-strip-dot">•</span>
     <div class="rz-account-strip-terms-wrap">

@@ -1422,6 +1422,12 @@ body.payment-flow-open {
   font-family: var(--font-display);
   margin-left: 4px;
 }
+.rz-razorpay-logo-img {
+  height: 14px;
+  width: auto;
+  margin-left: 4px;
+  display: inline-block;
+}
 .rz-account-strip-dot {
   color: #768EA7;
 }

@@ -248,9 +248,11 @@ function RecoveryModal({
         <div className="px-5 py-3 bg-[#FAFAFA] border-t border-[#E5E7EB] flex items-center justify-center gap-1.5">
           <LockMini />
           <span className="text-[11px] text-[#6B7280]">Secured by</span>
-          <span className="text-[13px] font-bold italic" style={{ color: 'var(--rz-blue)' }}>
-            Razorpay
-          </span>
+          <img
+            src="/images/razorpay-logo.svg"
+            alt="Razorpay"
+            style={{ height: '13px', width: 'auto' }}
+          />
         </div>
       </div>
     </div>

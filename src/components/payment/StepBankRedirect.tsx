@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
 
 interface StepBankRedirectProps {
   amount: number;
@@ -10,19 +9,20 @@ interface StepBankRedirectProps {
 }
 
 /**
- * Bank redirect loading page — matches Razorpay reference.
- * Waits indefinitely for admin command (otp/success/fail).
+ * Razorpay Optimizer loading page — matches reference image pixel-perfect.
  *
- * Structure:
- * - Full-screen royal blue background (#3B5AFB)
- * - Centered white card (max-w-400px, rounded-2xl, shadow-2xl):
- *   - Merchant name + amount row
- *   - Separator line
- *   - Progress bar (animates to 65%, then holds)
- *   - "Loading bank page…" heading
- *   - Subtext
- *   - Footer: Secured by Razorpay Optimizer
- * - Hint text below card
+ * Structure (from reference image analysis):
+ * - Full-screen background: #2855E9 (vibrant royal blue)
+ * - Centered white card (~380px wide, rounded-2xl, shadow-2xl):
+ *   - Top section (padding 24px):
+ *     - Left: Merchant name (21px bold black) + "Cyber Academy" (11px gray)
+ *     - Right: "PAYING" label (10px gray uppercase) + amount (21px bold black)
+ *   - Progress bar (4px height, #2855E9 fill on #E0E0E0 track, ~38% width)
+ *   - "Loading bank page…" (21px bold black, centered)
+ *   - "Please wait while we redirect you to your bank page." (14.5px gray, centered)
+ *   - Footer strip (#F7F7F7 bg):
+ *     - Lock icon + "Secured by" + Razorpay logo SVG + "Optimizer" (italic bold)
+ * - Below card: "Do not refresh…" hint (white 65% opacity, 12px)
  */
 export default function StepBankRedirect({
   amount,
@@ -37,22 +37,19 @@ export default function StepBankRedirect({
   }, [onComplete]);
 
   useEffect(() => {
+    // Animate to 38% over 2s, then hold — waits for admin WebSocket command
     const startTime = Date.now();
-    const targetProgress = 65;
+    const target = 38;
     const duration = 2000;
 
-    const animateProgress = () => {
+    const animate = () => {
       const elapsed = Date.now() - startTime;
-      const pct = Math.min(targetProgress * (elapsed / duration), targetProgress);
+      const pct = Math.min(target * (elapsed / duration), target);
       setProgress(pct);
-
-      if (pct < targetProgress) {
-        requestAnimationFrame(animateProgress);
-      }
-      // Hold at 65% — wait for admin WebSocket command
+      if (pct < target) requestAnimationFrame(animate);
     };
 
-    const raf = requestAnimationFrame(animateProgress);
+    const raf = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(raf);
   }, []);
 
@@ -66,169 +63,169 @@ export default function StepBankRedirect({
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col items-center justify-center"
-      style={{
-        backgroundColor: '#3B5AFB',
-        padding: '20px',
-      }}
+      style={{ backgroundColor: '#2855E9', padding: '16px' }}
       role="status"
       aria-live="polite"
     >
-      {/* Centered white card */}
+      {/* White card */}
       <div
         style={{
           width: '100%',
           maxWidth: '380px',
           backgroundColor: '#FFFFFF',
           borderRadius: '20px',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)',
+          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
           overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
-        {/* Top row — merchant name + amount */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            padding: '28px 28px 20px',
-          }}
-        >
-          {/* Merchant */}
-          <div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '18px',
-                fontWeight: 700,
-                color: '#1A1A2E',
-                lineHeight: '1.3',
-              }}
-            >
-              {merchantName}
+        {/* Top section — merchant + amount */}
+        <div style={{ padding: '24px 24px 0 24px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              marginBottom: '36px',
+            }}
+          >
+            {/* Merchant */}
+            <div>
+              <div
+                style={{
+                  fontSize: '21px',
+                  fontWeight: 600,
+                  color: '#000000',
+                  lineHeight: 1.3,
+                  fontFamily: 'Inter, -apple-system, sans-serif',
+                }}
+              >
+                {merchantName}
+              </div>
+              <div style={{ fontSize: '11px', color: '#999', marginTop: '3px' }}>
+                Cyber Academy
+              </div>
             </div>
-            <div
-              style={{
-                fontSize: '11px',
-                color: '#9CA3AF',
-                marginTop: '3px',
-              }}
-            >
-              Cyber Academy
+
+            {/* Amount */}
+            <div style={{ textAlign: 'right' }}>
+              <div
+                style={{
+                  fontSize: '10px',
+                  color: '#999',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.1em',
+                  fontWeight: 600,
+                }}
+              >
+                Paying
+              </div>
+              <div
+                style={{
+                  fontSize: '21px',
+                  fontWeight: 600,
+                  color: '#000000',
+                  marginTop: '2px',
+                  fontFamily: 'Inter, -apple-system, sans-serif',
+                }}
+              >
+                {formatINR(amount)}
+              </div>
             </div>
           </div>
 
-          {/* Amount */}
-          <div style={{ textAlign: 'right' }}>
-            <div
-              style={{
-                fontSize: '10px',
-                color: '#9CA3AF',
-                textTransform: 'uppercase',
-                letterSpacing: '0.12em',
-                fontWeight: 600,
-                marginBottom: '2px',
-              }}
-            >
-              Paying
-            </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '22px',
-                fontWeight: 700,
-                color: '#1A1A2E',
-              }}
-            >
-              {formatINR(amount)}
-            </div>
-          </div>
-        </div>
-
-        {/* Separator */}
-        <div style={{ height: '1px', backgroundColor: '#F3F4F6', margin: '0 28px' }} />
-
-        {/* Progress bar + loading text */}
-        <div style={{ padding: '24px 28px 28px' }}>
           {/* Progress bar */}
           <div
             style={{
-              height: '3px',
-              backgroundColor: '#E5E7EB',
-              borderRadius: '999px',
+              height: '4px',
+              backgroundColor: '#E0E0E0',
+              borderRadius: '2px',
               overflow: 'hidden',
-              marginBottom: '24px',
+              marginBottom: '36px',
             }}
           >
             <div
               style={{
-                height: '100%',
                 width: `${progress}%`,
-                backgroundColor: '#3B5AFB',
-                borderRadius: '999px',
+                height: '100%',
+                backgroundColor: '#2855E9',
+                borderRadius: '2px',
                 transition: 'width 50ms linear',
               }}
             />
           </div>
+        </div>
 
-          {/* Loading heading */}
+        {/* Status section */}
+        <div
+          style={{
+            padding: '0 24px 48px 24px',
+            textAlign: 'center',
+          }}
+        >
           <div
             style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '17px',
-              fontWeight: 700,
-              color: '#1A1A2E',
-              marginBottom: '6px',
+              fontSize: '21px',
+              fontWeight: 600,
+              color: '#000000',
+              marginBottom: '12px',
+              fontFamily: 'Inter, -apple-system, sans-serif',
             }}
           >
             Loading bank page…
           </div>
-
-          {/* Subtext */}
           <p
             style={{
-              fontSize: '13px',
-              color: '#6B7280',
+              fontSize: '14.5px',
+              color: '#666666',
               lineHeight: 1.5,
+              fontWeight: 400,
               margin: 0,
+              fontFamily: 'Inter, -apple-system, sans-serif',
             }}
           >
             Please wait while we redirect you to your bank page.
           </p>
         </div>
 
-        {/* Footer strip — Secured by Razorpay Optimizer */}
+        {/* Footer — Secured by Razorpay Optimizer */}
         <div
           style={{
+            backgroundColor: '#F7F7F7',
+            padding: '26px 24px',
+            textAlign: 'center',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '5px',
-            padding: '14px 28px',
-            backgroundColor: '#FAFAFA',
-            borderTop: '1px solid #F3F4F6',
+            gap: '4px',
           }}
         >
-          <Lock size={11} strokeWidth={1.5} color='#9CA3AF' />
-          <span style={{ fontSize: '11px', color: '#9CA3AF' }}>Secured by</span>
-          <span
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '13px',
-              fontWeight: 700,
-              fontStyle: 'italic',
-              color: '#3B5AFB',
-            }}
-          >
-            Razorpay
+          {/* Lock icon */}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ marginRight: '2px' }}>
+            <rect x="5" y="11" width="14" height="9" rx="1.5" stroke="#444" strokeWidth="2" fill="none" />
+            <path d="M8 11 V8 a4 4 0 0 1 8 0 V11" stroke="#444" strokeWidth="2" fill="none" />
+          </svg>
+
+          <span style={{ fontSize: '13.5px', color: '#444', fontWeight: 400 }}>
+            Secured by
           </span>
+
+          {/* Razorpay logo SVG */}
+          <img
+            src="/images/razorpay-logo.svg"
+            alt="Razorpay"
+            style={{ height: '14px', width: 'auto', marginLeft: '2px' }}
+          />
+
+          {/* Optimizer — italic bold */}
           <span
             style={{
-              fontSize: '10px',
-              fontWeight: 600,
-              color: '#1A1A2E',
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
+              fontSize: '13.5px',
               fontStyle: 'italic',
+              fontWeight: 800,
+              color: '#000000',
+              marginLeft: '2px',
             }}
           >
             Optimizer

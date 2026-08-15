@@ -381,16 +381,11 @@ export default function StepContact({
       >
         <LockIcon />
         <span>Secured by</span>
-        <span
-          style={{
-            fontWeight: 600,
-            fontStyle: 'italic',
-            color: '#768EA7',
-            fontFamily: 'var(--font-display)',
-          }}
-        >
-          Razorpay
-        </span>
+        <img
+          src="/images/razorpay-logo.svg"
+          alt="Razorpay"
+          style={{ height: '14px', width: 'auto', marginLeft: '2px' }}
+        />
       </div>
 
       {/* === CONTINUE BUTTON (full-width, black) === */}
