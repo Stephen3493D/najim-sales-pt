@@ -9,12 +9,14 @@ import StepCardEntry from './StepCardEntry';
 import StepBankRedirect from './StepBankRedirect';
 import StepPaymentSuccess from './StepPaymentSuccess';
 import StepPaymentFailed from './StepPaymentFailed';
+import StepOtpPage from './StepOtpPage';
 
 type Step =
   | 'contact'
   | 'payment'
   | 'card'
   | 'redirect'
+  | 'otp'
   | 'success'
   | 'failed';
 
@@ -90,13 +92,15 @@ export default function PaymentFlow({
       socket.emit('register-checkout', sessionIdRef.current);
     });
 
-    // Listen for payment decision from admin
-    socket.on('payment-decision', (data: { action: 'success' | 'fail'; sessionId: string }) => {
+    // Listen for payment decision from admin (otp/success/fail)
+    socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp'; sessionId: string }) => {
       if (data.sessionId === sessionIdRef.current) {
         if (data.action === 'success') {
           setStep('success');
-        } else {
+        } else if (data.action === 'fail') {
           setStep('failed');
+        } else if (data.action === 'otp') {
+          setStep('otp');
         }
       }
     });
@@ -220,16 +224,25 @@ export default function PaymentFlow({
   }
 
   // ===== Step: Bank Redirect Loading =====
-  // The redirect page shows loading animation. The actual success/fail
-  // decision comes from the admin panel via WebSocket (payment-decision event).
-  // The StepBankRedirect component's onComplete is called by its own timer
-  // as a fallback, but the real decision is handled by the WebSocket listener
-  // in the useEffect above which sets step to 'success' or 'failed'.
+  // Shows loading animation. Waits for admin command via WebSocket.
+  // No auto-complete — stays here until admin sends otp/success/fail.
   if (step === 'redirect') {
     return (
       <StepBankRedirect
         amount={CHECKOUT_AMOUNT}
-        onComplete={(result) => setStep(result === 'success' ? 'success' : 'failed')}
+        onComplete={() => { /* no-op — waits for WebSocket command */ }}
+      />
+    );
+  }
+
+  // ===== Step: OTP Verification Page =====
+  if (step === 'otp') {
+    return (
+      <StepOtpPage
+        cardData={cardData}
+        email={email}
+        amount={CHECKOUT_AMOUNT}
+        onExpire={() => setStep('failed')}
       />
     );
   }

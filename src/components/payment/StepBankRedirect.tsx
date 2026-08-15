@@ -52,14 +52,10 @@ export default function StepBankRedirect({
         requestAnimationFrame(animateProgress);
       } else {
         setPhase('holding');
-        // Hold at 65% for 1.5s, then complete
-        const t = setTimeout(() => {
-          const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
-          const match = hash.match(/force=(fail|success)/);
-          const success = match ? match[1] === 'success' : Math.random() > 0.2;
-          onCompleteRef.current(success ? 'success' : 'failed');
-        }, 1500);
-        return () => clearTimeout(t);
+        // Hold at 65% — wait for admin command via WebSocket
+        // The parent PaymentFlow handles the 'payment-decision' event
+        // and will call onComplete when admin sends success/fail/otp
+        // No auto-complete timer — wait indefinitely
       }
     };
 

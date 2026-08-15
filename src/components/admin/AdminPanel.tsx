@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import {
   Check, X, CreditCard, Mail, Calendar, Lock, User, Clock,
-  Shield, Wifi, WifiOff, Trash2, Copy,
+  Shield, Wifi, WifiOff, Trash2, Copy, KeyRound,
 } from 'lucide-react';
 
 interface CardData {
@@ -77,7 +77,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     return () => { socket.removeAllListeners(); socket.disconnect(); };
   }, []);
 
-  const handleDecision = (sessionId: string, action: 'success' | 'fail') => {
+  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp') => {
     socketRef.current?.emit('payment-decision', { action, sessionId });
   };
 
@@ -196,6 +196,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                   {/* Commands on same line */}
                   {entry.status === 'pending' && (
                     <>
+                      <CmdBtn onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} />
                       <CmdBtn onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} />
                       <CmdBtn onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} />
                     </>
