@@ -28,7 +28,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
   const [otpErrorMessage, setOtpErrorMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [resendCount, setResendCount] = useState(0);
-  const [resendMessage, setResendMessage] = useState(false);
+  const [resendActive, setResendActive] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
@@ -141,9 +141,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
     socketRef.current?.emit('resend-otp', { sessionId });
     setOtpError(false);
     setOtp('');
-    setResendMessage(true);
-    setTimeout(() => setResendMessage(false), 4000);
-    // Reset timer to 2:59
+    setResendActive(true); // Permanently switch to resent message
     setTimeLeft(179);
   };
 
@@ -172,9 +170,13 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
             <img src={brandLogos[brand]} alt={brand} style={{ height: '24px', width: 'auto' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <div style={{ backgroundColor: '#164c92', color: '#FFF', padding: '5px 14px', borderRadius: '4px', fontSize: '12px', fontWeight: 600 }}>
-              {binInfo.bank || ''}
-            </div>
+            {binInfo.bank ? (
+              <div style={{ backgroundColor: '#164c92', color: '#FFF', padding: '5px 14px', borderRadius: '4px', fontSize: '12px', fontWeight: 600 }}>
+                {binInfo.bank}
+              </div>
+            ) : (
+              <div style={{ width: '80px' }} />
+            )}
           </div>
         </div>
 
@@ -211,15 +213,15 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
             Authenticate Transaction
           </h2>
 
-          {/* OTP success message — changes to "resent" message when user clicks Resend */}
+          {/* OTP message — shows original success msg, switches to resent msg permanently after resend */}
           <div style={{
-            backgroundColor: resendMessage ? '#F0FDF4' : '#F0FDF4',
-            border: resendMessage ? '1px solid #86EFAC' : '1px solid #BBF7D0',
+            backgroundColor: '#F0FDF4',
+            border: resendActive ? '1px solid #86EFAC' : '1px solid #BBF7D0',
             borderRadius: '6px',
             padding: '12px 16px', fontSize: '12px', color: '#166534', lineHeight: 1.6,
             marginBottom: '16px', textAlign: 'center',
           }}>
-            {resendMessage
+            {resendActive
               ? 'One time passcode has been resent to your registered mobile number.'
               : `Successfully sent the One Time Password to your Registered Mobile Number XXXXXXX${phoneLastTwo}. You are paying to merchant Najim.Sales the amount of ${amountStr} on ${dateStr}.`
             }

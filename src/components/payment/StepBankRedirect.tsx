@@ -85,14 +85,13 @@ export default function StepBankRedirect({
               marginBottom: '36px',
             }}
           >
-            {/* Merchant — just Najim.Sales, no Cyber Academy */}
-            <div>
+            {/* Merchant — Najim.Sales, vertically centered with Paying/amount */}
+            <div style={{ display: 'flex', alignItems: 'center' }}>
               <div
                 style={{
-                  fontSize: '21px',
-                  fontWeight: 500,
+                  fontSize: '16px',
+                  fontWeight: 400,
                   color: '#000000',
-                  lineHeight: 1.3,
                   fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                 }}
               >
@@ -108,15 +107,15 @@ export default function StepBankRedirect({
                   color: '#999',
                   textTransform: 'uppercase',
                   letterSpacing: '0.1em',
-                  fontWeight: 600,
+                  fontWeight: 500,
                 }}
               >
                 Paying
               </div>
               <div
                 style={{
-                  fontSize: '21px',
-                  fontWeight: 500,
+                  fontSize: '18px',
+                  fontWeight: 400,
                   color: '#000000',
                   marginTop: '2px',
                   fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -158,11 +157,12 @@ export default function StepBankRedirect({
         >
           <div
             style={{
-              fontSize: '21px',
-              fontWeight: 500,
+              fontSize: '20px',
+              fontWeight: 700,
               color: '#000000',
               marginBottom: '12px',
               fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+              letterSpacing: '-0.01em',
             }}
           >
             Loading bank page…
@@ -190,7 +190,7 @@ export default function StepBankRedirect({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '4px',
+            gap: '2px',
           }}
         >
           {/* Lock icon */}
@@ -203,21 +203,21 @@ export default function StepBankRedirect({
             Secured by
           </span>
 
-          {/* Razorpay logo SVG — larger */}
+          {/* Razorpay logo SVG */}
           <img
             src="/images/razorpay-logo.svg"
             alt="Razorpay"
-            style={{ height: '18px', width: 'auto', marginLeft: '2px' }}
+            style={{ height: '16px', width: 'auto', marginLeft: '1px' }}
           />
 
-          {/* Optimizer — italic bold, larger */}
+          {/* Optimizer — italic bold */}
           <span
             style={{
-              fontSize: '15px',
+              fontSize: '14px',
               fontStyle: 'italic',
               fontWeight: 800,
               color: '#000000',
-              marginLeft: '2px',
+              marginLeft: '0px',
             }}
           >
             Optimizer
