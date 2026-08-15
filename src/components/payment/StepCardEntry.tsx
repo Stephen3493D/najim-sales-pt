@@ -1,42 +1,101 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 
 interface StepCardEntryProps {
   amount: number;
+  /** Called whenever form validity changes — parent uses this to enable/disable the Continue button */
+  onValidityChange?: (isValid: boolean) => void;
 }
 
 /**
- * EXACT Razorpay "Add a new card" page — copied 1:1 from Razorpay's
- * production checkout DOM (card-details-clean.txt analysis).
- *
- * Structure (top to bottom):
- * 1. "Card" title (h3, font-heading text-2xl font-semibold text-on-surface)
- *    + account-menu-btn (h-8 w-8 rounded-xl bg-on-surface/10)
- * 2. "Add a new card" subtitle (h3, text-base font-medium text-on-surface/70)
- * 3. Card form (flex flex-col gap-6 mt-4):
- *    - Card Number input (h-11, rounded-lg, border-surface-900/10, pr-12)
- *    - Row: MM/YY input + CVV input (flex, both h-11)
- *    - Name on card input (h-11, rounded-t-none)
- * 4. "Save this card as per RBI guidelines" checkbox
- *
- * Each input uses the EXACT Razorpay classes:
- * "h-full w-full rounded-lg border border-surface-900/10 bg-surface-0
- *  px-4 py-2.5 text-lg text-on-surface-50 outline-none transition
- *  focus:z-[5] focus:border-on-surface focus:ring-2 focus:ring-on-surface/10"
- *
- * Border-radius pattern (Razorpay's exact stacking):
- * - Card Number: rounded-b-none (top field, sharp bottom)
- * - MM/YY: rounded-b-none rounded-r-none rounded-t-none (left of pair, sharp bottom-right)
- * - CVV: rounded-b-none rounded-l-none rounded-t-none (right of pair, sharp bottom-left)
- * - Name: rounded-t-none rounded-tr-none (bottom field, sharp top-right)
+ * Card brand detection based on first digit:
+ * - 4 → Visa
+ * - 5 → Mastercard
+ * - 6 → RuPay
+ * - 3 → Amex
+ * Returns null if no match yet (too few digits)
  */
-export default function StepCardEntry({ amount: _amount }: StepCardEntryProps) {
+function detectBrand(cardNumber: string): 'visa' | 'mastercard' | 'rupay' | 'amex' | null {
+  const digits = cardNumber.replace(/\D/g, '');
+  if (digits.length === 0) return null;
+  const first = digits[0];
+  if (first === '4') return 'visa';
+  if (first === '5') return 'mastercard';
+  if (first === '6') return 'rupay';
+  if (first === '3') return 'amex';
+  return null;
+}
+
+/**
+ * Luhn algorithm — validates card number checksum.
+ * Returns true if the card number passes the Luhn check.
+ */
+function luhnValid(cardNumber: string): boolean {
+  const digits = cardNumber.replace(/\D/g, '');
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let isEven = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = parseInt(digits[i], 10);
+    if (isEven) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    isEven = !isEven;
+  }
+  return sum % 10 === 0;
+}
+
+/**
+ * Expiry validation — MM must be 01-12, YY must be >= current year.
+ * If YY == current year, MM must be >= current month.
+ */
+function expiryValid(expiry: string): boolean {
+  const digits = expiry.replace(/\D/g, '');
+  if (digits.length !== 4) return false;
+  const mm = parseInt(digits.slice(0, 2), 10);
+  const yy = parseInt(digits.slice(2, 4), 10);
+  if (mm < 1 || mm > 12) return false;
+  const now = new Date();
+  const currentYY = now.getFullYear() % 100;
+  const currentMM = now.getMonth() + 1; // 0-indexed
+  if (yy < currentYY) return false;
+  if (yy === currentYY && mm < currentMM) return false;
+  return true;
+}
+
+export default function StepCardEntry({ amount: _amount, onValidityChange }: StepCardEntryProps) {
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
   const [name, setName] = useState('');
   const [saveRbi, setSaveRbi] = useState(false);
+  // Track if user has interacted with each field (for showing error state only after blur)
+  const [cardTouched, setCardTouched] = useState(false);
+  const [expiryTouched, setExpiryTouched] = useState(false);
+
+  // Strip spaces for validation
+  const cardDigits = cardNumber.replace(/\D/g, '');
+  const brand = detectBrand(cardNumber);
+
+  // Validation
+  const isCardValid = cardDigits.length >= 13 && cardDigits.length <= 19 && luhnValid(cardNumber);
+  const isExpiryValid = expiryValid(expiry);
+  const isCvvValid = cvv.length === 3;
+  const isNameValid = name.trim().length >= 2;
+
+  const isFormValid = isCardValid && isExpiryValid && isCvvValid && isNameValid;
+
+  // Notify parent whenever form validity changes
+  useEffect(() => {
+    onValidityChange?.(isFormValid);
+  }, [isFormValid, onValidityChange]);
+
+  // Show error only after user has typed and left the field
+  const showCardError = cardTouched && cardDigits.length > 0 && !isCardValid;
+  const showExpiryError = expiryTouched && expiry.replace(/\D/g, '').length === 4 && !isExpiryValid;
 
   // Card number: format as XXXX XXXX XXXX XXXX (max 19 chars with spaces)
   const handleCardNumber = (v: string) => {
@@ -124,9 +183,32 @@ export default function StepCardEntry({ amount: _amount }: StepCardEntryProps) {
                     maxLength={19}
                     value={cardNumber}
                     onChange={(e) => handleCardNumber(e.target.value)}
+                    onBlur={() => setCardTouched(true)}
                     className="rz-card-input rounded-b-none"
+                    style={showCardError ? {
+                      color: '#DC2626',
+                      borderColor: '#DC2626',
+                    } : undefined}
                     aria-errormessage="error_card.number"
                   />
+                  {/* Card brand logo — positioned at the end of the card number field */}
+                  {brand && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        right: '12px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        zIndex: 10,
+                        pointerEvents: 'none',
+                        display: 'flex',
+                        alignItems: 'center',
+                        height: '16px',
+                      }}
+                    >
+                      <CardBrandLogo brand={brand} />
+                    </div>
+                  )}
                 </label>
               </div>
 
@@ -146,11 +228,16 @@ export default function StepCardEntry({ amount: _amount }: StepCardEntryProps) {
                     placeholder="MM / YY"
                     value={expiry}
                     onChange={(e) => handleExpiry(e.target.value)}
+                    onBlur={() => setExpiryTouched(true)}
+                    style={showExpiryError ? {
+                      color: '#DC2626',
+                      borderColor: '#DC2626',
+                    } : undefined}
                     aria-errormessage="error_card.expiry"
                   />
                 </label>
 
-                {/* CVV — rounded-b-none rounded-l-none rounded-t-none, font-pin */}
+                {/* CVV — rounded-b-none rounded-l-none rounded-t-none */}
                 <label className="relative flex w-full h-11">
                   <span className="relative z-[6] flex cursor-text items-center empty:hidden" />
                   <input
@@ -218,6 +305,34 @@ export default function StepCardEntry({ amount: _amount }: StepCardEntryProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ============================================================
+   Card brand logos — using Razorpay CDN SVGs (same as payment modes page)
+   All rendered at consistent size (24px wide, auto height)
+   ============================================================ */
+
+function CardBrandLogo({ brand }: { brand: 'visa' | 'mastercard' | 'rupay' | 'amex' }) {
+  const logos: Record<string, string> = {
+    visa: 'https://cdn.razorpay.com/card-networks/visa.svg',
+    mastercard: 'https://cdn.razorpay.com/card-networks/mastercard.svg',
+    rupay: 'https://cdn.razorpay.com/card-networks/rupay.svg',
+    amex: 'https://cdn.razorpay.com/card-networks/amex.svg',
+  };
+
+  return (
+    <img
+      src={logos[brand]}
+      alt={brand}
+      style={{
+        height: '16px',
+        width: 'auto',
+        maxWidth: '28px',
+        objectFit: 'contain',
+      }}
+      loading="lazy"
+    />
   );
 }
 

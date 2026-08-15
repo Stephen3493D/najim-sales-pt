@@ -57,6 +57,7 @@ export default function PaymentFlow({
   const [email, setEmail] = useState(initialEmail);
   const [phone, setPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
+  const [cardFormValid, setCardFormValid] = useState(false);
 
   // Keep the existing prop for compatibility while the reference checkout uses the requested fixed amount.
   void amount;
@@ -143,13 +144,17 @@ export default function PaymentFlow({
         stickyFooter={
           <Footer
             amount={CHECKOUT_AMOUNT}
-            ctaLabel="Pay"
+            ctaLabel="Continue"
+            ctaDisabled={!cardFormValid}
             showPrice={true}
             onCta={() => setStep('redirect')}
           />
         }
       >
-        <StepCardEntry amount={CHECKOUT_AMOUNT} />
+        <StepCardEntry
+          amount={CHECKOUT_AMOUNT}
+          onValidityChange={setCardFormValid}
+        />
       </PaymentLayout>
     );
   }
