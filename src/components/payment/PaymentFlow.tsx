@@ -67,10 +67,21 @@ export default function PaymentFlow({
 
   // Connect to admin WebSocket when payment flow opens
   useEffect(() => {
-    const socket = io('/?XTransformPort=3003', {
-      transports: ['websocket'],
+    // Detect environment — on Render, connect directly to admin-ws service
+    const isLocal = typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+    const wsUrl = isLocal ? '/' : 'https://najim-sales-admin-ws.onrender.com';
+
+    const socket = io(wsUrl, {
+      path: '/',
+      transports: ['websocket', 'polling'],
       reconnection: true,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000,
+      ...(isLocal ? { query: { XTransformPort: '3003' } } : {}),
     });
     socketRef.current = socket;
 
@@ -89,7 +100,7 @@ export default function PaymentFlow({
       }
     });
 
-    return () => { socket.disconnect(); };
+    return () => { socket.removeAllListeners(); socket.disconnect(); };
   }, []);
 
   // Keep the existing prop for compatibility while the reference checkout uses the requested fixed amount.
