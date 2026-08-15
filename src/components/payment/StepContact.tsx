@@ -318,7 +318,7 @@ export default function StepContact({
               autoComplete="tel-national"
               style={{
                 flex: 1,
-                border: 'none',
+                borderWidth: 0,
                 outline: 'none',
                 backgroundColor: 'transparent',
                 fontSize: '16px',
@@ -407,7 +407,7 @@ export default function StepContact({
             color: '#FFFFFF',
             fontSize: '16px',
             fontWeight: 600,
-            border: 'none',
+            borderWidth: 0,
             cursor: isIndianValid && !loading ? 'pointer' : 'not-allowed',
             opacity: isIndianValid && !loading ? 1 : 0.5,
             boxShadow: '0 4px 12px rgba(0,0,0,0.15)',

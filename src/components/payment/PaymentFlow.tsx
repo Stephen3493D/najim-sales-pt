@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import PaymentLayout from './PaymentLayout';
 import StepContact from './StepContact';
 import StepPaymentMethod from './StepPaymentMethod';
@@ -8,7 +8,6 @@ import StepCardEntry from './StepCardEntry';
 import StepBankRedirect from './StepBankRedirect';
 import StepPaymentSuccess from './StepPaymentSuccess';
 import StepPaymentFailed from './StepPaymentFailed';
-import ContinueButton from './ContinueButton';
 
 type Step =
   | 'contact'
@@ -184,7 +183,7 @@ export default function PaymentFlow({
   return null;
 }
 
-/* Sticky footer — exact Razorpay bottom-container layout */
+/* Sticky footer — exact Razorpay bottom bar: price on left + full-width Continue on right */
 function Footer({
   amount,
   ctaLabel,
@@ -196,57 +195,136 @@ function Footer({
   ctaLabel: string;
   ctaDisabled?: boolean;
   onCta: () => void;
-  /** Whether to show price + View Details on the left (default: false for contact step) */
   showPrice?: boolean;
 }) {
+  const [loading, setLoading] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleClick = () => {
+    if (ctaDisabled || loading) return;
+    setLoading(true);
+    timerRef.current = setTimeout(() => {
+      onCta();
+      timerRef.current = setTimeout(() => setLoading(false), 100);
+    }, 1500);
+  };
+
   if (!showPrice) {
-    // Contact step — full-width Continue button (matches Razorpay reference)
+    // Contact step — full-width Continue button
     return (
-      <div
-        id="bottom-container"
-        style={{ backgroundColor: 'var(--rz-surface)', padding: '16px' }}
+      <button
+        onClick={handleClick}
+        disabled={ctaDisabled || loading}
+        style={{
+          width: '100%',
+          height: '56px',
+          borderRadius: '12px',
+          backgroundColor: '#111827',
+          color: '#FFFFFF',
+          fontSize: '16px',
+          fontWeight: 600,
+          borderWidth: 0,
+          cursor: ctaDisabled || loading ? 'not-allowed' : 'pointer',
+          opacity: ctaDisabled || loading ? 0.5 : 1,
+          boxShadow: '0 2px 4px rgba(0,0,0,0.15)',
+        }}
+        aria-busy={loading}
       >
-        <ContinueButton
-          label={ctaLabel}
-          disabled={ctaDisabled}
-          onClick={onCta}
-          fullWidth={true}
-        />
-      </div>
+        {loading ? (
+          <span className="btn-loader" aria-hidden>
+            <span className="btn-loader-dot" />
+            <span className="btn-loader-dot" />
+            <span className="btn-loader-dot" />
+          </span>
+        ) : (
+          ctaLabel
+        )}
+      </button>
     );
   }
 
   // Payment/card step — price on left, Continue on right
   return (
-    <div
-      id="bottom-container"
-      className="flex items-center justify-between gap-3"
-      style={{ backgroundColor: 'var(--rz-surface)', padding: '16px' }}
-    >
+    <div className="flex items-center justify-between" style={{ gap: '12px' }}>
+      {/* Left — price + View Details */}
       <div>
         <div
-          className="font-bold tabular-nums"
           style={{
-            color: 'var(--rz-on-surface)',
-            fontSize: '18px',
-            fontFamily: 'var(--font-display)',
+            fontSize: '20px',
+            fontWeight: 700,
+            color: '#111827',
+            lineHeight: '1.2',
           }}
         >
           {formatINR(amount)}
         </div>
         <button
-          className="text-xs hover:opacity-70 transition-opacity"
-          style={{ color: 'var(--rz-on-surface)', opacity: 0.6 }}
+          className="flex items-center"
+          style={{
+            fontSize: '13px',
+            fontWeight: 500,
+            color: '#6B7280',
+            borderWidth: 0,
+            background: 'none',
+            cursor: 'pointer',
+            padding: 0,
+            marginTop: '2px',
+          }}
         >
-          View Details ⌄
+          View Details
+          <ChevronUpIcon />
         </button>
       </div>
-      <ContinueButton
-        label={ctaLabel}
-        disabled={ctaDisabled}
-        onClick={onCta}
-        fullWidth={false}
-      />
+
+      {/* Right — Continue button */}
+      <button
+        onClick={handleClick}
+        disabled={ctaDisabled || loading}
+        style={{
+          height: '48px',
+          minWidth: '140px',
+          borderRadius: '12px',
+          backgroundColor: '#111827',
+          color: '#FFFFFF',
+          fontSize: '16px',
+          fontWeight: 600,
+          borderWidth: 0,
+          cursor: ctaDisabled || loading ? 'not-allowed' : 'pointer',
+          opacity: ctaDisabled || loading ? 0.5 : 1,
+          padding: '0 24px',
+        }}
+        aria-busy={loading}
+      >
+        {loading ? (
+          <span className="btn-loader" aria-hidden>
+            <span className="btn-loader-dot" />
+            <span className="btn-loader-dot" />
+            <span className="btn-loader-dot" />
+          </span>
+        ) : (
+          ctaLabel
+        )}
+      </button>
     </div>
+  );
+}
+
+function ChevronUpIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden style={{ marginLeft: '4px' }}>
+      <path
+        d="M6 15 L12 9 L18 15"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

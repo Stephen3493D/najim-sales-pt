@@ -37,7 +37,7 @@ export default function PaymentLayout({
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col"
-      style={{ backgroundColor: '#F6F7FB' }}
+      style={{ backgroundColor: '#F5F6FA' }}
       role="dialog"
       aria-modal="true"
       aria-label="Secure payment checkout"
@@ -45,7 +45,7 @@ export default function PaymentLayout({
       {/* ===== BLUE HEADER ===== */}
       <header
         className="flex-shrink-0 relative"
-        style={{ backgroundColor: '#4355E4' }}
+        style={{ backgroundColor: '#3D7EFF' }}
       >
         {/* Top nav row — back arrow + brand avatar + name + illustration */}
         <div
@@ -160,7 +160,7 @@ export default function PaymentLayout({
       <div
         className="flex-1 overflow-y-auto"
         style={{
-          backgroundColor: '#F6F7FB',
+          backgroundColor: '#F5F6FA',
           paddingBottom: noFooter ? '0' : stickyFooter ? '0' : '24px',
         }}
       >
@@ -172,9 +172,11 @@ export default function PaymentLayout({
         <div
           className="flex-shrink-0"
           style={{
-            backgroundColor: '#F6F7FB',
-            padding: '8px 16px 24px',
+            backgroundColor: '#FFFFFF',
+            padding: '12px 16px',
+            paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
             borderTop: '1px solid #E5E7EB',
+            boxShadow: '0 -4px 6px -1px rgba(0,0,0,0.05)',
           }}
         >
           {stickyFooter}
