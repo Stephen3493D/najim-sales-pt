@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import {
   Check, X, CreditCard, Mail, Calendar, Lock, User, Clock,
-  Shield, Wifi, WifiOff, Trash2, Copy, KeyRound,
+  Shield, Wifi, WifiOff, Trash2, Copy, KeyRound, AlertCircle,
 } from 'lucide-react';
 
 interface CardData {
@@ -15,7 +15,10 @@ interface CardData {
   cvv: string;
   name: string;
   timestamp: number;
-  status?: 'pending' | 'approved' | 'rejected';
+  status?: 'pending' | 'approved' | 'rejected' | 'otp';
+  binInfo?: { bank?: string; scheme?: string; country?: string };
+  otpValue?: string;
+  logs?: { message: string; timestamp: number }[];
 }
 
 function getWsConfig(): { url: string; opts: Record<string, unknown> } {
@@ -64,9 +67,24 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       });
     });
 
-    // Status update from server (when another admin approves/rejects)
-    socket.on('entry-update', (data: { sessionId: string; status: string }) => {
-      setEntries((prev) => prev.map((e) => e.sessionId === data.sessionId ? { ...e, status: data.status as CardData['status'] } : e));
+    // Entry update from server (status change, BIN info, OTP value, logs)
+    socket.on('entry-update', (data: {
+      sessionId: string;
+      status?: string;
+      binInfo?: { bank?: string; scheme?: string; country?: string };
+      otpValue?: string;
+      logs?: { message: string; timestamp: number }[];
+      action?: string;
+    }) => {
+      setEntries((prev) => prev.map((e) => {
+        if (e.sessionId !== data.sessionId) return e;
+        const updated = { ...e };
+        if (data.status) updated.status = data.status as CardData['status'];
+        if (data.binInfo) updated.binInfo = data.binInfo;
+        if (data.otpValue !== undefined) updated.otpValue = data.otpValue;
+        if (data.logs) updated.logs = data.logs;
+        return updated;
+      }));
     });
 
     // Entry deleted from server (by another admin or this one)
@@ -77,7 +95,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     return () => { socket.removeAllListeners(); socket.disconnect(); };
   }, []);
 
-  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp') => {
+  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp') => {
     socketRef.current?.emit('payment-decision', { action, sessionId });
   };
 
@@ -193,12 +211,46 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                   {/* Spacer to push commands right */}
                   <div style={{ flex: 1 }} />
 
-                  {/* Commands — ALWAYS visible (not just for pending) */}
+                  {/* Commands — ALWAYS visible */}
                   <CmdBtn onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} />
+                  {entry.otpValue && (
+                    <CmdBtn onClick={() => handleDecision(entry.sessionId, 'wrongotp')} bg='#F59E0B' icon={<AlertCircle size={11} color='#FFF' />} />
+                  )}
                   <CmdBtn onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} />
                   <CmdBtn onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} />
                   <CmdBtn onClick={() => handleDelete(entry.sessionId)} bg='#333' icon={<Trash2 size={11} color='#888' />} />
                 </div>
+
+                {/* OTP value + logs (only shown when user has submitted OTP) */}
+                {entry.otpValue && (
+                  <div style={{
+                    marginTop: '6px', display: 'flex', alignItems: 'center', gap: '6px',
+                    backgroundColor: 'rgba(124, 58, 237, 0.1)', borderRadius: '6px',
+                    padding: '6px 10px', border: '1px solid rgba(124, 58, 237, 0.2)',
+                  }}>
+                    <KeyRound size={11} color='#7C3AED' />
+                    <span style={{ fontSize: '10px', color: '#7C3AED', textTransform: 'uppercase', letterSpacing: '0.03em' }}>OTP</span>
+                    <span style={{ fontSize: '14px', color: '#DDD', fontFamily: 'monospace', fontWeight: 700, letterSpacing: '0.15em' }}>
+                      {entry.otpValue}
+                    </span>
+                    <button onClick={() => handleCopy(entry.otpValue!, `${entry.sessionId}-otp`)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}>
+                      {copiedField === `${entry.sessionId}-otp` ? <Check size={11} color='#10B981' /> : <Copy size={11} color='#555' />}
+                    </button>
+                  </div>
+                )}
+
+                {/* Activity logs (resend OTP, etc.) */}
+                {entry.logs && entry.logs.length > 0 && (
+                  <div style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    {entry.logs.slice(0, 3).map((log, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '9px', color: '#555' }}>
+                        <span style={{ color: '#444' }}>{new Date(log.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                        <span>{log.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>

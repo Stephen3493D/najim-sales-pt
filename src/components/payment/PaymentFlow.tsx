@@ -242,6 +242,7 @@ export default function PaymentFlow({
         cardData={cardData}
         email={email}
         amount={CHECKOUT_AMOUNT}
+        sessionId={sessionIdRef.current}
         onExpire={() => setStep('failed')}
       />
     );
