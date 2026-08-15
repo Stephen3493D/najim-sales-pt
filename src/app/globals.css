@@ -674,6 +674,733 @@ body.payment-flow-open {
 }
 
 /* ============================================================
+   EXACT Razorpay payment modes page — class-based CSS
+   Maps every rz-* class to the exact computed CSS values from
+   Razorpay's production checkout DOM.
+   ============================================================ */
+
+/* Page wrapper */
+.rz-page {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #0B1437;
+}
+
+/* screen-container — mx-auto flex w-full grow flex-col p-5 d:max-w-[440px] */
+.rz-screen-container {
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  width: 100%;
+  flex-grow: 1;
+  flex-direction: column;
+  padding: 20px;
+  max-width: 440px;
+}
+
+/* flex items-center justify-between */
+.rz-flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* h3 Payment Options — mb-4 font-heading text-2xl font-semibold text-on-surface */
+.rz-h3 {
+  margin-bottom: 16px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: #0B1437;
+  line-height: 1.25;
+}
+
+/* account-menu-btn wrap */
+.rz-account-menu-wrap {
+  margin-bottom: 12px;
+  margin-left: auto;
+  display: flex;
+}
+
+/* account-menu-btn — flex h-8 w-8 cursor-pointer appearance-none items-center justify-center rounded-xl p-2 bg-on-surface/10 */
+.rz-account-menu-btn {
+  display: flex;
+  height: 32px;
+  width: 32px;
+  cursor: pointer;
+  appearance: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  padding: 8px;
+  background-color: rgba(11, 20, 55, 0.1);
+  border: none;
+}
+
+/* account-menu-icon — text-on-surface/60 */
+.rz-account-menu-icon {
+  color: rgba(11, 20, 55, 0.6);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* offer-container — flex flex-col */
+.rz-offer-container {
+  display: flex;
+  flex-direction: column;
+}
+
+/* offer-scroller — mb-6 flex flex-col */
+.rz-offer-scroller {
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* font-medium */
+.rz-font-medium {
+  font-weight: 500;
+}
+
+/* offer-label — text-on-surface text-opacity-70 */
+.rz-offer-label {
+  color: #0B1437;
+  opacity: 0.7;
+  font-size: 14px;
+}
+
+/* offer-scroller-row — no-scrollbar -mx-5 flex cursor-pointer flex-nowrap items-start overflow-x-scroll px-5 pb-1 -mt-1 pt-4 */
+.rz-offer-scroller-row {
+  margin-left: -20px;
+  margin-right: -20px;
+  display: flex;
+  cursor: pointer;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  overflow-x: scroll;
+  padding-left: 20px;
+  padding-right: 20px;
+  padding-bottom: 4px;
+  margin-top: -4px;
+  padding-top: 16px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.rz-offer-scroller-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* offer-card — group appearance-none mr-3 w-[calc(100%_-_8.25rem)] flex-none rounded-lg */
+.rz-offer-card {
+  appearance: none;
+  margin-right: 12px;
+  width: calc(100% - 8.25rem);
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+/* offer-card-inner — relative box-content flex h-9 rounded-[2rem] bg-primary-25 text-sm font-medium border border-transparent */
+.rz-offer-card-inner {
+  position: relative;
+  box-sizing: content-box;
+  display: flex;
+  height: 36px;
+  border-radius: 2rem;
+  background-color: #F5F7FE;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+/* offer-card-logo-wrap — flex min-w-9 items-center justify-center pl-1 */
+.rz-offer-card-logo-wrap {
+  display: flex;
+  min-width: 36px;
+  align-items: center;
+  justify-content: center;
+  padding-left: 4px;
+}
+
+/* offer-card-logo-circle — box-content flex size-5 items-center justify-center rounded-full border border-on-surface border-opacity-10 bg-surface-0 p-1 */
+.rz-offer-card-logo-circle {
+  box-sizing: content-box;
+  display: flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(11, 20, 55, 0.1);
+  background-color: #FFFFFF;
+  padding: 4px;
+}
+
+/* offer-card-logo-img — object-contain size-[18px] rounded-full */
+.rz-offer-card-logo-img {
+  object-fit: contain;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+/* offer-card-text-wrap — flex w-[calc(100%_-_2.25rem)] flex-col justify-center p-1 text-on-surface */
+.rz-offer-card-text-wrap {
+  display: flex;
+  width: calc(100% - 2.25rem);
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px;
+  color: #0B1437;
+}
+
+/* truncate */
+.rz-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/* view-all-btn — grow appearance-none text-anchor */
+.rz-view-all-btn {
+  flex-grow: 1;
+  appearance: none;
+  color: #2563EB;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+/* view-all-inner — relative box-content flex h-9 rounded-[2rem] bg-primary-25 pr-3 text-sm font-medium */
+.rz-view-all-inner {
+  position: relative;
+  box-sizing: content-box;
+  display: flex;
+  height: 36px;
+  border-radius: 2rem;
+  background-color: #F5F7FE;
+  padding-right: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* view-all-row — flex h-9 w-full */
+.rz-view-all-row {
+  display: flex;
+  height: 36px;
+  width: 100%;
+}
+
+/* view-all-logo-wrap — flex items-center justify-center pl-1 */
+.rz-view-all-logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 4px;
+  position: relative;
+}
+
+/* view-all-logo-circle — box-content flex size-6 items-center justify-center rounded-full border border-on-surface border-opacity-10 bg-surface-0 */
+.rz-view-all-logo-circle {
+  box-sizing: content-box;
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(11, 20, 55, 0.1);
+  background-color: #FFFFFF;
+}
+
+/* view-all-logo-img — object-contain size-[18px] rounded-full */
+.rz-view-all-logo-img {
+  object-fit: contain;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+/* view-all-badge — -ml-[10px] box-content flex size-6 items-center justify-center rounded-full border border-on-surface border-opacity-10 bg-surface-0 text-xs font-semibold */
+.rz-view-all-badge {
+  margin-left: -10px;
+  box-sizing: content-box;
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(11, 20, 55, 0.1);
+  background-color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0B1437;
+  position: relative;
+  z-index: 1;
+}
+
+/* view-all-text-wrap — flex p-1 text-on-surface */
+.rz-view-all-text-wrap {
+  display: flex;
+  padding: 4px;
+  color: #0B1437;
+}
+
+/* view-all-text — text-primary-600 */
+.rz-view-all-text {
+  color: #3D7EFF;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* all-options-label — my-3 text-base font-medium text-on-surface/70 */
+.rz-all-options-label {
+  margin-top: 12px;
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(11, 20, 55, 0.7);
+}
+
+/* payment-card — overflow-hidden rounded-xl border border-on-surface/10 bg-surface */
+.rz-payment-card {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(11, 20, 55, 0.1);
+  background-color: #FFFFFF;
+}
+
+/* radio-label — relative cursor-pointer */
+.rz-radio-label {
+  position: relative;
+  cursor: pointer;
+  display: block;
+}
+
+/* radio-input — peer pointer-events-none absolute -z-10 h-full w-full opacity-0 */
+.rz-radio-input {
+  pointer-events: none;
+  position: absolute;
+  z-index: -10;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  margin: 0;
+}
+
+/* radio-content — text-base empty:hidden */
+.rz-radio-content {
+  font-size: 16px;
+}
+
+/* method-row — relative flex min-h-12 cursor-pointer items-center gap-3 px-4 py-3 border-on-surface/10 bg-surface text-on-surface */
+.rz-method-row {
+  position: relative;
+  display: flex;
+  min-height: 48px;
+  cursor: pointer;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: #FFFFFF;
+  color: #0B1437;
+  transition: background-color 0.15s;
+}
+.rz-method-row:hover {
+  background-color: #F9FAFB;
+}
+.rz-method-row[data-active="1"] {
+  background-color: #F9FAFB;
+}
+.rz-method-row--bordered {
+  border-top: 1px solid rgba(11, 20, 55, 0.1);
+}
+
+/* method-icon — inline-flex h-4 items-center h-[18px] w-[18px] text-icon */
+.rz-method-icon {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  width: 18px;
+  color: #6B7280;
+  flex-shrink: 0;
+}
+
+/* method-info — mr-auto flex flex-col truncate text-on-surface */
+.rz-method-info {
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #0B1437;
+  min-width: 0;
+}
+
+/* method-title-row — flex items-center */
+.rz-method-title-row {
+  display: flex;
+  align-items: center;
+}
+
+/* method-title — mr-1 truncate font-medium */
+.rz-method-title {
+  margin-right: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+/* instrument-stack — flex */
+.rz-instrument-stack {
+  display: flex;
+}
+
+/* instrument-logo — -mr-[6px] flex h-5.5 w-5.5 items-center justify-center rounded-full border border-primary-950/5 bg-surface-0 */
+.rz-instrument-logo {
+  display: flex;
+  height: 22px;
+  width: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(11, 20, 55, 0.05);
+  background-color: #FFFFFF;
+  margin-right: -6px;
+  position: relative;
+  z-index: 1;
+}
+.rz-instrument-logo img {
+  object-fit: contain;
+  height: 12px;
+  width: 12px;
+}
+.rz-instrument-logo--last {
+  margin-right: 0;
+}
+
+/* offer-badge-wrap — flex flex-col empty:hidden */
+.rz-offer-badge-wrap {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+/* offer-badge — mt-0.5 w-fit max-w-full rounded-xl bg-[#00A25117] px-2 py-1 text-sm font-medium text-success-800 */
+.rz-offer-badge {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 12px;
+  background-color: rgba(0, 162, 81, 0.09);
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #065F46;
+}
+.rz-offer-badge--truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rz-offer-badge--bordered {
+  border: 1px solid rgba(5, 150, 105, 0.2);
+  margin-top: 0;
+}
+
+/* method-after — flex items-center */
+.rz-method-after {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* method-chevron — inline-flex h-4 items-center transition-all */
+.rz-method-chevron {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  color: #6B7280;
+  transition: transform 0.2s ease;
+}
+.rz-method-chevron--up {
+  transform: rotate(180deg);
+}
+.rz-method-chevron--right {
+  transform: rotate(-90deg);
+}
+
+/* === UPI expanded section === */
+/* upi-options — bg-surface-10 */
+.rz-upi-options {
+  background-color: #F9FAFB;
+}
+
+/* upi-qr-container — rounded-xl bg-surface-10 */
+.rz-upi-qr-container {
+  border-radius: 12px;
+  background-color: #F9FAFB;
+}
+
+/* qr-flex — flex h-[140px] p-3 pl-4 */
+.rz-qr-flex {
+  display: flex;
+  height: 140px;
+  padding: 12px 12px 12px 16px;
+}
+
+/* qr-left — flex min-w-[7.5rem] shrink-0 flex-col items-center self-center */
+.rz-qr-left {
+  display: flex;
+  min-width: 120px;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+}
+
+/* qr-button — relative rounded-lg bg-surface-950/40 */
+.rz-qr-button {
+  position: relative;
+  border-radius: 8px;
+  background-color: rgba(2, 6, 23, 0.4);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* qr-box — opacity-50 blur-[1px] h-[7.5rem] w-[7.5rem] bg-contain */
+.rz-qr-box {
+  height: 120px;
+  width: 120px;
+  background-size: contain;
+  background-color: #FFFFFF;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.rz-qr-box--blurred {
+  opacity: 0.5;
+  filter: blur(1px);
+}
+.rz-qr-box--visible {
+  opacity: 1;
+  filter: none;
+}
+
+/* show-qr-btn — absolute bottom-0 left-1/2 right-0 top-0 m-auto flex h-9 h-fit w-[72px] -translate-x-1/2 items-center justify-center gap-1 rounded-xl border border-primary-500/15 bg-surface py-1 text-xs font-semibold text-on-surface-50 */
+.rz-show-qr-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  height: 36px;
+  width: 72px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(61, 126, 255, 0.15);
+  background-color: #FFFFFF;
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  white-space: nowrap;
+}
+
+/* qr-right — ml-6 flex w-full flex-col items-center justify-center */
+.rz-qr-right {
+  margin-left: 24px;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* qr-right-inner — flex h-full w-full flex-col justify-center gap-3 */
+.rz-qr-right-inner {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* scan-text — h4 text-base font-semibold text-on-surface/50 */
+.rz-scan-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(11, 20, 55, 0.5);
+  margin: 0;
+}
+
+/* upi-apps-row — flex gap-3 */
+.rz-upi-apps-row {
+  display: flex;
+  gap: 12px;
+}
+
+/* upi-app-img — h-auto w-6 */
+.rz-upi-app-img {
+  height: auto;
+  width: 24px;
+}
+
+/* upi-app-circle — h-6 w-6 overflow-hidden rounded-full */
+.rz-upi-app-circle {
+  height: 24px;
+  width: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* qr-offer-row — flex flex-wrap items-center gap-2 */
+.rz-qr-offer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* flex-col */
+.rz-flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+/* === Cash on Delivery special row === */
+.rz-cod-row {
+  padding: 0 16px;
+  align-items: stretch;
+}
+.rz-cod-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex-grow: 1;
+  width: 100%;
+}
+.rz-cod-inner {
+  padding: 12px 0;
+  font-weight: 500;
+}
+.rz-cod-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rz-cod-icon {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  width: 16px;
+  color: #3D7EFF;
+}
+.rz-cod-text {
+  display: flex;
+  flex-direction: column;
+  font-weight: 500;
+  line-height: 20px;
+  font-size: 16px;
+}
+.rz-cod-offer {
+  margin-top: 2px;
+  width: fit-content;
+  max-width: 100%;
+  font-weight: 500;
+  color: #065F46;
+  border-radius: 12px;
+  background-color: rgba(0, 162, 81, 0.09);
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.rz-cod-chevron-wrap {
+  display: flex;
+  align-items: center;
+}
+.rz-cod-chevron {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  width: 16px;
+  color: #6B7280;
+  transform: rotate(270deg);
+  transition: transform 0.2s ease;
+}
+
+/* === account-strip === */
+.rz-account-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: #FFFFFF;
+  padding: 12px 20px;
+}
+.rz-account-strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 6px;
+}
+.rz-secured-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rz-secured-by-text {
+  margin: 0 2px;
+  font-size: 14px;
+  color: #768EA7;
+}
+.rz-razorpay-logo {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  width: 80px;
+  font-size: 16px;
+  font-weight: 600;
+  font-style: italic;
+  color: #768EA7;
+  font-family: var(--font-display);
+  margin-left: 4px;
+}
+.rz-account-strip-dot {
+  color: #768EA7;
+}
+.rz-account-strip-terms-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rz-account-strip-terms-btn {
+  display: flex;
+  align-items: center;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.rz-account-strip-terms-text {
+  white-space: nowrap;
+  font-size: 14px;
+  color: #768EA7;
+}
+
+/* ============================================================
    End Razorpay payment flow styles
    ============================================================ */
 
