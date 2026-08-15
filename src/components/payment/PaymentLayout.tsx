@@ -11,10 +11,7 @@ interface PaymentLayoutProps {
 }
 
 /**
- * Mobile-first checkout shell.
- * The payment selection screen intentionally follows the supplied reference:
- * strong blue merchant header, compact Contact > Payment stepper, soft gray
- * checkout canvas, and a persistent bottom amount/CTA bar.
+ * Mobile-first checkout shell aligned to the supplied payment reference.
  */
 export default function PaymentLayout({
   currentStep,
@@ -23,7 +20,7 @@ export default function PaymentLayout({
   children,
   noFooter = false,
 }: PaymentLayoutProps) {
-  const activeIndex = currentStep === 'contact' ? 0 : 1;
+  const activeIndex = currentStep === 'contact' ? 0 : 2;
 
   return (
     <div
@@ -92,7 +89,7 @@ export default function PaymentLayout({
               letterSpacing: '-0.2px',
             }}
           >
-            Najim<span style={{ fontWeight: 400 }}>.Sales</span>
+            Najim Sales
           </div>
 
           <div className="ml-auto flex items-center opacity-90" aria-hidden>
@@ -113,35 +110,30 @@ export default function PaymentLayout({
             gap: '12px',
           }}
         >
-          <span
-            style={{
-              fontSize: '16px',
-              fontWeight: activeIndex === 0 ? 600 : 400,
-              color: '#FFFFFF',
-              opacity: activeIndex === 0 ? 1 : 0.72,
-              padding: activeIndex === 0 ? '10px 18px' : '10px 0',
-              borderRadius: '10px',
-              backgroundColor: activeIndex === 0 ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
-            }}
-          >
-            Contact
-          </span>
-
-          <ChevronRight className="h-4 w-4" strokeWidth={2.2} style={{ color: '#FFFFFF', opacity: 0.72 }} />
-
-          <span
-            style={{
-              fontSize: '16px',
-              fontWeight: activeIndex === 1 ? 600 : 400,
-              color: '#FFFFFF',
-              opacity: activeIndex === 1 ? 1 : 0.72,
-              padding: activeIndex === 1 ? '10px 18px' : '10px 0',
-              borderRadius: '10px',
-              backgroundColor: activeIndex === 1 ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
-            }}
-          >
-            Payment
-          </span>
+          {[
+            { label: 'Contact', index: 0 },
+            { label: 'Address', index: 1 },
+            { label: 'Payment', index: 2 },
+          ].map((item, index) => (
+            <div key={item.label} className="flex items-center" style={{ gap: '12px' }}>
+              {index > 0 && (
+                <ChevronRight className="h-4 w-4" strokeWidth={2.2} style={{ color: '#FFFFFF', opacity: 0.72 }} />
+              )}
+              <span
+                style={{
+                  fontSize: '16px',
+                  fontWeight: activeIndex === item.index ? 600 : 400,
+                  color: '#FFFFFF',
+                  opacity: activeIndex === item.index ? 1 : 0.72,
+                  padding: activeIndex === item.index ? '10px 18px' : '10px 0',
+                  borderRadius: '10px',
+                  backgroundColor: activeIndex === item.index ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
+                }}
+              >
+                {item.label}
+              </span>
+            </div>
+          ))}
         </div>
       </header>
 
