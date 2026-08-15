@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaymentLayoutProps {
@@ -12,17 +11,10 @@ interface PaymentLayoutProps {
 }
 
 /**
- * Razorpay payment flow layout — matches reference image exactly.
- *
- * Structure:
- * - BLUE HEADER (#4355E4) — back arrow + brand avatar (N circle) + "Najim.Sales"
- *   + decorative illustration
- * - STEPPER — Contact > Address > Payment (active step in white pill on blue)
- * - GRAY BODY (#F6F7FB) — scrollable content (children)
- * - Optional sticky footer for payment method / card steps
- *
- * For contact step, the Continue button is part of the body (not sticky)
- * to match the reference image exactly.
+ * Mobile-first checkout shell.
+ * The payment selection screen intentionally follows the supplied reference:
+ * strong blue merchant header, compact Contact > Payment stepper, soft gray
+ * checkout canvas, and a persistent bottom amount/CTA bar.
  */
 export default function PaymentLayout({
   currentStep,
@@ -31,7 +23,6 @@ export default function PaymentLayout({
   children,
   noFooter = false,
 }: PaymentLayoutProps) {
-  const steps = ['Contact', 'Payment'] as const;
   const activeIndex = currentStep === 'contact' ? 0 : 1;
 
   return (
@@ -42,113 +33,111 @@ export default function PaymentLayout({
       aria-modal="true"
       aria-label="Secure payment checkout"
     >
-      {/* ===== BLUE HEADER ===== */}
       <header
         className="flex-shrink-0 relative"
-        style={{ backgroundColor: '#3D7EFF' }}
+        style={{
+          backgroundColor: '#3D7EFF',
+          minHeight: '184px',
+        }}
       >
-        {/* Top nav row — back arrow + brand avatar + name + illustration */}
         <div
           className="flex items-center"
-          style={{ padding: '16px', gap: '12px' }}
+          style={{
+            minHeight: '92px',
+            padding: '20px 20px 12px 16px',
+            gap: '12px',
+          }}
         >
-          {/* Back arrow */}
           <button
             onClick={onBack}
             className="flex items-center justify-center"
             style={{
-              width: '32px',
-              height: '32px',
+              width: '40px',
+              height: '40px',
               color: '#FFFFFF',
+              border: 0,
+              background: 'transparent',
+              padding: 0,
+              cursor: 'pointer',
             }}
             aria-label="Go back"
           >
-            <ChevronLeft className="h-6 w-6" strokeWidth={2.5} />
+            <ChevronLeft className="h-7 w-7" strokeWidth={2.3} />
           </button>
 
-          {/* Brand avatar — circle with letter N */}
           <div
             className="flex items-center justify-center font-bold"
             style={{
-              width: '40px',
-              height: '40px',
+              width: '48px',
+              height: '48px',
               borderRadius: '50%',
-              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+              backgroundColor: 'rgba(255, 255, 255, 0.20)',
               color: '#FFFFFF',
-              fontSize: '18px',
+              fontSize: '20px',
               fontFamily: 'var(--font-display)',
+              flexShrink: 0,
             }}
             aria-hidden
           >
             N
           </div>
 
-          {/* Brand name */}
           <div
             style={{
-              fontSize: '20px',
+              fontSize: '21px',
+              lineHeight: 1,
               fontWeight: 600,
               color: '#FFFFFF',
               fontFamily: 'var(--font-display)',
+              letterSpacing: '-0.2px',
             }}
           >
             Najim<span style={{ fontWeight: 400 }}>.Sales</span>
           </div>
 
-          {/* Decorative illustration on right */}
           <div className="ml-auto flex items-center opacity-90" aria-hidden>
-            <svg width="80" height="56" viewBox="0 0 80 56" fill="none">
-              <rect x="8" y="18" width="28" height="28" rx="2" fill="white" fillOpacity="0.18" />
-              <rect x="12" y="12" width="20" height="10" rx="1.5" fill="white" fillOpacity="0.28" />
-              <rect x="44" y="6" width="28" height="40" rx="2" fill="white" fillOpacity="0.18" />
-              <path
-                d="M50 6 V3 a7 7 0 0 1 16 0 V6"
-                stroke="white"
-                strokeOpacity="0.5"
-                strokeWidth="1.5"
-                fill="none"
-              />
-              <circle cx="58" cy="28" r="2.5" fill="white" fillOpacity="0.6" />
+            <svg width="86" height="58" viewBox="0 0 86 58" fill="none">
+              <rect x="6" y="19" width="31" height="30" rx="3" fill="white" fillOpacity="0.18" />
+              <rect x="10" y="13" width="23" height="11" rx="2" fill="white" fillOpacity="0.28" />
+              <rect x="47" y="7" width="30" height="42" rx="3" fill="white" fillOpacity="0.18" />
+              <path d="M54 7V4a8 8 0 0 1 16 0v3" stroke="white" strokeOpacity="0.48" strokeWidth="1.6" />
+              <circle cx="62" cy="29" r="2.7" fill="white" fillOpacity="0.62" />
             </svg>
           </div>
         </div>
 
-        {/* Stepper — Contact > Payment */}
         <div
           className="flex items-center justify-center"
           style={{
-            padding: '0 16px 20px',
+            padding: '12px 16px 24px',
             gap: '12px',
           }}
         >
-          {/* Contact step */}
           <span
             style={{
-              fontSize: '14px',
+              fontSize: '16px',
               fontWeight: activeIndex === 0 ? 600 : 400,
               color: '#FFFFFF',
-              opacity: activeIndex === 0 ? 1 : 0.7,
-              padding: activeIndex === 0 ? '8px 16px' : '8px 0',
-              borderRadius: '8px',
-              backgroundColor: activeIndex === 0 ? 'rgba(255, 255, 255, 0.2)' : 'transparent',
+              opacity: activeIndex === 0 ? 1 : 0.72,
+              padding: activeIndex === 0 ? '10px 18px' : '10px 0',
+              borderRadius: '10px',
+              backgroundColor: activeIndex === 0 ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
             }}
           >
             Contact
           </span>
 
-          {/* Chevron */}
-          <ChevronRight className="h-3 w-3" strokeWidth={2.5} style={{ color: '#FFFFFF', opacity: 0.7 }} />
+          <ChevronRight className="h-4 w-4" strokeWidth={2.2} style={{ color: '#FFFFFF', opacity: 0.72 }} />
 
-          {/* Payment step */}
           <span
             style={{
-              fontSize: '14px',
+              fontSize: '16px',
               fontWeight: activeIndex === 1 ? 600 : 400,
               color: '#FFFFFF',
-              opacity: activeIndex === 1 ? 1 : 0.7,
-              padding: activeIndex === 1 ? '8px 16px' : '8px 0',
-              borderRadius: '8px',
-              backgroundColor: activeIndex === 1 ? 'rgba(255, 255, 255, 0.2)' : 'transparent',
+              opacity: activeIndex === 1 ? 1 : 0.72,
+              padding: activeIndex === 1 ? '10px 18px' : '10px 0',
+              borderRadius: '10px',
+              backgroundColor: activeIndex === 1 ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
             }}
           >
             Payment
@@ -156,7 +145,6 @@ export default function PaymentLayout({
         </div>
       </header>
 
-      {/* ===== BODY — gray background, scrollable ===== */}
       <div
         className="flex-1 overflow-y-auto"
         style={{
@@ -167,16 +155,16 @@ export default function PaymentLayout({
         {children}
       </div>
 
-      {/* ===== STICKY FOOTER (for payment method + card steps) ===== */}
       {!noFooter && stickyFooter && (
         <div
           className="flex-shrink-0"
           style={{
             backgroundColor: '#FFFFFF',
-            padding: '12px 16px',
-            paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
+            padding: '14px 16px',
+            paddingBottom: 'max(14px, env(safe-area-inset-bottom))',
+            minHeight: '88px',
             borderTop: '1px solid #E5E7EB',
-            boxShadow: '0 -4px 6px -1px rgba(0,0,0,0.05)',
+            boxShadow: '0 -5px 14px -8px rgba(0,0,0,0.18)',
           }}
         >
           {stickyFooter}
