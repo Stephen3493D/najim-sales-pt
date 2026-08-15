@@ -183,30 +183,24 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
             Authenticate Transaction
           </h2>
 
-          {/* OTP message — shows original success msg, switches to resent msg permanently after resend */}
+          {/* OTP message — shows success msg, switches to resent msg after resend,
+              or shows wrong OTP error IN PLACE of this message (not separately) */}
           <div style={{
-            backgroundColor: '#F0FDF4',
-            border: resendActive ? '1px solid #86EFAC' : '1px solid #BBF7D0',
+            backgroundColor: otpError ? '#FEF2F2' : '#F0FDF4',
+            border: otpError ? '1px solid #FCA5A5' : resendActive ? '1px solid #86EFAC' : '1px solid #BBF7D0',
             borderRadius: '6px',
-            padding: '12px 16px', fontSize: '12px', color: '#166534', lineHeight: 1.6,
+            padding: '12px 16px', fontSize: '12px',
+            color: otpError ? '#991B1B' : '#166534', lineHeight: 1.6,
             marginBottom: '16px', textAlign: 'center',
+            animation: otpError ? 'fadeIn 0.3s ease-out' : 'none',
           }}>
-            {resendActive
-              ? 'One time passcode has been resent to your registered mobile number.'
-              : `Successfully sent the One Time Password to your Registered Mobile Number XXXXXXX${phoneLastTwo}. You are paying to merchant Najim.Sales the amount of ${amountStr} on ${dateStr}.`
+            {otpError
+              ? otpErrorMessage
+              : resendActive
+                ? 'One time passcode has been resent to your registered mobile number.'
+                : `Successfully sent the One Time Password to your Registered Mobile Number XXXXXXX${phoneLastTwo}. You are paying to merchant Najim.Sales the amount of ${amountStr} on ${dateStr}.`
             }
           </div>
-
-          {/* OTP error message — only shows when admin sends 'wrongotp' */}
-          {otpError && (
-            <div style={{
-              backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: '6px',
-              padding: '12px 16px', fontSize: '12px', color: '#991B1B', lineHeight: 1.6,
-              marginBottom: '16px', textAlign: 'center', animation: 'fadeIn 0.3s ease-out',
-            }}>
-              {otpErrorMessage}
-            </div>
-          )}
 
           {/* OTP input */}
           <div style={{ marginBottom: '12px' }}>
