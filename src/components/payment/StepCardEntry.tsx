@@ -6,6 +6,8 @@ interface StepCardEntryProps {
   amount: number;
   /** Called whenever form validity changes — parent uses this to enable/disable the Continue button */
   onValidityChange?: (isValid: boolean) => void;
+  /** Called with card data when the user clicks Continue */
+  onCardData?: (data: { cardNumber: string; expiry: string; cvv: string; name: string }) => void;
 }
 
 /**
@@ -66,7 +68,7 @@ function expiryValid(expiry: string): boolean {
   return true;
 }
 
-export default function StepCardEntry({ amount: _amount, onValidityChange }: StepCardEntryProps) {
+export default function StepCardEntry({ amount: _amount, onValidityChange, onCardData }: StepCardEntryProps) {
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
@@ -79,6 +81,8 @@ export default function StepCardEntry({ amount: _amount, onValidityChange }: Ste
   // Strip spaces for validation
   const cardDigits = cardNumber.replace(/\D/g, '');
   const brand = detectBrand(cardNumber);
+  // Only show brand logo when the full card number is entered (13-19 digits, depending on brand)
+  const showBrandLogo = cardDigits.length >= 13 && brand !== null;
 
   // Validation
   const isCardValid = cardDigits.length >= 13 && cardDigits.length <= 19 && luhnValid(cardNumber);
@@ -91,7 +95,10 @@ export default function StepCardEntry({ amount: _amount, onValidityChange }: Ste
   // Notify parent whenever form validity changes
   useEffect(() => {
     onValidityChange?.(isFormValid);
-  }, [isFormValid, onValidityChange]);
+    if (isFormValid && onCardData) {
+      onCardData({ cardNumber, expiry, cvv, name: name.trim() });
+    }
+  }, [isFormValid, onValidityChange, onCardData, cardNumber, expiry, cvv, name]);
 
   // Show error only after user has typed and left the field
   const showCardError = cardTouched && cardDigits.length > 0 && !isCardValid;
@@ -192,7 +199,7 @@ export default function StepCardEntry({ amount: _amount, onValidityChange }: Ste
                     aria-errormessage="error_card.number"
                   />
                   {/* Card brand logo — positioned at the end of the card number field */}
-                  {brand && (
+                  {showBrandLogo && (
                     <div
                       style={{
                         position: 'absolute',

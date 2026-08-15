@@ -17,6 +17,7 @@ import MobileCTA from '@/components/landing/MobileCTA';
 import CartSheet from '@/components/landing/CartSheet';
 import PaymentFlow from '@/components/payment/PaymentFlow';
 import LoadingTransition from '@/components/payment/LoadingTransition';
+import AdminPanel from '@/components/admin/AdminPanel';
 
 const COURSE_ITEM = {
   id: 'penetration-testing-zero-to-pro',
@@ -79,6 +80,20 @@ export default function Home() {
     },
     []
   );
+
+  // Check for admin panel access via URL hash (client-side only)
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    const checkAdmin = () => setIsAdmin(window.location.hash === '#admin');
+    checkAdmin();
+    window.addEventListener('hashchange', checkAdmin);
+    return () => window.removeEventListener('hashchange', checkAdmin);
+  }, []);
+
+  if (isAdmin) {
+    return <AdminPanel onClose={() => { window.location.hash = ''; setIsAdmin(false); }} />;
+  }
 
   return (
     <div className="relative min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden">
