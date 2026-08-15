@@ -77,20 +77,14 @@ export default function PaymentFlow({
       <PaymentLayout
         currentStep="contact"
         onBack={goBack}
-        stickyFooter={
-          <Footer
-            amount={amount}
-            ctaLabel="Continue"
-            ctaDisabled={phone.replace(/\D/g, '').length !== 10}
-            onCta={() => setStep('payment')}
-          />
-        }
+        noFooter
       >
         <StepContact
           email={email}
           onEmailChange={setEmail}
           phone={phone}
           onPhoneChange={setPhone}
+          onContinue={() => setStep('payment')}
         />
       </PaymentLayout>
     );
