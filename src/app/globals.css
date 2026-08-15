@@ -664,6 +664,15 @@ body.payment-flow-open {
   overflow: hidden;
 }
 
+/* Hide scrollbars inside the payment flow (Razorpay uses no-scrollbar class) */
+.payment-flow ::-webkit-scrollbar {
+  display: none;
+}
+.payment-flow * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
 /* ============================================================
    End Razorpay payment flow styles
    ============================================================ */

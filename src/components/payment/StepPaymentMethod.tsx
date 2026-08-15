@@ -683,8 +683,8 @@ function QrCodeBlock({ showQr, onShowQr }: { showQr: boolean; onShowQr: () => vo
           <span className="flex flex-col items-center self-center" style={{ minWidth: '120px', flexShrink: 0 }}>
             <button
               type="submit"
-              className="relative"
               style={{
+                position: 'relative',
                 borderRadius: '8px',
                 backgroundColor: 'rgba(2, 6, 23, 0.4)',
                 border: 'none',
@@ -709,21 +709,19 @@ function QrCodeBlock({ showQr, onShowQr }: { showQr: boolean; onShowQr: () => vo
                 <QrCodeSvg />
               </div>
 
-              {/* Show QR button — absolute bottom-0 left-1/2 right-0 top-0 m-auto flex h-9 h-fit w-[72px] -translate-x-1/2 items-center justify-center gap-1 rounded-xl border border-primary-500/15 bg-surface py-1 text-xs font-semibold text-on-surface-50 */}
+              {/* Show QR button — absolute positioned over the QR box, centered */}
               {!showQr && (
                 <span
-                  name="generateQR"
-                  className="absolute flex items-center justify-center"
                   style={{
-                    bottom: '0',
-                    left: '0',
-                    right: '0',
-                    top: '0',
-                    margin: 'auto',
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
                     height: '36px',
                     width: '72px',
-                    transform: 'translateX(-50%)',
-                    marginLeft: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     gap: '4px',
                     borderRadius: '12px',
                     border: '1px solid rgba(61, 126, 255, 0.15)',
@@ -732,8 +730,7 @@ function QrCodeBlock({ showQr, onShowQr }: { showQr: boolean; onShowQr: () => vo
                     fontSize: '12px',
                     fontWeight: 600,
                     color: '#64748B',
-                    position: 'absolute',
-                    left: '50%',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   Show QR
