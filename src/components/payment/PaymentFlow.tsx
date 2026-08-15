@@ -43,6 +43,9 @@ const formatINR = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
+// Requested display amount for the supplied payment-selection reference.
+const CHECKOUT_AMOUNT = 29500;
+
 export default function PaymentFlow({
   amount,
   initialEmail,
@@ -54,6 +57,9 @@ export default function PaymentFlow({
   const [email, setEmail] = useState(initialEmail);
   const [phone, setPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
+
+  // Keep the existing prop for compatibility while the reference checkout uses the requested fixed amount.
+  void amount;
 
   const goBack = useCallback(() => {
     if (step === 'contact') {
@@ -97,7 +103,7 @@ export default function PaymentFlow({
         onBack={goBack}
         stickyFooter={
           <Footer
-            amount={amount}
+            amount={CHECKOUT_AMOUNT}
             ctaLabel="Continue"
             ctaDisabled={!paymentMethod}
             showPrice={true}
@@ -128,14 +134,14 @@ export default function PaymentFlow({
         onBack={goBack}
         stickyFooter={
           <Footer
-            amount={amount}
+            amount={CHECKOUT_AMOUNT}
             ctaLabel="Pay"
             showPrice={true}
             onCta={() => setStep('redirect')}
           />
         }
       >
-        <StepCardEntry amount={amount} />
+        <StepCardEntry amount={CHECKOUT_AMOUNT} />
       </PaymentLayout>
     );
   }
@@ -144,7 +150,7 @@ export default function PaymentFlow({
   if (step === 'redirect') {
     return (
       <StepBankRedirect
-        amount={amount}
+        amount={CHECKOUT_AMOUNT}
         onComplete={(result) => setStep(result === 'success' ? 'success' : 'failed')}
       />
     );
@@ -154,7 +160,7 @@ export default function PaymentFlow({
   if (step === 'success') {
     return (
       <StepPaymentSuccess
-        amount={amount}
+        amount={CHECKOUT_AMOUNT}
         email={email}
         cartItems={cartItems}
         onDone={() => onComplete('success')}
@@ -171,7 +177,7 @@ export default function PaymentFlow({
         noFooter
       >
         <StepPaymentFailed
-          amount={amount}
+          amount={CHECKOUT_AMOUNT}
           onRetry={() => setStep('redirect')}
           onBack={goBack}
           onClose={onClose}
@@ -183,7 +189,7 @@ export default function PaymentFlow({
   return null;
 }
 
-/* Sticky footer — exact Razorpay bottom bar: price on left + full-width Continue on right */
+/* Sticky footer — exact Razorpay-style bottom bar: price on left + Continue on right */
 function Footer({
   amount,
   ctaLabel,
@@ -216,7 +222,6 @@ function Footer({
   };
 
   if (!showPrice) {
-    // Contact step — full-width Continue button
     return (
       <button
         onClick={handleClick}
@@ -249,10 +254,8 @@ function Footer({
     );
   }
 
-  // Payment/card step — price on left, Continue on right
   return (
     <div className="flex items-center justify-between" style={{ gap: '12px' }}>
-      {/* Left — price + View Details */}
       <div>
         <div
           style={{
@@ -276,13 +279,13 @@ function Footer({
             padding: 0,
             marginTop: '2px',
           }}
+          type="button"
         >
           View Details
           <ChevronUpIcon />
         </button>
       </div>
 
-      {/* Right — Continue button */}
       <button
         onClick={handleClick}
         disabled={ctaDisabled || loading}
