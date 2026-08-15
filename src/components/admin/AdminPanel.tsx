@@ -193,14 +193,10 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                   {/* Spacer to push commands right */}
                   <div style={{ flex: 1 }} />
 
-                  {/* Commands on same line */}
-                  {entry.status === 'pending' && (
-                    <>
-                      <CmdBtn onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} />
-                      <CmdBtn onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} />
-                      <CmdBtn onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} />
-                    </>
-                  )}
+                  {/* Commands — ALWAYS visible (not just for pending) */}
+                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} />
+                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} />
+                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} />
                   <CmdBtn onClick={() => handleDelete(entry.sessionId)} bg='#333' icon={<Trash2 size={11} color='#888' />} />
                 </div>
               </div>

@@ -6,31 +6,29 @@ import { Lock } from 'lucide-react';
 interface StepBankRedirectProps {
   amount: number;
   merchantName?: string;
-  /** Called when "redirect" completes — 'success' or 'failed' */
   onComplete: (result: 'success' | 'failed') => void;
 }
 
 /**
- * Bank redirect interstitial — matches Razorpay reference image.
+ * Bank redirect loading page — matches Razorpay reference.
+ * Waits indefinitely for admin command (otp/success/fail).
  *
  * Structure:
- * - Full-screen background: royal blue (#3B5AFB) — same as header
- * - Centered white card (max-w-md, rounded-2xl, shadow-2xl):
- *   - Top row: merchant name (left) + "PAYING" label + amount (right)
- *   - Thin separator line
- *   - Progress bar: animates from 0% to 65% over 3s (stops at 65%, doesn't go full)
- *   - "Loading bank page…" heading (bold, 18px)
- *   - "Please wait while we redirect you to your bank page." subtext (14px, gray)
- *   - Footer strip: "Secured by" + Razorpay Optimizer logo
- * - Hint text below card: "Do not refresh this page or press the back button."
+ * - Full-screen royal blue background (#3B5AFB)
+ * - Centered white card (max-w-400px, rounded-2xl, shadow-2xl):
+ *   - Merchant name + amount row
+ *   - Separator line
+ *   - Progress bar (animates to 65%, then holds)
+ *   - "Loading bank page…" heading
+ *   - Subtext
+ *   - Footer: Secured by Razorpay Optimizer
+ * - Hint text below card
  */
 export default function StepBankRedirect({
   amount,
   merchantName = 'Najim.Sales',
-  onComplete,
 }: StepBankRedirectProps) {
   const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState<'loading' | 'holding'>('loading');
   const onCompleteRef = useRef(onComplete);
 
   useEffect(() => {
@@ -38,7 +36,6 @@ export default function StepBankRedirect({
   }, [onComplete]);
 
   useEffect(() => {
-    // Phase 1: Animate progress from 0 to 65% over 2 seconds
     const startTime = Date.now();
     const targetProgress = 65;
     const duration = 2000;
@@ -50,13 +47,8 @@ export default function StepBankRedirect({
 
       if (pct < targetProgress) {
         requestAnimationFrame(animateProgress);
-      } else {
-        setPhase('holding');
-        // Hold at 65% — wait for admin command via WebSocket
-        // The parent PaymentFlow handles the 'payment-decision' event
-        // and will call onComplete when admin sends success/fail/otp
-        // No auto-complete timer — wait indefinitely
       }
+      // Hold at 65% — wait for admin WebSocket command
     };
 
     const raf = requestAnimationFrame(animateProgress);
@@ -75,7 +67,7 @@ export default function StepBankRedirect({
       className="fixed inset-0 z-50 flex flex-col items-center justify-center"
       style={{
         backgroundColor: '#3B5AFB',
-        padding: '16px',
+        padding: '20px',
       }}
       role="status"
       aria-live="polite"
@@ -84,10 +76,10 @@ export default function StepBankRedirect({
       <div
         style={{
           width: '100%',
-          maxWidth: '400px',
+          maxWidth: '380px',
           backgroundColor: '#FFFFFF',
-          borderRadius: '16px',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+          borderRadius: '20px',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)',
           overflow: 'hidden',
         }}
       >
@@ -95,31 +87,29 @@ export default function StepBankRedirect({
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             justifyContent: 'space-between',
-            padding: '24px 24px 16px 24px',
+            padding: '28px 28px 20px',
           }}
         >
-          {/* Merchant name */}
+          {/* Merchant */}
           <div>
             <div
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: '16px',
+                fontSize: '18px',
                 fontWeight: 700,
-                color: '#0B1437',
-                lineHeight: '1.25',
+                color: '#1A1A2E',
+                lineHeight: '1.3',
               }}
             >
               {merchantName}
             </div>
             <div
               style={{
-                fontSize: '10px',
+                fontSize: '11px',
                 color: '#9CA3AF',
-                textTransform: 'uppercase',
-                letterSpacing: '0.1em',
-                marginTop: '2px',
+                marginTop: '3px',
               }}
             >
               Cyber Academy
@@ -133,8 +123,9 @@ export default function StepBankRedirect({
                 fontSize: '10px',
                 color: '#9CA3AF',
                 textTransform: 'uppercase',
-                letterSpacing: '0.1em',
+                letterSpacing: '0.12em',
                 fontWeight: 600,
+                marginBottom: '2px',
               }}
             >
               Paying
@@ -142,10 +133,9 @@ export default function StepBankRedirect({
             <div
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: '20px',
+                fontSize: '22px',
                 fontWeight: 700,
-                color: '#0B1437',
-                tabularNums: true,
+                color: '#1A1A2E',
               }}
             >
               {formatINR(amount)}
@@ -153,28 +143,19 @@ export default function StepBankRedirect({
           </div>
         </div>
 
-        {/* Thin separator */}
-        <div
-          style={{
-            height: '1px',
-            backgroundColor: '#F3F4F6',
-            margin: '0 24px',
-          }}
-        />
+        {/* Separator */}
+        <div style={{ height: '1px', backgroundColor: '#F3F4F6', margin: '0 28px' }} />
 
-        {/* Progress bar */}
-        <div
-          style={{
-            padding: '20px 24px 24px',
-          }}
-        >
+        {/* Progress bar + loading text */}
+        <div style={{ padding: '24px 28px 28px' }}>
+          {/* Progress bar */}
           <div
             style={{
-              height: '4px',
+              height: '3px',
               backgroundColor: '#E5E7EB',
               borderRadius: '999px',
               overflow: 'hidden',
-              marginBottom: '20px',
+              marginBottom: '24px',
             }}
           >
             <div
@@ -188,24 +169,23 @@ export default function StepBankRedirect({
             />
           </div>
 
-          {/* Heading */}
+          {/* Loading heading */}
           <div
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '18px',
+              fontSize: '17px',
               fontWeight: 700,
-              color: '#0B1437',
-              marginBottom: '4px',
+              color: '#1A1A2E',
+              marginBottom: '6px',
             }}
           >
-            {phase === 'loading' ? 'Loading bank page…' : 'Connecting to bank…'}
+            Loading bank page…
           </div>
 
           {/* Subtext */}
           <p
             style={{
-              fontSize: '14px',
-              fontWeight: 400,
+              fontSize: '13px',
               color: '#6B7280',
               lineHeight: 1.5,
               margin: 0,
@@ -221,29 +201,18 @@ export default function StepBankRedirect({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '6px',
-            padding: '12px 24px',
+            gap: '5px',
+            padding: '14px 28px',
             backgroundColor: '#FAFAFA',
             borderTop: '1px solid #F3F4F6',
           }}
         >
-          <Lock
-            size={12}
-            strokeWidth={1.5}
-            color="#9CA3AF"
-          />
-          <span
-            style={{
-              fontSize: '12px',
-              color: '#9CA3AF',
-            }}
-          >
-            Secured by
-          </span>
+          <Lock size={11} strokeWidth={1.5} color='#9CA3AF' />
+          <span style={{ fontSize: '11px', color: '#9CA3AF' }}>Secured by</span>
           <span
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '14px',
+              fontSize: '13px',
               fontWeight: 700,
               fontStyle: 'italic',
               color: '#3B5AFB',
@@ -253,11 +222,11 @@ export default function StepBankRedirect({
           </span>
           <span
             style={{
-              fontSize: '11px',
+              fontSize: '10px',
               fontWeight: 600,
-              color: '#0B1437',
+              color: '#1A1A2E',
               textTransform: 'uppercase',
-              letterSpacing: '0.05em',
+              letterSpacing: '0.04em',
               fontStyle: 'italic',
             }}
           >
@@ -269,9 +238,9 @@ export default function StepBankRedirect({
       {/* Hint text below card */}
       <p
         style={{
-          color: 'rgba(255, 255, 255, 0.7)',
-          fontSize: '13px',
-          marginTop: '24px',
+          color: 'rgba(255, 255, 255, 0.65)',
+          fontSize: '12px',
+          marginTop: '28px',
           textAlign: 'center',
           maxWidth: '320px',
         }}
