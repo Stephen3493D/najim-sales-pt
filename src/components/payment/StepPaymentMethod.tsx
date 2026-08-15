@@ -137,7 +137,7 @@ export default function StepPaymentMethod({ selected, onSelect }: StepPaymentMet
             <span class="rz-qr-left">
               <button type="submit" class="rz-qr-button" data-qr-action="show">
                 <div class="rz-qr-box ${showQr ? 'rz-qr-box--visible' : 'rz-qr-box--blurred'}">
-                  ${qrSvg}
+                  <img src="/images/upi-qr.png" alt="UPI QR Code" style="width:100%;height:100%;object-fit:contain"/>
                 </div>
                 ${!showQr ? `<span class="rz-show-qr-btn">Show QR</span>` : ''}
               </button>

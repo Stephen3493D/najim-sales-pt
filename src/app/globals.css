@@ -673,6 +673,36 @@ body.payment-flow-open {
   -ms-overflow-style: none;
 }
 
+/* Slide-from-right-to-left transition for payment step navigation */
+.slide-from-right {
+  animation: slide-from-right-anim 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes slide-from-right-anim {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Slide-from-left-to-right transition for back navigation */
+.slide-from-left {
+  animation: slide-from-left-anim 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes slide-from-left-anim {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 /* ============================================================
    EXACT Razorpay payment modes page — class-based CSS
    Maps every rz-* class to the exact computed CSS values from

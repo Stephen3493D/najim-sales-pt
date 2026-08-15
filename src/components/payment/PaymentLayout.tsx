@@ -42,10 +42,10 @@ export default function PaymentLayout({
       aria-modal="true"
       aria-label="Secure payment checkout"
     >
-      {/* ===== BLUE HEADER ===== */}
+      {/* ===== BLUE HEADER — darker royal blue #3B5AFB ===== */}
       <header
         className="flex-shrink-0 relative"
-        style={{ backgroundColor: '#3D7EFF' }}
+        style={{ backgroundColor: '#3B5AFB' }}
       >
         {/* Top nav row — back arrow + brand avatar + name + illustration */}
         <div
@@ -113,7 +113,7 @@ export default function PaymentLayout({
           </div>
         </div>
 
-        {/* Stepper — Contact > Payment */}
+        {/* Stepper — Contact > Payment (active step = white pill, rounded-full) */}
         <div
           className="flex items-center justify-center"
           style={{
@@ -128,9 +128,10 @@ export default function PaymentLayout({
               fontWeight: activeIndex === 0 ? 600 : 400,
               color: '#FFFFFF',
               opacity: activeIndex === 0 ? 1 : 0.7,
-              padding: activeIndex === 0 ? '8px 16px' : '8px 0',
-              borderRadius: '8px',
+              padding: activeIndex === 0 ? '6px 16px' : '6px 0',
+              borderRadius: '9999px', /* full pill */
               backgroundColor: activeIndex === 0 ? 'rgba(255, 255, 255, 0.2)' : 'transparent',
+              transition: 'all 0.3s ease',
             }}
           >
             Contact
@@ -146,9 +147,10 @@ export default function PaymentLayout({
               fontWeight: activeIndex === 1 ? 600 : 400,
               color: '#FFFFFF',
               opacity: activeIndex === 1 ? 1 : 0.7,
-              padding: activeIndex === 1 ? '8px 16px' : '8px 0',
-              borderRadius: '8px',
+              padding: activeIndex === 1 ? '6px 16px' : '6px 0',
+              borderRadius: '9999px', /* full pill */
               backgroundColor: activeIndex === 1 ? 'rgba(255, 255, 255, 0.2)' : 'transparent',
+              transition: 'all 0.3s ease',
             }}
           >
             Payment
@@ -167,7 +169,9 @@ export default function PaymentLayout({
           overflowX: 'hidden',
         }}
       >
-        {children}
+        <div key={currentStep} className="slide-from-right">
+          {children}
+        </div>
       </div>
 
       {/* ===== STICKY FOOTER (for payment method + card steps) ===== */}
