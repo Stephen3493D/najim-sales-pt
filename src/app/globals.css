@@ -406,6 +406,56 @@
   padding-left: 39px !important; /* compensate for 2px focus border */
 }
 
+/* Razorpay-style phone input — exact match to contactNumber input
+   Used in StepContact.tsx */
+.rz-phone-input {
+  height: 100%;
+  width: 100%;
+  border-radius: 8px; /* rounded-lg */
+  border: 1px solid rgba(15, 23, 42, 0.1); /* border-surface-900/10 */
+  background-color: var(--rz-surface-0);
+  padding: 10px 16px 10px 88px; /* py-2.5 + pl-[5.5rem]=88px (room for +91) */
+  font-size: 18px; /* text-lg */
+  color: var(--rz-on-surface-50);
+  outline: none;
+  transition: border-color var(--motion-fast) var(--ease-out),
+              box-shadow var(--motion-fast) var(--ease-out);
+}
+.rz-phone-input::placeholder {
+  color: var(--rz-on-surface-50);
+  opacity: 0.6;
+}
+.rz-phone-input:focus {
+  z-index: 5;
+  border-color: var(--rz-on-surface); /* focus:border-on-surface */
+  box-shadow: 0 0 0 2px rgba(11, 20, 55, 0.1); /* ring-2 ring-on-surface/10 */
+}
+
+/* Razorpay-style card input — exact match to "Add a new card" form
+   Used in StepCardEntry.tsx */
+.rz-card-input {
+  height: 100%;
+  width: 100%;
+  border-radius: 8px; /* rounded-lg */
+  border: 1px solid rgba(15, 23, 42, 0.1); /* border-surface-900/10 */
+  background-color: var(--rz-surface-0);
+  padding: 10px 16px; /* py-2.5 px-4 */
+  font-size: 18px; /* text-lg */
+  color: var(--rz-on-surface-50);
+  outline: none;
+  transition: border-color var(--motion-fast) var(--ease-out),
+              box-shadow var(--motion-fast) var(--ease-out);
+}
+.rz-card-input::placeholder {
+  color: var(--rz-on-surface-50);
+  opacity: 0.6;
+}
+.rz-card-input:focus {
+  z-index: 5;
+  border-color: var(--rz-on-surface); /* focus:border-on-surface */
+  box-shadow: 0 0 0 2px rgba(11, 20, 55, 0.1); /* ring-2 ring-on-surface/10 */
+}
+
 /* Razorpay-style primary CTA — black, full-width, white text (EXACT match) */
 .rz-cta {
   display: inline-flex;
@@ -711,3 +761,4 @@ body.payment-flow-open {
 }
 /* rebuild trigger */
 /* force css rebuild 1786771967 */
+/* rebuild 1786772794 */

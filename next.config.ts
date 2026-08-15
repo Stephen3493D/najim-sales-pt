@@ -7,6 +7,22 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "cdn.razorpay.com",
+      },
+      {
+        protocol: "https",
+        hostname: "checkout-static-next.razorpay.com",
+      },
+      {
+        protocol: "https",
+        hostname: "unpkg.com",
+      },
+    ],
+  },
 };
 
 export default nextConfig;
