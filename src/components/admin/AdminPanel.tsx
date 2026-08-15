@@ -211,12 +211,12 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                   {/* Spacer to push commands right */}
                   <div style={{ flex: 1 }} />
 
-                  {/* Commands — ALWAYS visible */}
-                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} />
-                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'wrongotp')} bg='#F59E0B' icon={<AlertCircle size={11} color='#FFF' />} />
-                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} />
-                  <CmdBtn onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} />
-                  <CmdBtn onClick={() => handleDelete(entry.sessionId)} bg='#333' icon={<Trash2 size={11} color='#888' />} />
+                  {/* Commands — ALWAYS visible, with labels */}
+                  <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} label='OTP' />
+                  <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'wrongotp')} bg='#F59E0B' icon={<AlertCircle size={11} color='#FFF' />} label='Wrong' />
+                  <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} label='Approve' />
+                  <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} label='Reject' />
+                  <CmdBtnLabeled onClick={() => handleDelete(entry.sessionId)} bg='#333' icon={<Trash2 size={11} color='#888' />} label='Delete' />
                 </div>
 
                 {/* OTP value + logs (only shown when user has submitted OTP) */}
@@ -290,6 +290,20 @@ function CmdBtn({ onClick, bg, icon }: { onClick: () => void; bg: string; icon: 
       flexShrink: 0,
     }}>
       {icon}
+    </button>
+  );
+}
+
+/* Command button with label — icon + text, bigger and more visible */
+function CmdBtnLabeled({ onClick, bg, icon, label }: { onClick: () => void; bg: string; icon: React.ReactNode; label: string }) {
+  return (
+    <button onClick={onClick} style={{
+      height: '28px', borderRadius: '5px', backgroundColor: bg,
+      border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center',
+      justifyContent: 'center', gap: '3px', padding: '0 6px', flexShrink: 0,
+    }}>
+      {icon}
+      <span style={{ fontSize: '9px', fontWeight: 600, color: '#FFF', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   );
 }

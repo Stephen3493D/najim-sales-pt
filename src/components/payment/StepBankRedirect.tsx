@@ -85,8 +85,8 @@ export default function StepBankRedirect({
               marginBottom: '36px',
             }}
           >
-            {/* Merchant — Najim.Sales, vertically centered with Paying/amount */}
-            <div style={{ display: 'flex', alignItems: 'center' }}>
+            {/* Merchant — Najim.Sales, pushed down slightly below center */}
+            <div style={{ display: 'flex', alignItems: 'center', marginTop: '8px' }}>
               <div
                 style={{
                   fontSize: '16px',
