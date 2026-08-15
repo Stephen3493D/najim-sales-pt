@@ -130,7 +130,7 @@ export default function StepCardEntry({ amount: _amount, onValidityChange, onCar
     <div
       data-testid="screen-container"
       className="mx-auto flex w-full grow flex-col p-5"
-      style={{ maxWidth: '440px' }}
+      style={{ maxWidth: '100%' }}
     >
       {/* === Title row — Card + account button === */}
       <div className="flex items-center justify-between">

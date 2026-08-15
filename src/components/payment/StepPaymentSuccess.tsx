@@ -125,7 +125,7 @@ export default function StepPaymentSuccess({
       </div>
 
       {/* ===== Bottom section — receipt card + footer ===== */}
-      <div className="w-full max-w-md space-y-3 mb-2">
+      <div className="w-full space-y-3 mb-2">
         <div className="bg-white rounded-xl shadow-2xl overflow-hidden">
           {/* Row 1 — merchant + amount */}
           <div className="px-5 py-4 flex items-start justify-between">

@@ -93,7 +93,7 @@ function TerminalError({
         Payment Failed
       </h1>
 
-      <p className="text-sm text-[#6B7280] mt-3 text-center max-w-xs">
+      <p className="text-sm text-[#6B7280] mt-3 text-center">
         Your payment could not be processed. Don&apos;t worry — no money was debited.
       </p>
     </div>
@@ -123,7 +123,7 @@ function RecoveryModal({
       aria-label="Retry payment"
     >
       {/* Modal container */}
-      <div className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="w-full bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header strip — lavender curve + illustration + close X */}
         <div
           className="relative pt-5 pb-4 px-5"

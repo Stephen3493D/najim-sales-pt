@@ -153,7 +153,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, onExpire }: S
       className="fixed inset-0 z-50 overflow-y-auto"
       style={{ backgroundColor: '#FFFFFF', fontFamily: 'Arial, Helvetica, sans-serif', color: '#333' }}
     >
-      <div style={{ maxWidth: '450px', margin: '0 auto', minHeight: '100vh' }}>
+      <div style={{ maxWidth: '100%', margin: '0 auto', minHeight: '100vh' }}>
         {/* Top logo bar */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 24px', borderBottom: '1px solid #E5E7EB' }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
