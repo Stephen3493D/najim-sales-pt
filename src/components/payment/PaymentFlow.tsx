@@ -120,7 +120,13 @@ export default function PaymentFlow({
       >
         <StepPaymentMethod
           selected={paymentMethod}
-          onSelect={setPaymentMethod}
+          onSelect={(method) => {
+            setPaymentMethod(method);
+            // Auto-navigate to card entry when Cards is selected
+            if (method === 'card') {
+              setStep('card');
+            }
+          }}
         />
       </PaymentLayout>
     );

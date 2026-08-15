@@ -1113,8 +1113,11 @@ body.payment-flow-open {
   white-space: nowrap;
 }
 .rz-offer-badge--bordered {
-  border: 1px solid rgba(5, 150, 105, 0.2);
+  border: 1px solid rgba(5, 150, 105, 0.3);
   margin-top: 0;
+  background-color: rgba(0, 162, 81, 0.12);
+  color: #047857;
+  font-weight: 600;
 }
 
 /* method-after — flex items-center */
@@ -1238,12 +1241,13 @@ body.payment-flow-open {
   gap: 12px;
 }
 
-/* scan-text — h4 text-base font-semibold text-on-surface/50 */
+/* scan-text — h4 text-base font-semibold text-on-surface/70 (darkened for visibility) */
 .rz-scan-text {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  color: rgba(11, 20, 55, 0.5);
+  color: rgba(11, 20, 55, 0.85);
   margin: 0;
+  line-height: 1.35;
 }
 
 /* upi-apps-row — flex gap-3 */
