@@ -61,62 +61,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <style dangerouslySetInnerHTML={{ __html: `
-          html { scroll-behavior: smooth; }
-          body { background-color: #000000; margin: 0; padding: 0; }
-          @media (max-width: 767px) {
-            body { background-color: var(--background, #0B0D0F); }
-          }
-          .app-shell {
-            width: 100%;
-            max-width: 100%;
-            min-height: 100vh;
-            position: relative;
-            overflow-x: hidden;
-          }
-          @media (min-width: 768px) {
-            .app-shell {
-              max-width: 430px;
-              margin: 0 auto;
-              min-height: 100vh;
-              box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
-              background-color: var(--background, #0B0D0F);
-            }
-            .app-shell .fixed,
-            .app-shell [style*="position: fixed"],
-            .app-shell [style*="position:fixed"] {
-              max-width: 430px !important;
-              left: 50% !important;
-              transform: translateX(-50%) !important;
-              right: auto !important;
-              width: 100% !important;
-            }
-            .app-shell .payment-flow,
-            .app-shell [class*="slide-from"] {
-              transform: none !important;
-              left: 50% !important;
-              margin-left: -215px !important;
-            }
-            /* Force mobile layout inside the 430px shell:
-               - Hide all elements marked app-desktop-only
-               - Show all elements marked app-mobile-always */
-            .app-shell .app-desktop-only {
-              display: none !important;
-            }
-            .app-shell .app-mobile-always {
-              display: inline-flex !important;
-            }
-          }
-        `}} />
-      </head>
       <body
         className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} antialiased bg-background text-foreground`}
       >
-        <div id="app-shell" className="app-shell">
-          {children}
-          <Toaster />
-        </div>
+        {children}
+        <Toaster />
       </body>
     </html>
   );
