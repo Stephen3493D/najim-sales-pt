@@ -53,8 +53,8 @@ export default function Navbar({ onReserve }: { onReserve?: () => void }) {
               </span>
             </a>
 
-            {/* Desktop nav — minimal labels */}
-            <div className="hidden md:flex items-center gap-7">
+            {/* Desktop nav — hidden on mobile (and inside 430px shell) */}
+            <div className="hidden md:flex items-center gap-7 app-desktop-only">
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
@@ -66,8 +66,8 @@ export default function Navbar({ onReserve }: { onReserve?: () => void }) {
               ))}
             </div>
 
-            {/* Desktop CTA */}
-            <div className="hidden md:flex items-center">
+            {/* Desktop CTA — hidden on mobile */}
+            <div className="hidden md:flex items-center app-desktop-only">
               <button
                 onClick={onReserve}
                 className="btn-primary-physical inline-flex items-center gap-1.5 h-9 px-4 text-sm font-semibold"
@@ -77,11 +77,11 @@ export default function Navbar({ onReserve }: { onReserve?: () => void }) {
               </button>
             </div>
 
-            {/* Mobile hamburger */}
+            {/* Mobile hamburger — always visible inside 430px shell */}
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center text-foreground"
+              className="md:hidden inline-flex h-10 w-10 items-center justify-center text-foreground app-mobile-always"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
