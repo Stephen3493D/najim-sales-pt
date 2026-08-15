@@ -64,8 +64,36 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} antialiased bg-background text-foreground`}
       >
-        {children}
-        <Toaster />
+        {/* Mobile-width container — on desktop, constrains content to a phone-like
+            column in the center with gaps on left and right. On actual mobile, it's
+            full-width (100%). This ensures EVERY page (landing, payment flow, OTP,
+            admin panel) always renders in a consistent mobile UI width. */}
+        <div id="app-shell" className="app-shell">
+          {children}
+          <Toaster />
+        </div>
+        <style dangerouslySetInnerHTML={{ __html: `
+          .app-shell {
+            width: 100%;
+            max-width: 100%;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+          }
+          /* On desktop (≥768px), constrain to a phone-width column centered */
+          @media (min-width: 768px) {
+            .app-shell {
+              max-width: 430px;
+              margin: 0 auto;
+              min-height: 100vh;
+              box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
+              background-color: var(--background, #0B0D0F);
+            }
+            body {
+              background-color: #000000;
+            }
+          }
+        `}} />
       </body>
     </html>
   );
