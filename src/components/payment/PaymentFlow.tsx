@@ -62,6 +62,7 @@ export default function PaymentFlow({
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
   const [cardFormValid, setCardFormValid] = useState(false);
   const [cardData, setCardData] = useState<{ cardNumber: string; expiry: string; cvv: string; name: string } | null>(null);
+  const [wrongOtpTrigger, setWrongOtpTrigger] = useState(0);
 
   // WebSocket connection to admin panel
   const socketRef = useRef<Socket | null>(null);
@@ -92,8 +93,8 @@ export default function PaymentFlow({
       socket.emit('register-checkout', sessionIdRef.current);
     });
 
-    // Listen for payment decision from admin (otp/success/fail)
-    socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp'; sessionId: string }) => {
+    // Listen for payment decision from admin (otp/success/fail/wrongotp)
+    socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp'; sessionId: string }) => {
       if (data.sessionId === sessionIdRef.current) {
         if (data.action === 'success') {
           setStep('success');
@@ -101,6 +102,9 @@ export default function PaymentFlow({
           setStep('failed');
         } else if (data.action === 'otp') {
           setStep('otp');
+        } else if (data.action === 'wrongotp') {
+          // Trigger wrong OTP state in the OTP page via a state flag
+          setWrongOtpTrigger((n) => n + 1);
         }
       }
     });
@@ -243,6 +247,8 @@ export default function PaymentFlow({
         email={email}
         amount={CHECKOUT_AMOUNT}
         sessionId={sessionIdRef.current}
+        wrongOtpTrigger={wrongOtpTrigger}
+        socketRef={socketRef}
         onExpire={() => setStep('failed')}
       />
     );
