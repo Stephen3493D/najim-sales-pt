@@ -9,6 +9,8 @@ interface PaymentLayoutProps {
   stickyFooter?: React.ReactNode;
   children: React.ReactNode;
   noFooter?: boolean;
+  /** Unique key per page to trigger slide animation (e.g. 'payment-methods' vs 'card-entry') */
+  slideKey?: string;
 }
 
 /**
@@ -30,9 +32,12 @@ export default function PaymentLayout({
   stickyFooter,
   children,
   noFooter = false,
+  slideKey,
 }: PaymentLayoutProps) {
   const steps = ['Contact', 'Payment'] as const;
   const activeIndex = currentStep === 'contact' ? 0 : 1;
+  // Use slideKey if provided, otherwise fall back to currentStep
+  const animKey = slideKey || currentStep;
 
   return (
     <div
@@ -169,7 +174,7 @@ export default function PaymentLayout({
           overflowX: 'hidden',
         }}
       >
-        <div key={currentStep} className="slide-from-right">
+        <div key={animKey} className="slide-from-right">
           {children}
         </div>
       </div>

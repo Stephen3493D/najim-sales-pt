@@ -100,6 +100,7 @@ export default function PaymentFlow({
     return (
       <PaymentLayout
         currentStep="payment"
+        slideKey="payment-methods"
         onBack={goBack}
         stickyFooter={
           <Footer
@@ -137,6 +138,7 @@ export default function PaymentFlow({
     return (
       <PaymentLayout
         currentStep="payment"
+        slideKey="card-entry"
         onBack={goBack}
         stickyFooter={
           <Footer
