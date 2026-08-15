@@ -1,6 +1,7 @@
 'use client';
 
-import { Mail, Phone, Globe, ShieldCheck, Lock } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Mail, Phone, Globe, ShieldCheck, Lock, ChevronDown, ChevronRight } from 'lucide-react';
 
 interface StepContactProps {
   email: string;
@@ -22,85 +23,144 @@ export default function StepContact({
   };
 
   // Indian mobile numbers must start with 6, 7, 8, or 9 and be exactly 10 digits
-  // (Reliance Jio starts with 6, most operators use 7/8/9)
-  // For other countries the rule differs, but we default to India (+91)
   const isIndianValid =
     phone.length === 10 && /^[6-9]\d{9}$/.test(phone);
 
   return (
-    <div className="px-4 py-5 space-y-5">
-      {/* Section title + language toggle */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h2
-            className="text-xl font-bold text-[#111827]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Contact details
-          </h2>
-          <p className="text-sm text-[#6B7280] mt-1">
-            Enter mobile number to continue
-          </p>
-        </div>
-        <button
-          className="h-9 w-9 rounded-lg border border-[#E5E7EB] flex items-center justify-center text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-          aria-label="Change language"
-          title="English"
+    <div style={{ padding: '24px 16px 24px 16px' }} className="space-y-6">
+      {/* Section title + options button */}
+      <div className="flex gap-4 items-center">
+        <h3
+          className="font-semibold"
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: '24px',
+            lineHeight: '1.25',
+            color: 'var(--rz-on-surface)',
+          }}
         >
-          <Globe className="h-4 w-4" strokeWidth={1.5} />
+          Contact details
+        </h3>
+        <button
+          type="button"
+          className="flex h-8 w-8 cursor-pointer appearance-none items-center justify-center rounded-xl p-2 ml-auto"
+          style={{ backgroundColor: 'rgba(11, 20, 55, 0.1)' }}
+          aria-label="Account options"
+        >
+          <Globe className="h-4 w-4" strokeWidth={1.5} style={{ color: 'var(--rz-on-surface)', opacity: 0.6 }} />
         </button>
       </div>
 
-      {/* Email display (read-only — came from cart) */}
-      <div>
-        <label className="block text-xs font-medium text-[#6B7280] mb-1.5">
-          Email address
-        </label>
-        <div className="relative">
-          <Mail
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CA3AF] pointer-events-none z-10"
-            strokeWidth={1.5}
-          />
-          {/* Email input — icon (16px) + 12px gap = 28px left padding to clear the icon */}
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => onEmailChange(e.target.value)}
-            className="rz-input rz-input-with-icon"
-            placeholder="you@example.com"
-            autoComplete="email"
-          />
-        </div>
-        <p className="text-xs text-[#6B7280] mt-1.5">
-          Your receipt and enrollment credentials will be sent here.
-        </p>
-      </div>
+      <p
+        className="mt-1"
+        style={{
+          fontSize: '16px',
+          color: 'var(--rz-on-surface)',
+          opacity: 0.7,
+        }}
+      >
+        Enter mobile number to continue
+      </p>
 
-      {/* Phone input — with +91 country code prefix */}
-      <div>
-        <label className="block text-xs font-medium text-[#6B7280] mb-1.5">
-          Mobile number <span className="text-[#FF5B5B]">*</span>
-        </label>
-        <div className="flex items-stretch border border-[#E5E7EB] rounded-lg overflow-hidden focus-within:border-[#111827] focus-within:border-2 focus-within:shadow-none transition-all">
-          <div className="flex items-center gap-1.5 px-3 bg-[#F9FAFB] border-r border-[#E5E7EB] text-[#111827] text-sm font-medium">
-            <Phone className="h-3.5 w-3.5 text-[#6B7280]" strokeWidth={1.5} />
-            +91
-          </div>
+      {/* Phone input — exact Razorpay structure: label > country code selector + input */}
+      <div className="mt-6 flex flex-col" data-testid="contact-container">
+        <label
+          className="relative flex w-full"
+          style={{ height: '44px' }} /* h-11 */
+        >
+          {/* Country code selector — absolute positioned inside the label */}
+          <span className="relative z-[6] flex cursor-text items-center empty:hidden">
+            <button
+              type="button"
+              data-test-id="country-code-selector"
+              className="ml-4 flex items-center gap-0.5 cursor-pointer"
+              style={{
+                fontSize: '18px', /* text-lg */
+                opacity: 1,
+                color: 'var(--rz-on-surface)',
+              }}
+            >
+              {/* India flag SVG */}
+              <span
+                className="inline-block"
+                style={{ width: '16px', height: '16px', marginRight: '4px' }}
+                aria-label="India"
+              >
+                <svg viewBox="0 0 24 16" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+                  <rect width="24" height="16" fill="#138808" />
+                  <rect width="24" height="5.33" y="0" fill="#FF9933" />
+                  <rect width="24" height="5.33" y="5.33" fill="#FFFFFF" />
+                  <circle cx="12" cy="8" r="2" fill="none" stroke="#000080" strokeWidth="0.5" />
+                  <circle cx="12" cy="8" r="1.6" fill="none" stroke="#000080" strokeWidth="0.3" />
+                  {/* Ashoka Chakra — 24 spokes simplified */}
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <line
+                      key={i}
+                      x1="12"
+                      y1="8"
+                      x2={12 + 1.6 * Math.cos((i * Math.PI) / 6)}
+                      y2={8 + 1.6 * Math.sin((i * Math.PI) / 6)}
+                      stroke="#000080"
+                      strokeWidth="0.2"
+                    />
+                  ))}
+                </svg>
+              </span>
+              +91
+              {/* Down chevron */}
+              <ChevronDown
+                className="h-4 w-4 ml-1"
+                strokeWidth={2}
+                style={{ color: 'var(--rz-on-surface)', opacity: 0.5 }}
+              />
+            </button>
+          </span>
+
+          {/* Phone input — exact Razorpay classes */}
           <input
+            spellCheck={false}
+            name="contact"
+            data-testid="contactNumber"
+            placeholder="Mobile number"
             type="tel"
-            inputMode="numeric"
+            required
             value={phone}
             onChange={(e) => handlePhoneChange(e.target.value)}
-            placeholder="Mobile number"
-            className="flex-1 px-3 py-3 text-base text-[#111827] outline-none bg-white"
+            className="w-full outline-none transition"
+            style={{
+              height: '100%',
+              width: '100%',
+              borderRadius: '8px',
+              border: '1px solid rgba(15, 23, 42, 0.1)', /* border-surface-900/10 */
+              backgroundColor: 'var(--rz-surface-0)',
+              padding: '10px 16px 10px 88px', /* py-2.5 + room for country code (pl-[5.5rem] = 88px) */
+              fontSize: '18px',
+              color: 'var(--rz-on-surface)',
+              fontFamily: 'inherit',
+            }}
+            onFocus={(e) => {
+              e.target.style.borderColor = 'var(--rz-on-surface)';
+              e.target.style.boxShadow = '0 0 0 2px rgba(11, 20, 55, 0.1)';
+              e.target.style.zIndex = '5';
+            }}
+            onBlur={(e) => {
+              e.target.style.borderColor = 'rgba(15, 23, 42, 0.1)';
+              e.target.style.boxShadow = 'none';
+              e.target.style.zIndex = 'auto';
+            }}
             autoComplete="tel-national"
             maxLength={10}
+            inputMode="numeric"
+            aria-errormessage="error_contact"
           />
-        </div>
-        {/* Only show valid message when the full 10-digit number is valid (starts with 6/7/8/9) */}
-        {/* No "X more digits needed" message — per user request */}
+        </label>
+
+        {/* Only show "Valid mobile number" when full 10 digits AND starts with 6/7/8/9 */}
         {isIndianValid && (
-          <p className="text-xs text-[#10B981] mt-1.5 flex items-center gap-1">
+          <p
+            className="mt-2 flex items-center gap-1"
+            style={{ fontSize: '12px', color: '#10B981' }}
+          >
             <ShieldCheck className="h-3 w-3" strokeWidth={2} />
             Valid mobile number
           </p>
@@ -108,91 +168,89 @@ export default function StepContact({
       </div>
 
       {/* Marketing opt-in checkbox */}
-      <label className="flex items-start gap-2.5 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          defaultChecked
-          className="mt-0.5 h-4 w-4 rounded border-[#9CA3AF] text-[#2563EB] focus:ring-[#2563EB]"
-        />
-        <span className="text-sm text-[#6B7280] leading-relaxed">
-          Send me offers and order updates
-        </span>
-      </label>
-
-      {/* Order summary card — using actual course image now */}
-      <div className="rounded-xl border border-[#E5E7EB] overflow-hidden">
-        <div className="px-4 py-3 flex items-center justify-between bg-white">
-          <span className="text-sm font-semibold text-[#111827]">Order summary</span>
-          <ChevronDown />
-        </div>
-        <div className="border-t border-[#E5E7EB] px-4 py-3 space-y-3 bg-[#FAFAFA]">
-          <div className="flex items-start gap-3">
-            {/* ACTUAL course hero image — not blank blue square */}
-            <div className="w-12 h-12 rounded-md overflow-hidden border border-[#E5E7EB] flex-shrink-0 bg-[#F3F4F6]">
-              {/* Using Next.js Image would require config; using plain img with the public asset */}
-              <img
-                src="/images/hero-lab.png"
-                alt="Penetration Testing course preview"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium text-[#111827] leading-tight">
-                Penetration Testing — Zero to Pro
-              </div>
-              <div className="text-xs text-[#6B7280] mt-0.5">Cohort 07 · Lifetime access</div>
-              {/* Price block — ₹29,500 with ₹45,999 struck-through right below it */}
-              <div className="mt-1.5">
-                <div className="text-sm font-bold text-[#111827] tabular-nums leading-tight">
-                  ₹29,500
-                </div>
-                <div className="text-xs text-[#10B981] line-through tabular-nums leading-tight mt-0.5">
-                  ₹45,999
-                </div>
-              </div>
-            </div>
-            <div className="text-xs text-[#6B7280] flex-shrink-0">
-              Qty. 1
-            </div>
-          </div>
-        </div>
+      <div className="mt-6">
+        <label
+          className="flex cursor-pointer items-center gap-2"
+          data-testid="marketing-consent"
+        >
+          <input
+            type="checkbox"
+            defaultChecked
+            className="h-4 w-5"
+            style={{ accentColor: 'var(--rz-primary-950)' }}
+          />
+          <span
+            style={{
+              color: 'var(--rz-on-surface)',
+              opacity: 0.7,
+              fontSize: '14px',
+            }}
+          >
+            Send me offers and order updates
+          </span>
+        </label>
       </div>
 
-      {/* Coupons card */}
-      <button
-        type="button"
-        className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 flex items-center gap-3 text-left"
-        style={{ backgroundColor: 'var(--rz-mint)' }}
-      >
-        <div className="w-9 h-9 rounded-md bg-[#D1FAE5] flex items-center justify-center flex-shrink-0">
-          <CouponIcon />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold text-[#111827]">Coupons and offers</div>
-          <div className="text-xs text-[#6B7280]">7 offers available</div>
-        </div>
-        <ChevronRight />
-      </button>
+      {/* Order summary card — exact Razorpay structure */}
+      <OrderSummaryCard />
 
-      {/* Trust line */}
-      <div className="pt-2 flex items-center justify-center gap-1.5 text-xs text-[#6B7280]">
-        <Lock className="h-3 w-3" strokeWidth={1.5} />
-        <span>Secured by Razorpay</span>
-        <span aria-hidden>·</span>
-        <button className="text-[#6B7280] underline underline-offset-2 hover:text-[#111827]">
-          Account &amp; Terms
-        </button>
+      {/* Coupons card */}
+      <CouponsCard />
+
+      {/* Secured by Razorpay + Account & Terms */}
+      <div
+        className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 pt-2"
+        style={{ color: '#768EA7' }}
+      >
+        <div className="flex items-center">
+          <div className="flex flex-wrap items-center justify-center pt-2 !justify-start !pt-0">
+            <span
+              className="mx-px"
+              style={{ fontSize: '14px', color: '#768EA7' }}
+            >
+              Secured by
+            </span>
+            <span
+              className="ml-1 font-semibold italic"
+              style={{
+                fontSize: '16px',
+                fontFamily: 'var(--font-display)',
+                color: '#768EA7',
+              }}
+            >
+              Razorpay
+            </span>
+          </div>
+        </div>
+        <span className="flex items-center" style={{ color: '#768ea7' }}>•</span>
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+          <button type="button" className="flex items-center">
+            <span
+              className="whitespace-nowrap"
+              style={{ fontSize: '14px', color: '#768ea7' }}
+            >
+              Account &amp; Terms
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Legal footer */}
-      <p className="text-[11px] text-[#6B7280] leading-relaxed text-center pt-1 pb-2">
+      <p
+        className="text-center"
+        style={{
+          fontSize: '11px',
+          color: 'var(--rz-on-surface)',
+          opacity: 0.5,
+          lineHeight: 1.5,
+        }}
+      >
         By proceeding, I agree to{' '}
-        <a href="#" className="text-[#2563EB] underline underline-offset-2">
+        <a href="#" style={{ color: '#2563EB' }} className="underline underline-offset-2">
           Razorpay&apos;s Privacy Notice
         </a>{' '}
         ·{' '}
-        <a href="#" className="text-[#2563EB] underline underline-offset-2">
+        <a href="#" style={{ color: '#2563EB' }} className="underline underline-offset-2">
           Edit Preferences
         </a>
       </p>
@@ -200,30 +258,244 @@ export default function StepContact({
   );
 }
 
-function ChevronDown() {
+/* ============ Sub-components ============ */
+
+function OrderSummaryCard() {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-      <path
-        d="M3.5 5.25 L7 8.75 L10.5 5.25"
-        stroke="#6B7280"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <div
+      className="relative rounded-xl overflow-hidden"
+      style={{
+        backgroundColor: 'var(--rz-primary-25)', /* bg-primary-25 */
+      }}
+    >
+      {/* Inner group — relative z-10 rounded-xl with shadow */}
+      <div
+        className="relative z-10 rounded-xl transition-all duration-200"
+        style={{
+          backgroundColor: 'var(--rz-surface-0)',
+          boxShadow: '0 -2px 16px 0 rgba(25, 40, 57, 0.09)',
+        }}
+      >
+        <button
+          type="button"
+          data-component="single-line-item"
+          className="w-full p-4 text-left"
+        >
+          {/* Header row */}
+          <span className="flex align-baseline">
+            <span
+              className="font-medium"
+              style={{
+                color: 'var(--rz-primary-950)',
+                opacity: 0.6,
+                fontSize: '14px',
+              }}
+            >
+              Order summary
+            </span>
+            <span className="-mr-1 ml-auto flex items-center self-center">
+              <ChevronDown
+                className="h-4 w-4 ml-2"
+                strokeWidth={1.5}
+                style={{ color: 'var(--rz-primary-1000)', opacity: 0.4 }}
+              />
+            </span>
+          </span>
+
+          {/* Product row */}
+          <div className="mt-2 flex items-center gap-2">
+            {/* Course image — actual asset */}
+            <img
+              src="/images/hero-lab.png"
+              alt="Penetration Testing — Zero to Pro"
+              className="aspect-square shrink-0 rounded-full bg-surface-0 object-cover"
+              style={{
+                height: '40px',
+                width: '40px',
+                border: '0.5px solid rgba(11, 20, 55, 0.1)',
+              }}
+              loading="lazy"
+            />
+
+            {/* Product name + qty */}
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p
+                className="text-left line-clamp-2 font-medium"
+                style={{
+                  color: 'var(--rz-primary-950)',
+                  fontSize: '14px',
+                }}
+              >
+                Penetration Testing — Zero to Pro
+              </p>
+              <div className="mt-0.5 flex gap-2">
+                <p
+                  className="flex w-fit flex-wrap items-center justify-start text-left"
+                  style={{
+                    color: 'var(--rz-primary-950)',
+                    opacity: 0.6,
+                    fontSize: '14px',
+                  }}
+                >
+                  <span>Qty. 1</span>
+                </p>
+              </div>
+            </div>
+
+            {/* Price block — ₹29,500 with ₹45,999 struck below */}
+            <div className="ml-auto shrink-0">
+              <div className="flex text-right flex-col">
+                <div
+                  className="font-semibold"
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    color: 'var(--rz-primary-950)',
+                    fontSize: '24px', /* text-2xl */
+                    lineHeight: '1.1',
+                  }}
+                >
+                  ₹29,500
+                </div>
+                <div
+                  className="line-through tabular-nums"
+                  style={{
+                    color: '#10B981',
+                    fontSize: '12px',
+                    marginTop: '2px',
+                  }}
+                >
+                  ₹45,999
+                </div>
+              </div>
+            </div>
+          </div>
+        </button>
+
+        {/* Divider */}
+        <div
+          className="w-full"
+          style={{
+            height: '1px',
+            backgroundColor: 'rgba(11, 20, 55, 0.05)',
+          }}
+        />
+
+        {/* GST Number row */}
+        <div className="flex items-center justify-between gap-4 px-4 py-3">
+          <span
+            className="font-medium"
+            style={{
+              color: 'var(--rz-primary-950)',
+              opacity: 0.6,
+              fontSize: '14px',
+            }}
+          >
+            GST Number
+          </span>
+          <button
+            className="flex items-center"
+            style={{ color: '#2563EB', fontSize: '14px' }}
+          >
+            Add <Plus2 />
+          </button>
+        </div>
+
+        {/* Divider */}
+        <div
+          className="w-full"
+          style={{
+            height: '1px',
+            backgroundColor: 'rgba(11, 20, 55, 0.05)',
+          }}
+        />
+
+        {/* Order instructions row */}
+        <div className="flex items-center justify-between gap-4 px-4 py-3">
+          <span
+            className="font-medium"
+            style={{
+              color: 'var(--rz-primary-950)',
+              opacity: 0.6,
+              fontSize: '14px',
+            }}
+          >
+            Order instructions
+          </span>
+          <button
+            className="flex items-center"
+            style={{ color: '#2563EB', fontSize: '14px' }}
+          >
+            Add <Plus2 />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function ChevronRight() {
+function CouponsCard() {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-      <path
-        d="M5.25 3.5 L8.75 7 L5.25 10.5"
-        stroke="#6B7280"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <div
+      className="rounded-xl overflow-hidden"
+      style={{ backgroundColor: 'var(--rz-mint)' }}
+    >
+      <button
+        type="button"
+        className="w-full px-4 py-3 flex items-center gap-3 text-left"
+      >
+        <div
+          className="rounded-md flex items-center justify-center flex-shrink-0"
+          style={{
+            width: '36px',
+            height: '36px',
+            backgroundColor: '#D1FAE5',
+          }}
+        >
+          <CouponIcon />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div
+            className="font-semibold"
+            style={{
+              color: 'var(--rz-on-surface)',
+              fontSize: '14px',
+            }}
+          >
+            Coupons and offers
+          </div>
+          <div
+            style={{
+              color: 'var(--rz-on-surface)',
+              opacity: 0.6,
+              fontSize: '12px',
+              marginTop: '2px',
+            }}
+          >
+            7 offers available
+          </div>
+        </div>
+        <ChevronRight
+          className="h-4 w-4"
+          strokeWidth={1.5}
+          style={{ color: 'var(--rz-on-surface)', opacity: 0.4 }}
+        />
+      </button>
+    </div>
+  );
+}
+
+function Plus2() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      style={{ marginLeft: '4px' }}
+      aria-hidden
+    >
+      <circle cx="12" cy="12" r="11" stroke="currentColor" strokeWidth="1.5" fill="none" />
+      <path d="M12 7 V17 M7 12 H17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

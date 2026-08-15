@@ -9,12 +9,16 @@ interface ContinueButtonProps {
   disabled?: boolean;
   /** Click handler — async function that resolves when the next step is ready */
   onClick: () => void;
-  /** Min width for the button (default 140px) */
-  minWidth?: number;
+  /** Whether to use full width (Razorpay default: true). If false, uses min-width */
+  fullWidth?: boolean;
 }
 
 /**
- * Razorpay-style Continue button.
+ * Razorpay-style Continue button (EXACT match to reference).
+ *
+ * Reference classes: "flex items-center justify-center rounded-lg bg-cta text-on-cta
+ * hover:bg-cta-hover p-3 font-heading text-lg h-11 font-semibold active:p-0
+ * active:pl-[1px] active:pt-[1px] w-full"
  *
  * Behavior:
  * - On click, immediately hides the label text and shows a 3-dot wave loader
@@ -27,7 +31,7 @@ export default function ContinueButton({
   label,
   disabled = false,
   onClick,
-  minWidth = 140,
+  fullWidth = true,
 }: ContinueButtonProps) {
   const [loading, setLoading] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,7 +58,7 @@ export default function ContinueButton({
       onClick={handleClick}
       disabled={disabled || loading}
       className="rz-cta"
-      style={{ minWidth }}
+      style={fullWidth ? undefined : { minWidth: 140, width: 'auto' }}
       aria-busy={loading}
       aria-label={loading ? 'Loading' : label}
     >
@@ -70,3 +74,4 @@ export default function ContinueButton({
     </button>
   );
 }
+

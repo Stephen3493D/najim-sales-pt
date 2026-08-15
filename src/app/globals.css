@@ -99,6 +99,48 @@
   --rz-focus-border: #000000;
   --rz-blue-link: #2563EB;
 
+  /* ============================================================
+     EXACT Razorpay checkout tokens (extracted from reference DOM)
+     These map directly to Razorpay's class names used in their
+     production checkout. Source: razorpay-clean.txt analysis.
+     ============================================================ */
+
+  /* Primary (royal blue) — header background */
+  --rz-primary: #2950DA;          /* "bg-primary" */
+  --rz-primary-600: #1D4ED8;
+  --rz-primary-700: #1E40AF;
+  --rz-primary-800: #1E3A8A;
+  --rz-primary-900: #172554;
+  --rz-primary-950: #0B1437;
+  --rz-primary-1000: #050B25;
+  --rz-primary-25: #F5F7FE;       /* very light blue tint */
+  --rz-primary-50: #EBF0FE;
+
+  /* on-primary = white text/icons on blue bg */
+  --rz-on-primary: #FFFFFF;
+  --rz-on-primary-700: #DBEAFE;   /* lighter blue-white for active stepper text */
+
+  /* Surface = white backgrounds */
+  --rz-surface: #FFFFFF;          /* "bg-surface" */
+  --rz-surface-0: #FFFFFF;        /* "bg-surface-0" — pure white cards */
+  --rz-surface-50: #F8FAFC;       /* "bg-surface-50" — hover */
+  --rz-surface-900: #0F172A;      /* dark for borders with /10 opacity */
+  --rz-surface-1000: #020617;
+
+  /* on-surface = dark text on white */
+  --rz-on-surface: #0B1437;       /* "text-on-surface" — near-black blue */
+  --rz-on-surface-50: #64748B;    /* "text-on-surface-50" — slate-500 */
+
+  /* CTA = call-to-action button color (deep navy/black) */
+  --rz-cta: #0B1437;             /* "bg-cta" — primary CTA bg */
+  --rz-cta-hover: #1E293B;       /* "bg-cta-hover" */
+
+  /* Subtle = very light gray background */
+  --rz-subtle: #F1F5F9;          /* "bg-subtle" */
+
+  /* Secondary text colors used by Razorpay */
+  --rz-secondary-text: #768EA7;  /* exact value from "text-[#768EA7]" */
+
   --border: #1F242A;
   --input: #1F242A;
   --ring: #5B8CFF;
@@ -364,44 +406,93 @@
   padding-left: 39px !important; /* compensate for 2px focus border */
 }
 
-/* Razorpay-style primary CTA — black, full-width, white text */
+/* Razorpay-style primary CTA — black, full-width, white text (EXACT match) */
 .rz-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background-color: var(--rz-black);
+  background-color: var(--rz-cta);
   color: #FFFFFF;
   font-weight: 600;
-  font-size: 16px;
-  border-radius: 8px;
-  height: 48px;
-  padding: 0 20px;
+  font-size: 1.125rem; /* text-lg */
+  border-radius: 8px; /* rounded-lg */
+  height: 44px; /* h-11 */
+  padding: 12px; /* p-3 */
   border: none;
   cursor: pointer;
-  transition: transform var(--motion-fast) var(--ease-out),
-              background-color var(--motion-fast) var(--ease-out);
+  width: 100%;
+  font-family: var(--font-display);
+  transition: background-color var(--motion-fast) var(--ease-out),
+              transform var(--motion-fast) var(--ease-out);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .rz-cta:hover:not(:disabled) {
-  background-color: #1F2937;
-  transform: translateY(-1px);
+  background-color: var(--rz-cta-hover);
 }
 .rz-cta:active:not(:disabled) {
-  transform: translateY(0);
+  padding: 0 0 0 1px; /* active:p-0 active:pl-[1px] */
 }
 .rz-cta:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Razorpay-style stepper pill */
+/* Razorpay-style stepper pill — animated background behind active step */
+.rz-stepper-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px; /* gap-4 */
+  max-width: 320px;
+  margin: 0 auto;
+  padding: 0 8px 16px; /* pb-4 */
+  color: rgba(255, 255, 255, 0.7); /* text-primary-0 text-opacity-70 */
+}
+.rz-stepper-track .rz-step {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px; /* px-3 py-1 */
+  font-size: 14px; /* text-sm */
+  line-height: 18px;
+  color: #FFFFFF;
+  opacity: 0.7;
+  cursor: default;
+  transition: opacity var(--motion-normal) var(--ease-out);
+}
+.rz-stepper-track .rz-step.is-active {
+  opacity: 1;
+  font-weight: 600; /* font-semibold */
+}
+.rz-stepper-track .rz-step-chevron {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  color: #FFFFFF;
+  transform: rotate(-90deg); /* -rotate-90 (points down) */
+}
+.rz-stepper-track .rz-step-pill-bg {
+  position: absolute;
+  z-index: 0;
+  height: 28px; /* h-7 */
+  border-radius: 16px; /* rounded-2xl */
+  background-color: rgba(30, 64, 175, 0.6); /* bg-primary-700/60 */
+  transition: all 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Old stepper pill — kept for backward compat */
 .rz-stepper-pill {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
   border-radius: 999px;
-  background-color: var(--rz-blue-dark);
+  background-color: var(--rz-primary-700);
   color: #FFFFFF;
   font-size: 12px;
   font-weight: 600;
@@ -619,3 +710,4 @@ body.payment-flow-open {
   }
 }
 /* rebuild trigger */
+/* force css rebuild 1786771967 */

@@ -107,6 +107,7 @@ export default function PaymentFlow({
             amount={amount}
             ctaLabel="Continue"
             ctaDisabled={!paymentMethod}
+            showPrice={true}
             onCta={() => {
               // If user picked "card", go to card entry; otherwise simulate redirect
               if (paymentMethod === 'card') {
@@ -136,6 +137,7 @@ export default function PaymentFlow({
           <Footer
             amount={amount}
             ctaLabel="Pay"
+            showPrice={true}
             onCta={() => setStep('redirect')}
           />
         }
@@ -188,25 +190,60 @@ export default function PaymentFlow({
   return null;
 }
 
-/* Sticky footer — shared price + CTA using ContinueButton with 3-dot loader */
+/* Sticky footer — exact Razorpay bottom-container layout */
 function Footer({
   amount,
   ctaLabel,
   ctaDisabled = false,
   onCta,
+  showPrice = false,
 }: {
   amount: number;
   ctaLabel: string;
   ctaDisabled?: boolean;
   onCta: () => void;
+  /** Whether to show price + View Details on the left (default: false for contact step) */
+  showPrice?: boolean;
 }) {
+  if (!showPrice) {
+    // Contact step — full-width Continue button (matches Razorpay reference)
+    return (
+      <div
+        id="bottom-container"
+        style={{ backgroundColor: 'var(--rz-surface)', padding: '16px' }}
+      >
+        <ContinueButton
+          label={ctaLabel}
+          disabled={ctaDisabled}
+          onClick={onCta}
+          fullWidth={true}
+        />
+      </div>
+    );
+  }
+
+  // Payment/card step — price on left, Continue on right
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div
+      id="bottom-container"
+      className="flex items-center justify-between gap-3"
+      style={{ backgroundColor: 'var(--rz-surface)', padding: '16px' }}
+    >
       <div>
-        <div className="text-base font-bold text-[#111827] tabular-nums">
+        <div
+          className="font-bold tabular-nums"
+          style={{
+            color: 'var(--rz-on-surface)',
+            fontSize: '18px',
+            fontFamily: 'var(--font-display)',
+          }}
+        >
           {formatINR(amount)}
         </div>
-        <button className="text-xs text-[#6B7280] hover:text-[#111827] transition-colors">
+        <button
+          className="text-xs hover:opacity-70 transition-opacity"
+          style={{ color: 'var(--rz-on-surface)', opacity: 0.6 }}
+        >
           View Details ⌄
         </button>
       </div>
@@ -214,6 +251,7 @@ function Footer({
         label={ctaLabel}
         disabled={ctaDisabled}
         onClick={onCta}
+        fullWidth={false}
       />
     </div>
   );
