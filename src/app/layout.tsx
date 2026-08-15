@@ -61,18 +61,21 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} antialiased bg-background text-foreground`}
-      >
-        {/* Mobile-width container — on desktop, constrains content to a phone-like
-            column in the center with gaps on left and right. On actual mobile, it's
-            full-width (100%). This ensures EVERY page (landing, payment flow, OTP,
-            admin panel) always renders in a consistent mobile UI width. */}
-        <div id="app-shell" className="app-shell">
-          {children}
-          <Toaster />
-        </div>
+      <head>
         <style dangerouslySetInnerHTML={{ __html: `
+          /* ── MOBILE SHELL: constrains ALL content to 430px centered on desktop ──
+             This applies to every page: landing, cart, payment flow, OTP, admin.
+             On mobile (< 768px): full width, normal experience.
+             On desktop (≥ 768px): 430px centered column with black gaps.
+             The key trick: constrain both the app-shell AND all fixed-position
+             elements (payment flow, loading, OTP, etc.) to the same 430px width. */
+          html { scroll-behavior: smooth; }
+          body {
+            background-color: #000000;
+          }
+          @media (max-width: 767px) {
+            body { background-color: var(--background, #0B0D0F); }
+          }
           .app-shell {
             width: 100%;
             max-width: 100%;
@@ -80,20 +83,40 @@ export default function RootLayout({
             position: relative;
             overflow-x: hidden;
           }
-          /* On desktop (≥768px), constrain to a phone-width column centered */
           @media (min-width: 768px) {
             .app-shell {
               max-width: 430px;
               margin: 0 auto;
               min-height: 100vh;
-              box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
+              box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
               background-color: var(--background, #0B0D0F);
             }
-            body {
-              background-color: #000000;
+            /* Constrain ALL fixed-position elements to the same 430px column */
+            .app-shell [style*="position: fixed"],
+            .app-shell [style*="position:fixed"],
+            .app-shell .fixed {
+              max-width: 430px !important;
+              left: 50% !important;
+              transform: translateX(-50%) !important;
+              right: auto !important;
+            }
+            /* Override the transform reset for elements that need translateX */
+            .app-shell .payment-flow,
+            .app-shell [class*="slide-from"] {
+              transform: none !important;
+              left: 50% !important;
+              margin-left: -215px !important;
             }
           }
         `}} />
+      </head>
+      <body
+        className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} antialiased bg-background text-foreground`}
+      >
+        <div id="app-shell" className="app-shell">
+          {children}
+          <Toaster />
+        </div>
       </body>
     </html>
   );
