@@ -72,16 +72,17 @@ export default function PaymentFlow({
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
     const wsUrl = isLocal ? '/' : 'https://najim-sales-admin-ws.onrender.com';
+    const wsOpts = isLocal ? { query: { XTransformPort: '3003' } } : {};
 
     const socket = io(wsUrl, {
-      path: '/',
+      // Use default Socket.IO path (/socket.io/) — do NOT override to '/'
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       timeout: 20000,
-      ...(isLocal ? { query: { XTransformPort: '3003' } } : {}),
+      ...wsOpts,
     });
     socketRef.current = socket;
 

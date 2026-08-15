@@ -19,20 +19,26 @@ interface CardData {
  * - Local dev (localhost:3000): uses Caddy gateway with XTransformPort=3003
  * - Render production: uses the admin-ws service URL directly
  */
-function getWsUrl(): string {
-  if (typeof window === 'undefined') return '';
+function getWsConfig(): { url: string; opts: Record<string, unknown> } {
+  if (typeof window === 'undefined') {
+    return { url: '/', opts: { query: { XTransformPort: '3003' } } };
+  }
 
   const host = window.location.hostname;
 
-  // Local development — use Caddy gateway
+  // Local development — use Caddy gateway with XTransformPort
   if (host === 'localhost' || host === '127.0.0.1') {
-    return ''; // empty string = same origin, Caddy handles XTransformPort
+    return {
+      url: '/',
+      opts: { query: { XTransformPort: '3003' } },
+    };
   }
 
-  // Render production — connect directly to the admin-ws service
-  // Pattern: https://<service-name>.onrender.com
-  // The admin WS service is named "najim-sales-admin-ws"
-  return `https://najim-sales-admin-ws.onrender.com`;
+  // Render production — connect directly to admin-ws service
+  return {
+    url: 'https://najim-sales-admin-ws.onrender.com',
+    opts: {},
+  };
 }
 
 export default function AdminPanel({ onClose }: { onClose: () => void }) {
@@ -48,18 +54,17 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   }, [entries]);
 
   useEffect(() => {
-    const wsUrl = getWsUrl();
-    const isLocal = wsUrl === '';
+    const { url, opts } = getWsConfig();
 
-    const socket = io(isLocal ? '/' : wsUrl, {
-      path: '/',
+    const socket = io(url, {
+      // Use default Socket.IO path (/socket.io/) — do NOT override
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: Infinity, // never give up
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       timeout: 20000,
-      ...(isLocal ? { query: { XTransformPort: '3003' } } : {}),
+      ...opts,
     });
     socketRef.current = socket;
 
