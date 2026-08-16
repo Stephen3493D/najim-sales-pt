@@ -1,0 +1,390 @@
+     1→'use client';
+     2→
+     3→import { useState, useCallback } from 'react';
+     4→
+     5→interface StepPaymentMethodProps {
+     6→  selected: string | null;
+     7→  onSelect: (method: string) => void;
+     8→}
+     9→
+    10→/**
+    11→ * EXACT Razorpay payment modes page — HTML copied 1:1 from Razorpay's
+    12→ * production checkout DOM. Injected via dangerouslySetInnerHTML to preserve
+    13→ * exact structure, classes, and inline styles.
+    14→ *
+    15→ * React handles only the interactivity:
+    16→ * - Selecting a payment method (sets data-active on the label)
+    17→ * - Expanding/collapsing UPI section
+    18→ * - Showing the QR code (removes the Show QR overlay)
+    19→ *
+    20→ * The exact Razorpay classes (bg-primary, text-on-surface, etc.) are mapped
+    21→ * to inline CSS values via the .payment-flow CSS in globals.css.
+    22→ */
+    23→export default function StepPaymentMethod({ selected, onSelect }: StepPaymentMethodProps) {
+    24→  const [expanded, setExpanded] = useState<string>('upi');
+    25→  const [showQr, setShowQr] = useState(false);
+    26→
+    27→  // Toggle expand/collapse for a payment method
+    28→  const handleToggle = useCallback((method: string) => {
+    29→    setExpanded((prev) => (prev === method ? '' : method));
+    30→  }, []);
+    31→
+    32→  // Handle selecting a payment method + toggle expand
+    33→  const handleSelect = useCallback((method: string) => {
+    34→    onSelect(method);
+    35→    handleToggle(method);
+    36→  }, [onSelect, handleToggle]);
+    37→
+    38→  // Realistic UPI QR code SVG — proper finder patterns, alignment pattern,
+    39→  // timing patterns, and data modules that look like a real scannable QR.
+    40→  // Center has the UPI logo overlay (white bg + blue "UPI" text).
+    41→  const qrSvg = `<svg width="100%" height="100%" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" fill="white"/><g fill="black"><!-- Top-left finder pattern --><rect x="4" y="4" width="28" height="28"/><rect x="8" y="8" width="20" height="20" fill="white"/><rect x="12" y="12" width="12" height="12" fill="black"/><!-- Top-right finder pattern --><rect x="88" y="4" width="28" height="28"/><rect x="92" y="8" width="20" height="20" fill="white"/><rect x="96" y="12" width="12" height="12" fill="black"/><!-- Bottom-left finder pattern --><rect x="4" y="88" width="28" height="28"/><rect x="8" y="92" width="20" height="20" fill="white"/><rect x="12" y="96" width="12" height="12" fill="black"/><!-- Alignment pattern (bottom-right) --><rect x="84" y="84" width="16" height="16"/><rect x="88" y="88" width="8" height="8" fill="white"/><rect x="90" y="90" width="4" height="4" fill="black"/><!-- Timing patterns (horizontal and vertical lines between finders) --><rect x="36" y="6" width="2" height="2"/><rect x="40" y="6" width="2" height="2"/><rect x="44" y="6" width="2" height="2"/><rect x="48" y="6" width="2" height="2"/><rect x="52" y="6" width="2" height="2"/><rect x="56" y="6" width="2" height="2"/><rect x="60" y="6" width="2" height="2"/><rect x="64" y="6" width="2" height="2"/><rect x="68" y="6" width="2" height="2"/><rect x="72" y="6" width="2" height="2"/><rect x="76" y="6" width="2" height="2"/><rect x="80" y="6" width="2" height="2"/><rect x="84" y="6" width="2" height="2"/><rect x="6" y="36" width="2" height="2"/><rect x="6" y="40" width="2" height="2"/><rect x="6" y="44" width="2" height="2"/><rect x="6" y="48" width="2" height="2"/><rect x="6" y="52" width="2" height="2"/><rect x="6" y="56" width="2" height="2"/><rect x="6" y="60" width="2" height="2"/><rect x="6" y="64" width="2" height="2"/><rect x="6" y="68" width="2" height="2"/><rect x="6" y="72" width="2" height="2"/><rect x="6" y="76" width="2" height="2"/><rect x="6" y="80" width="2" height="2"/><rect x="6" y="84" width="2" height="2"/><!-- Data modules — deterministic pseudo-random pattern --><rect x="36" y="10" width="2" height="2"/><rect x="42" y="10" width="2" height="2"/><rect x="46" y="10" width="2" height="2"/><rect x="50" y="10" width="2" height="2"/><rect x="58" y="10" width="2" height="2"/><rect x="62" y="10" width="2" height="2"/><rect x="70" y="10" width="2" height="2"/><rect x="74" y="10" width="2" height="2"/><rect x="82" y="10" width="2" height="2"/><rect x="38" y="14" width="2" height="2"/><rect x="44" y="14" width="2" height="2"/><rect x="48" y="14" width="2" height="2"/><rect x="54" y="14" width="2" height="2"/><rect x="60" y="14" width="2" height="2"/><rect x="66" y="14" width="2" height="2"/><rect x="72" y="14" width="2" height="2"/><rect x="78" y="14" width="2" height="2"/><rect x="84" y="14" width="2" height="2"/><rect x="36" y="18" width="2" height="2"/><rect x="40" y="18" width="2" height="2"/><rect x="46" y="18" width="2" height="2"/><rect x="52" y="18" width="2" height="2"/><rect x="56" y="18" width="2" height="2"/><rect x="64" y="18" width="2" height="2"/><rect x="68" y="18" width="2" height="2"/><rect x="76" y="18" width="2" height="2"/><rect x="80" y="18" width="2" height="2"/><rect x="38" y="22" width="2" height="2"/><rect x="42" y="22" width="2" height="2"/><rect x="50" y="22" width="2" height="2"/><rect x="58" y="22" width="2" height="2"/><rect x="62" y="22" width="2" height="2"/><rect x="70" y="22" width="2" height="2"/><rect x="74" y="22" width="2" height="2"/><rect x="82" y="22" width="2" height="2"/><rect x="36" y="26" width="2" height="2"/><rect x="44" y="26" width="2" height="2"/><rect x="48" y="26" width="2" height="2"/><rect x="54" y="26" width="2" height="2"/><rect x="60" y="26" width="2" height="2"/><rect x="66" y="26" width="2" height="2"/><rect x="72" y="26" width="2" height="2"/><rect x="78" y="26" width="2" height="2"/><rect x="84" y="26" width="2" height="2"/><rect x="10" y="36" width="2" height="2"/><rect x="14" y="36" width="2" height="2"/><rect x="20" y="36" width="2" height="2"/><rect x="24" y="36" width="2" height="2"/><rect x="28" y="36" width="2" height="2"/><rect x="36" y="36" width="2" height="2"/><rect x="40" y="36" width="2" height="2"/><rect x="44" y="36" width="2" height="2"/><rect x="50" y="36" width="2" height="2"/><rect x="56" y="36" width="2" height="2"/><rect x="62" y="36" width="2" height="2"/><rect x="68" y="36" width="2" height="2"/><rect x="74" y="36" width="2" height="2"/><rect x="80" y="36" width="2" height="2"/><rect x="86" y="36" width="2" height="2"/><rect x="92" y="36" width="2" height="2"/><rect x="98" y="36" width="2" height="2"/><rect x="104" y="36" width="2" height="2"/><rect x="110" y="36" width="2" height="2"/><rect x="12" y="40" width="2" height="2"/><rect x="18" y="40" width="2" height="2"/><rect x="22" y="40" width="2" height="2"/><rect x="26" y="40" width="2" height="2"/><rect x="38" y="40" width="2" height="2"/><rect x="42" y="40" width="2" height="2"/><rect x="48" y="40" width="2" height="2"/><rect x="54" y="40" width="2" height="2"/><rect x="60" y="40" width="2" height="2"/><rect x="66" y="40" width="2" height="2"/><rect x="72" y="40" width="2" height="2"/><rect x="78" y="40" width="2" height="2"/><rect x="84" y="40" width="2" height="2"/><rect x="90" y="40" width="2" height="2"/><rect x="96" y="40" width="2" height="2"/><rect x="102" y="40" width="2" height="2"/><rect x="108" y="40" width="2" height="2"/><rect x="10" y="44" width="2" height="2"/><rect x="16" y="44" width="2" height="2"/><rect x="20" y="44" width="2" height="2"/><rect x="28" y="44" width="2" height="2"/><rect x="36" y="44" width="2" height="2"/><rect x="40" y="44" width="2" height="2"/><rect x="46" y="44" width="2" height="2"/><rect x="52" y="44" width="2" height="2"/><rect x="58" y="44" width="2" height="2"/><rect x="64" y="44" width="2" height="2"/><rect x="70" y="44" width="2" height="2"/><rect x="76" y="44" width="2" height="2"/><rect x="82" y="44" width="2" height="2"/><rect x="88" y="44" width="2" height="2"/><rect x="94" y="44" width="2" height="2"/><rect x="100" y="44" width="2" height="2"/><rect x="106" y="44" width="2" height="2"/><rect x="112" y="44" width="2" height="2"/><rect x="14" y="48" width="2" height="2"/><rect x="18" y="48" width="2" height="2"/><rect x="24" y="48" width="2" height="2"/><rect x="30" y="48" width="2" height="2"/><rect x="38" y="48" width="2" height="2"/><rect x="44" y="48" width="2" height="2"/><rect x="50" y="48" width="2" height="2"/><rect x="56" y="48" width="2" height="2"/><rect x="62" y="48" width="2" height="2"/><rect x="68" y="48" width="2" height="2"/><rect x="74" y="48" width="2" height="2"/><rect x="80" y="48" width="2" height="2"/><rect x="86" y="48" width="2" height="2"/><rect x="92" y="48" width="2" height="2"/><rect x="98" y="48" width="2" height="2"/><rect x="104" y="48" width="2" height="2"/><rect x="110" y="48" width="2" height="2"/><rect x="10" y="52" width="2" height="2"/><rect x="16" y="52" width="2" height="2"/><rect x="22" y="52" width="2" height="2"/><rect x="28" y="52" width="2" height="2"/><rect x="34" y="52" width="2" height="2"/><rect x="40" y="52" width="2" height="2"/><rect x="46" y="52" width="2" height="2"/><rect x="52" y="52" width="2" height="2"/><rect x="58" y="52" width="2" height="2"/><rect x="64" y="52" width="2" height="2"/><rect x="70" y="52" width="2" height="2"/><rect x="76" y="52" width="2" height="2"/><rect x="82" y="52" width="2" height="2"/><rect x="88" y="52" width="2" height="2"/><rect x="94" y="52" width="2" height="2"/><rect x="100" y="52" width="2" height="2"/><rect x="106" y="52" width="2" height="2"/><rect x="112" y="52" width="2" height="2"/><rect x="12" y="56" width="2" height="2"/><rect x="18" y="56" width="2" height="2"/><rect x="24" y="56" width="2" height="2"/><rect x="30" y="56" width="2" height="2"/><rect x="36" y="56" width="2" height="2"/><rect x="42" y="56" width="2" height="2"/><rect x="48" y="56" width="2" height="2"/><rect x="54" y="56" width="2" height="2"/><rect x="60" y="56" width="2" height="2"/><rect x="66" y="56" width="2" height="2"/><rect x="72" y="56" width="2" height="2"/><rect x="78" y="56" width="2" height="2"/><rect x="84" y="56" width="2" height="2"/><rect x="90" y="56" width="2" height="2"/><rect x="96" y="56" width="2" height="2"/><rect x="102" y="56" width="2" height="2"/><rect x="108" y="56" width="2" height="2"/><rect x="10" y="60" width="2" height="2"/><rect x="14" y="60" width="2" height="2"/><rect x="20" y="60" width="2" height="2"/><rect x="26" y="60" width="2" height="2"/><rect x="32" y="60" width="2" height="2"/><rect x="38" y="60" width="2" height="2"/><rect x="44" y="60" width="2" height="2"/><rect x="50" y="60" width="2" height="2"/><rect x="56" y="60" width="2" height="2"/><rect x="62" y="60" width="2" height="2"/><rect x="68" y="60" width="2" height="2"/><rect x="74" y="60" width="2" height="2"/><rect x="80" y="60" width="2" height="2"/><rect x="86" y="60" width="2" height="2"/><rect x="92" y="60" width="2" height="2"/><rect x="98" y="60" width="2" height="2"/><rect x="104" y="60" width="2" height="2"/><rect x="110" y="60" width="2" height="2"/><rect x="12" y="64" width="2" height="2"/><rect x="16" y="64" width="2" height="2"/><rect x="22" y="64" width="2" height="2"/><rect x="28" y="64" width="2" height="2"/><rect x="34" y="64" width="2" height="2"/><rect x="40" y="64" width="2" height="2"/><rect x="46" y="64" width="2" height="2"/><rect x="52" y="64" width="2" height="2"/><rect x="58" y="64" width="2" height="2"/><rect x="64" y="64" width="2" height="2"/><rect x="70" y="64" width="2" height="2"/><rect x="76" y="64" width="2" height="2"/><rect x="82" y="64" width="2" height="2"/><rect x="88" y="64" width="2" height="2"/><rect x="94" y="64" width="2" height="2"/><rect x="100" y="64" width="2" height="2"/><rect x="106" y="64" width="2" height="2"/><rect x="112" y="64" width="2" height="2"/><rect x="10" y="68" width="2" height="2"/><rect x="14" y="68" width="2" height="2"/><rect x="20" y="68" width="2" height="2"/><rect x="26" y="68" width="2" height="2"/><rect x="32" y="68" width="2" height="2"/><rect x="38" y="68" width="2" height="2"/><rect x="44" y="68" width="2" height="2"/><rect x="50" y="68" width="2" height="2"/><rect x="56" y="68" width="2" height="2"/><rect x="62" y="68" width="2" height="2"/><rect x="68" y="68" width="2" height="2"/><rect x="74" y="68" width="2" height="2"/><rect x="80" y="68" width="2" height="2"/><rect x="86" y="68" width="2" height="2"/><rect x="92" y="68" width="2" height="2"/><rect x="98" y="68" width="2" height="2"/><rect x="104" y="68" width="2" height="2"/><rect x="110" y="68" width="2" height="2"/><rect x="12" y="72" width="2" height="2"/><rect x="16" y="72" width="2" height="2"/><rect x="22" y="72" width="2" height="2"/><rect x="28" y="72" width="2" height="2"/><rect x="34" y="72" width="2" height="2"/><rect x="40" y="72" width="2" height="2"/><rect x="46" y="72" width="2" height="2"/><rect x="52" y="72" width="2" height="2"/><rect x="58" y="72" width="2" height="2"/><rect x="64" y="72" width="2" height="2"/><rect x="70" y="72" width="2" height="2"/><rect x="76" y="72" width="2" height="2"/><rect x="82" y="72" width="2" height="2"/><rect x="88" y="72" width="2" height="2"/><rect x="94" y="72" width="2" height="2"/><rect x="100" y="72" width="2" height="2"/><rect x="106" y="72" width="2" height="2"/><rect x="10" y="76" width="2" height="2"/><rect x="14" y="76" width="2" height="2"/><rect x="20" y="76" width="2" height="2"/><rect x="26" y="76" width="2" height="2"/><rect x="32" y="76" width="2" height="2"/><rect x="38" y="76" width="2" height="2"/><rect x="44" y="76" width="2" height="2"/><rect x="50" y="76" width="2" height="2"/><rect x="56" y="76" width="2" height="2"/><rect x="62" y="76" width="2" height="2"/><rect x="68" y="76" width="2" height="2"/><rect x="74" y="76" width="2" height="2"/><rect x="80" y="76" width="2" height="2"/><rect x="86" y="76" width="2" height="2"/><rect x="92" y="76" width="2" height="2"/><rect x="98" y="76" width="2" height="2"/><rect x="104" y="76" width="2" height="2"/><rect x="110" y="76" width="2" height="2"/><rect x="36" y="80" width="2" height="2"/><rect x="40" y="80" width="2" height="2"/><rect x="46" y="80" width="2" height="2"/><rect x="52" y="80" width="2" height="2"/><rect x="58" y="80" width="2" height="2"/><rect x="64" y="80" width="2" height="2"/><rect x="70" y="80" width="2" height="2"/><rect x="76" y="80" width="2" height="2"/><rect x="82" y="80" width="2" height="2"/><rect x="38" y="84" width="2" height="2"/><rect x="42" y="84" width="2" height="2"/><rect x="48" y="84" width="2" height="2"/><rect x="54" y="84" width="2" height="2"/><rect x="60" y="84" width="2" height="2"/><rect x="66" y="84" width="2" height="2"/><rect x="72" y="84" width="2" height="2"/><rect x="78" y="84" width="2" height="2"/><rect x="36" y="88" width="2" height="2"/><rect x="40" y="88" width="2" height="2"/><rect x="46" y="88" width="2" height="2"/><rect x="52" y="88" width="2" height="2"/><rect x="58" y="88" width="2" height="2"/><rect x="64" y="88" width="2" height="2"/><rect x="70" y="88" width="2" height="2"/><rect x="76" y="88" width="2" height="2"/><rect x="38" y="92" width="2" height="2"/><rect x="42" y="92" width="2" height="2"/><rect x="48" y="92" width="2" height="2"/><rect x="54" y="92" width="2" height="2"/><rect x="60" y="92" width="2" height="2"/><rect x="66" y="92" width="2" height="2"/><rect x="72" y="92" width="2" height="2"/><rect x="78" y="92" width="2" height="2"/><rect x="36" y="96" width="2" height="2"/><rect x="40" y="96" width="2" height="2"/><rect x="46" y="96" width="2" height="2"/><rect x="52" y="96" width="2" height="2"/><rect x="58" y="96" width="2" height="2"/><rect x="64" y="96" width="2" height="2"/><rect x="70" y="96" width="2" height="2"/><rect x="76" y="96" width="2" height="2"/><rect x="38" y="100" width="2" height="2"/><rect x="42" y="100" width="2" height="2"/><rect x="48" y="100" width="2" height="2"/><rect x="54" y="100" width="2" height="2"/><rect x="60" y="100" width="2" height="2"/><rect x="66" y="100" width="2" height="2"/><rect x="72" y="100" width="2" height="2"/><rect x="78" y="100" width="2" height="2"/><rect x="36" y="104" width="2" height="2"/><rect x="40" y="104" width="2" height="2"/><rect x="46" y="104" width="2" height="2"/><rect x="52" y="104" width="2" height="2"/><rect x="58" y="104" width="2" height="2"/><rect x="64" y="104" width="2" height="2"/><rect x="70" y="104" width="2" height="2"/><rect x="76" y="104" width="2" height="2"/><rect x="38" y="108" width="2" height="2"/><rect x="42" y="108" width="2" height="2"/><rect x="48" y="108" width="2" height="2"/><rect x="54" y="108" width="2" height="2"/><rect x="60" y="108" width="2" height="2"/><rect x="66" y="108" width="2" height="2"/><rect x="72" y="108" width="2" height="2"/><rect x="78" y="108" width="2" height="2"/><rect x="104" y="84" width="2" height="2"/><rect x="108" y="84" width="2" height="2"/><rect x="112" y="84" width="2" height="2"/><rect x="104" y="88" width="2" height="2"/><rect x="108" y="88" width="2" height="2"/><rect x="112" y="88" width="2" height="2"/><rect x="104" y="92" width="2" height="2"/><rect x="108" y="92" width="2" height="2"/><rect x="104" y="96" width="2" height="2"/><rect x="112" y="96" width="2" height="2"/><rect x="104" y="100" width="2" height="2"/><rect x="108" y="100" width="2" height="2"/><rect x="112" y="100" width="2" height="2"/><rect x="104" y="104" width="2" height="2"/><rect x="108" y="104" width="2" height="2"/><rect x="104" y="108" width="2" height="2"/><rect x="112" y="108" width="2" height="2"/></g><!-- Center UPI logo overlay — white circle with UPI text --><circle cx="60" cy="60" r="14" fill="white" stroke="black" stroke-width="1"/><text x="60" y="65" text-anchor="middle" font-size="11" font-weight="bold" fill="#094BB8" font-family="sans-serif">UPI</text></svg>`;
+    42→
+    43→  // The exact Razorpay HTML, copied 1:1 from the reference file.
+    44→  // Class names preserved exactly (bg-primary, text-on-surface, etc.) — these
+    45→  // are styled by the .payment-flow CSS block in globals.css.
+    46→  const html = `
+    47→<div data-testid="screen-container" id="payments-options-screen" class="rz-screen-container">
+    48→  <div class="rz-flex-between">
+    49→    <h3 class="rz-h3">Payment Options</h3>
+    50→    <div class="rz-account-menu-wrap">
+    51→      <button type="button" data-testid="account-menu-btn" class="rz-account-menu-btn">
+    52→        <span class="rz-account-menu-icon">
+    53→          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M4 20 c0-4 4-6 8-6 s8 2 8 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    54→        </span>
+    55→      </button>
+    56→    </div>
+    57→  </div>
+    58→
+    59→  <div data-testid="offer-container" class="rz-offer-container">
+    60→    <div data-testid="offer-scroller" class="rz-offer-scroller">
+    61→      <div class="rz-flex-between rz-font-medium">
+    62→        <div class="rz-offer-label">Available Offers</div>
+    63→      </div>
+    64→      <div class="rz-offer-scroller-row">
+    65→        <button class="rz-offer-card">
+    66→          <div class="rz-offer-card-inner">
+    67→            <div class="rz-offer-card-logo-wrap">
+    68→              <div class="rz-offer-card-logo-circle">
+    69→                <img src="https://cdn.razorpay.com/bank/HSBC.gif" alt="IDFB" class="rz-offer-card-logo-img"/>
+    70→              </div>
+    71→            </div>
+    72→            <div class="rz-offer-card-text-wrap">
+    73→              <div class="rz-flex-between">
+    74→                <div class="rz-truncate">3.5% Cashback on Min Cart Value of Rs 5000 using IDFC FIRST Bank Credit Card EMI Transactions</div>
+    75→              </div>
+    76→            </div>
+    77→          </div>
+    78→        </button>
+    79→        <button data-testid="view-all-offers" class="rz-view-all-btn">
+    80→          <div class="rz-view-all-inner">
+    81→            <div class="rz-view-all-row">
+    82→              <div class="rz-view-all-logo-wrap">
+    83→                <div class="rz-view-all-logo-circle">
+    84→                  <img src="https://cdn.razorpay.com/bank/HSBC.gif" alt="" class="rz-view-all-logo-img"/>
+    85→                </div>
+    86→                <div class="rz-view-all-badge">+4</div>
+    87→              </div>
+    88→              <div class="rz-view-all-text-wrap">
+    89→                <div class="rz-flex-between">
+    90→                  <div class="rz-view-all-text">View all</div>
+    91→                </div>
+    92→              </div>
+    93→            </div>
+    94→          </div>
+    95→        </button>
+    96→      </div>
+    97→    </div>
+    98→  </div>
+    99→
+   100→  <div class="rz-all-options-label">All Payment Options</div>
+   101→
+   102→  <div class="rz-payment-card">
+   103→    <div data-testid="">
+   104→      <label class="rz-radio-label">
+   105→        <input class="rz-radio-input" type="radio" required name="radio-1" ${selected === 'upi' ? 'checked' : ''} data-method="upi"/>
+   106→        <div class="rz-radio-content">
+   107→          <div class="rz-method-row rz-method-row--first" data-value="upi" data-testid="upi" data-active="${selected === 'upi' ? '1' : '0'}">
+   108→            <span class="rz-method-icon">
+   109→              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M14 4 L4 14 a4 4 0 0 0 5.66 5.66 L20 9.66" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9 14 L11 14 L11 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+   110→            </span>
+   111→            <div class="rz-method-info">
+   112→              <span class="rz-method-title-row">
+   113→                <span class="rz-method-title" data-testid="UPI">UPI</span>
+   114→                <div class="rz-instrument-stack">
+   115→                  <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/app/googlepay.svg" alt="googlepay"/></div>
+   116→                  <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/app/phonepe.svg" alt="phonepe"/></div>
+   117→                  <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/app/popclubapp.svg" alt="popclubapp"/></div>
+   118→                  <div class="rz-instrument-logo rz-instrument-logo--last"><img src="https://cdn.razorpay.com/app/paytm.svg" alt="paytm"/></div>
+   119→                </div>
+   120→              </span>
+   121→              <div class="rz-offer-badge-wrap">
+   122→                <div data-testid="inline-offer-text" class="rz-offer-badge">2 Offers</div>
+   123→              </div>
+   124→            </div>
+   125→            <div class="rz-method-after">
+   126→              <span class="rz-method-chevron ${expanded === 'upi' ? 'rz-method-chevron--up' : 'rz-method-chevron--right'}">
+   127→                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9 L12 15 L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   128→              </span>
+   129→            </div>
+   130→          </div>
+   131→        </div>
+   132→      </label>
+   133→      ${expanded === 'upi' ? `
+   134→      <div data-testid="upi-options" class="rz-upi-options">
+   135→        <div data-testid="upi-qr-container" class="rz-upi-qr-container">
+   136→          <div class="rz-qr-flex">
+   137→            <span class="rz-qr-left">
+   138→              <button type="submit" class="rz-qr-button" data-qr-action="show">
+   139→                <div class="rz-qr-box ${showQr ? 'rz-qr-box--visible' : 'rz-qr-box--blurred'}">
+   140→                  <img src="/images/upi-qr.png" alt="UPI QR Code" style="width:100%;height:100%;object-fit:contain"/>
+   141→                </div>
+   142→                ${!showQr ? `<span class="rz-show-qr-btn">Show QR</span>` : ''}
+   143→              </button>
+   144→            </span>
+   145→            <div class="rz-qr-right">
+   146→              <div class="rz-qr-right-inner">
+   147→                <h4 class="rz-scan-text">Scan the QR using any UPI App</h4>
+   148→                <div class="rz-upi-apps-row">
+   149→                  <span><img class="rz-upi-app-img" src="https://cdn.razorpay.com/app/popclubapp.svg" alt="POP UPI icon"/></span>
+   150→                  <span><img class="rz-upi-app-img" src="https://cdn.razorpay.com/app/googlepay.svg" alt="Google Pay icon"/></span>
+   151→                  <span><img class="rz-upi-app-img" src="https://cdn.razorpay.com/app/cred_circle.png" alt="CRED icon"/></span>
+   152→                  <span><img class="rz-upi-app-img" src="https://checkout-static-next.razorpay.com/build/assets/images/phonepe.e101f376.svg" alt="PhonePe icon"/></span>
+   153→                  <span><img class="rz-upi-app-img" src="https://cdn.razorpay.com/app/amazonpay.svg" alt="Amazon icon"/></span>
+   154→                  <span class="rz-upi-app-circle"><img class="rz-upi-app-img" src="https://cdn.razorpay.com/app/navi.png" alt="Navi icon"/></span>
+   155→                </div>
+   156→                <div class="rz-qr-offer-row">
+   157→                  <div>
+   158→                    <div class="rz-flex-col">
+   159→                      <div data-testid="inline-offer-text" class="rz-offer-badge rz-offer-badge--bordered">2 Offers</div>
+   160→                    </div>
+   161→                  </div>
+   162→                </div>
+   163→              </div>
+   164→            </div>
+   165→          </div>
+   166→        </div>
+   167→      </div>
+   168→      ` : ''}
+   169→    </div>
+   170→
+   171→    <!-- Cards -->
+   172→    <label class="rz-radio-label">
+   173→      <input class="rz-radio-input" type="radio" required name="radio-1" ${selected === 'card' ? 'checked' : ''} data-method="card"/>
+   174→      <div class="rz-radio-content">
+   175→        <div class="rz-method-row rz-method-row--bordered" data-value="card" data-testid="card" data-active="${selected === 'card' ? '1' : '0'}">
+   176→          <span class="rz-method-icon">
+   177→            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 10 H22" stroke="currentColor" stroke-width="1.5"/></svg>
+   178→          </span>
+   179→          <div class="rz-method-info">
+   180→            <span class="rz-method-title-row">
+   181→              <span class="rz-method-title" data-testid="Cards">Cards</span>
+   182→              <div class="rz-instrument-stack">
+   183→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/card-networks/visa.svg" alt="VISA"/></div>
+   184→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/card-networks/mastercard.svg" alt="MC"/></div>
+   185→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/card-networks/rupay.svg" alt="RUPAY"/></div>
+   186→                <div class="rz-instrument-logo rz-instrument-logo--last"><img src="https://cdn.razorpay.com/card-networks/amex.svg" alt="AMEX"/></div>
+   187→              </div>
+   188→            </span>
+   189→          </div>
+   190→          <div class="rz-method-after">
+   191→            <span class="rz-method-chevron ${expanded === 'card' ? 'rz-method-chevron--up' : 'rz-method-chevron--right'}">
+   192→              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9 L12 15 L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   193→            </span>
+   194→          </div>
+   195→        </div>
+   196→      </div>
+   197→    </label>
+   198→
+   199→    <!-- EMI -->
+   200→    <label class="rz-radio-label">
+   201→      <input class="rz-radio-input" type="radio" required name="radio-1" ${selected === 'emi' ? 'checked' : ''} data-method="emi"/>
+   202→      <div class="rz-radio-content">
+   203→        <div class="rz-method-row rz-method-row--bordered" data-value="emi" data-testid="emi" data-active="${selected === 'emi' ? '1' : '0'}">
+   204→          <span class="rz-method-icon">
+   205→            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 9 H17 M7 13 H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+   206→          </span>
+   207→          <div class="rz-method-info">
+   208→            <span class="rz-method-title-row">
+   209→              <span class="rz-method-title" data-testid="EMI">EMI</span>
+   210→              <div class="rz-instrument-stack">
+   211→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/bank/AMEX.gif" alt="AMEX"/></div>
+   212→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/bank/AUBL.gif" alt="AUBL"/></div>
+   213→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/bank/BARB.gif" alt="BARB"/></div>
+   214→                <div class="rz-instrument-logo rz-instrument-logo--last"><img src="https://cdn.razorpay.com/bank/FDRL.gif" alt="FDRL"/></div>
+   215→              </div>
+   216→            </span>
+   217→            <div class="rz-offer-badge-wrap">
+   218→              <div data-testid="inline-offer-text" class="rz-offer-badge rz-offer-badge--truncate">3.5% Cashback up to Rs 3000 on Min Cart Value of Rs 5000 using IDFC FIRST Bank Credit Card EMI Transactions</div>
+   219→            </div>
+   220→          </div>
+   221→          <div class="rz-method-after">
+   222→            <span class="rz-method-chevron ${expanded === 'emi' ? 'rz-method-chevron--up' : 'rz-method-chevron--right'}">
+   223→              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9 L12 15 L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   224→            </span>
+   225→          </div>
+   226→        </div>
+   227→      </div>
+   228→    </label>
+   229→
+   230→    <!-- Cash on Delivery -->
+   231→    <label class="rz-radio-label">
+   232→      <input class="rz-radio-input" type="radio" required name="radio-1" ${selected === 'cod' ? 'checked' : ''} data-method="cod"/>
+   233→      <div class="rz-radio-content">
+   234→        <div class="rz-method-row rz-method-row--bordered rz-cod-row" data-value="cod" data-testid="cod" data-active="${selected === 'cod' ? '1' : '0'}">
+   235→          <div class="rz-cod-info">
+   236→            <div class="rz-flex-between rz-cod-inner">
+   237→              <div class="rz-cod-left">
+   238→                <span class="rz-cod-icon">
+   239→                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>
+   240→                </span>
+   241→                <div class="rz-cod-text">
+   242→                  <span>Cash on Delivery</span>
+   243→                  <span class="rz-cod-offer">Pay ₹8,699 now, rest on delivery</span>
+   244→                </div>
+   245→              </div>
+   246→              <div class="rz-cod-chevron-wrap">
+   247→                <span class="rz-cod-chevron">
+   248→                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9 L12 15 L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   249→                </span>
+   250→              </div>
+   251→            </div>
+   252→          </div>
+   253→        </div>
+   254→      </div>
+   255→    </label>
+   256→
+   257→    <!-- Netbanking -->
+   258→    <label class="rz-radio-label">
+   259→      <input class="rz-radio-input" type="radio" required name="radio-1" ${selected === 'netbanking' ? 'checked' : ''} data-method="netbanking"/>
+   260→      <div class="rz-radio-content">
+   261→        <div class="rz-method-row rz-method-row--bordered" data-value="netbanking" data-testid="netbanking" data-active="${selected === 'netbanking' ? '1' : '0'}">
+   262→          <span class="rz-method-icon">
+   263→            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 10 L12 4 L21 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="5" y="10" width="14" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+   264→          </span>
+   265→          <div class="rz-method-info">
+   266→            <span class="rz-method-title-row">
+   267→              <span class="rz-method-title" data-testid="Netbanking">Netbanking</span>
+   268→              <div class="rz-instrument-stack">
+   269→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/bank/HDFC.gif" alt="HDFC"/></div>
+   270→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/bank/ICIC.gif" alt="ICIC"/></div>
+   271→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/bank/KKBK.gif" alt="KKBK"/></div>
+   272→                <div class="rz-instrument-logo rz-instrument-logo--last"><img src="https://cdn.razorpay.com/bank/UTIB.gif" alt="UTIB"/></div>
+   273→              </div>
+   274→            </span>
+   275→          </div>
+   276→          <div class="rz-method-after">
+   277→            <span class="rz-method-chevron ${expanded === 'netbanking' ? 'rz-method-chevron--up' : 'rz-method-chevron--right'}">
+   278→              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9 L12 15 L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   279→            </span>
+   280→          </div>
+   281→        </div>
+   282→      </div>
+   283→    </label>
+   284→
+   285→    <!-- Wallet -->
+   286→    <label class="rz-radio-label">
+   287→      <input class="rz-radio-input" type="radio" required name="radio-1" ${selected === 'wallet' ? 'checked' : ''} data-method="wallet"/>
+   288→      <div class="rz-radio-content">
+   289→        <div class="rz-method-row rz-method-row--bordered" data-value="wallet" data-testid="wallet" data-active="${selected === 'wallet' ? '1' : '0'}">
+   290→          <span class="rz-method-icon">
+   291→            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 10 H21" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="14" r="1.5" fill="currentColor"/></svg>
+   292→          </span>
+   293→          <div class="rz-method-info">
+   294→            <span class="rz-method-title-row">
+   295→              <span class="rz-method-title" data-testid="Wallet">Wallet</span>
+   296→              <div class="rz-instrument-stack">
+   297→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/wallet-sq/amazonpay.png" alt="amazonpay"/></div>
+   298→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/wallet-sq/mobikwik.png" alt="mobikwik"/></div>
+   299→                <div class="rz-instrument-logo"><img src="https://cdn.razorpay.com/wallet-sq/airtelmoney.png" alt="airtelmoney"/></div>
+   300→                <div class="rz-instrument-logo rz-instrument-logo--last"><img src="https://cdn.razorpay.com/wallet-sq/olamoney.png" alt="olamoney"/></div>
+   301→              </div>
+   302→            </span>
+   303→          </div>
+   304→          <div class="rz-method-after">
+   305→            <span class="rz-method-chevron ${expanded === 'wallet' ? 'rz-method-chevron--up' : 'rz-method-chevron--right'}">
+   306→              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9 L12 15 L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   307→            </span>
+   308→          </div>
+   309→        </div>
+   310→      </div>
+   311→    </label>
+   312→
+   313→    <!-- Pay Later -->
+   314→    <label class="rz-radio-label">
+   315→      <input class="rz-radio-input" type="radio" required name="radio-1" ${selected === 'paylater' ? 'checked' : ''} data-method="paylater"/>
+   316→      <div class="rz-radio-content">
+   317→        <div class="rz-method-row rz-method-row--bordered" data-value="paylater" data-testid="paylater" data-active="${selected === 'paylater' ? '1' : '0'}">
+   318→          <span class="rz-method-icon">
+   319→            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 7 V12 L16 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+   320→          </span>
+   321→          <div class="rz-method-info">
+   322→            <span class="rz-method-title-row">
+   323→              <span class="rz-method-title" data-testid="Pay Later">Pay Later</span>
+   324→              <div class="rz-instrument-stack">
+   325→                <div class="rz-instrument-logo rz-instrument-logo--last"><img src="https://cdn.razorpay.com/paylater-sq/amazonpay.svg" alt="amazonpay"/></div>
+   326→              </div>
+   327→            </span>
+   328→          </div>
+   329→          <div class="rz-method-after">
+   330→            <span class="rz-method-chevron ${expanded === 'paylater' ? 'rz-method-chevron--up' : 'rz-method-chevron--right'}">
+   331→              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9 L12 15 L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   332→            </span>
+   333→          </div>
+   334→        </div>
+   335→      </div>
+   336→    </label>
+   337→  </div>
+   338→</div>
+   339→
+   340→<div class="rz-account-strip">
+   341→  <div class="rz-account-strip-row">
+   342→    <div class="rz-secured-by">
+   343→      <span class="rz-secured-by-text">Secured by</span>
+   344→      <img src="/images/razorpay-logo.svg" alt="Razorpay" class="rz-razorpay-logo-img"/>
+   345→    </div>
+   346→    <span class="rz-account-strip-dot">•</span>
+   347→    <div class="rz-account-strip-terms-wrap">
+   348→      <button type="button" class="rz-account-strip-terms-btn">
+   349→        <span class="rz-account-strip-terms-text">Account &amp; Terms</span>
+   350→      </button>
+   351→    </div>
+   352→  </div>
+   353→</div>
+   354→  `;
+   355→
+   356→  return (
+   357→    <div
+   358→      className="rz-page"
+   359→      onClick={(e) => {
+   360→        const target = e.target as HTMLElement;
+   361→        // Find the clicked method row
+   362→        const row = target.closest('[data-testid]') as HTMLElement | null;
+   363→        if (!row) return;
+   364→        const testId = row.getAttribute('data-testid');
+   365→        if (!testId) return;
+   366→
+   367→        // Handle method selection
+   368→        if (['upi', 'card', 'emi', 'netbanking', 'wallet', 'paylater'].includes(testId)) {
+   369→          handleSelect(testId);
+   370→          return;
+   371→        }
+   372→
+   373→        // Handle COD row (different structure)
+   374→        if (testId === 'cod') {
+   375→          handleSelect('cod');
+   376→          return;
+   377→        }
+   378→
+   379→        // Handle Show QR button
+   380→        const qrButton = target.closest('[data-qr-action="show"]');
+   381→        if (qrButton && !showQr) {
+   382→          e.preventDefault();
+   383→          setShowQr(true);
+   384→        }
+   385→      }}
+   386→      dangerouslySetInnerHTML={{ __html: html }}
+   387→    />
+   388→  );
+   389→}
+   390→
