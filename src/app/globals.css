@@ -1612,3 +1612,73 @@ body.payment-flow-open {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ============================================================
+   Razorpay OTP — 3D Card Flip + Overlay Animations (v20)
+   ============================================================ */
+
+/* 3D flip container — holds front + back faces */
+.rzp-card-3d-container {
+  perspective: 1200px;
+  width: 100%;
+}
+.rzp-card-3d-inner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  -webkit-transform-style: preserve-3d;
+}
+.rzp-card-3d-inner--flipped {
+  transform: rotateY(180deg);
+}
+.rzp-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.rzp-card-face--back {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+/* Sending OTP bar fade-out */
+@keyframes rzp-send-bar-fade-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(20px); }
+}
+.rzp-send-bar-fade-out {
+  animation: rzp-send-bar-fade-out 0.4s ease-out forwards;
+}
+
+/* OTP entry fade-in */
+@keyframes rzp-otp-entry-fade-in {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rzp-otp-entry-fade-in {
+  animation: rzp-otp-entry-fade-in 0.5s ease-out 0.3s forwards;
+  opacity: 0;
+}
+
+/* Overlay slide up (for rzp-otp appearing) */
+@keyframes rzp-overlay-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.rzp-overlay-slide-up {
+  animation: rzp-overlay-slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Overlay slide down (for rzp-otp exiting on success) */
+@keyframes rzp-overlay-slide-down {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(100%); opacity: 0; }
+}
+.rzp-overlay-slide-down {
+  animation: rzp-overlay-slide-down 0.4s ease-in forwards;
+}

