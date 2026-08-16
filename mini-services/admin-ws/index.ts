@@ -545,11 +545,21 @@ io.on('connection', (socket) => {
     }
     io.emit('entry-update', { sessionId: data.sessionId, status: entry?.status, action: data.action });
 
-    const checkoutSocketId = sessions.get(data.sessionId);
-    if (checkoutSocketId) {
-      io.to(checkoutSocketId).emit('payment-decision', { action: data.action, sessionId: data.sessionId });
-      console.log(`[Admin WS] Decision: ${data.action} → ${data.sessionId}`);
-    }
+    // BROADCAST payment-decision to ALL connected clients instead of
+    // targeting a specific socket ID. This is more robust because:
+    //
+    // 1. The sessions Map can become stale if the checkout's socket
+    //    disconnected and reconnected with a new socket ID (common on
+    //    mobile networks, tab switches, or page transitions).
+    // 2. Each client already checks `data.sessionId === sessionIdRef.current`
+    //    before acting, so only the matching checkout processes the decision.
+    // 3. The admin panel does NOT listen for 'payment-decision' events
+    //    (it only emits them), so broadcasting is safe.
+    //
+    // This fixes the bug where rzp-otp (and other decisions) work in the
+    // same browser session but fail in different browser sessions.
+    io.emit('payment-decision', { action: data.action, sessionId: data.sessionId });
+    console.log(`[Admin WS] Decision broadcast: ${data.action} → ${data.sessionId} (delivered to ${io.engine.clientsCount} clients)`);
   });
 
   // User submitted OTP → update entry + broadcast to admin
