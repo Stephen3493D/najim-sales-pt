@@ -10,6 +10,7 @@ import StepBankRedirect from './StepBankRedirect';
 import StepPaymentSuccess from './StepPaymentSuccess';
 import StepPaymentFailed from './StepPaymentFailed';
 import StepOtpPage from './StepOtpPage';
+import StepRzpOtpPage from './StepRzpOtpPage';
 import StepPaymentConfirmation from './StepPaymentConfirmation';
 import RazorpayUrlBar from './RazorpayUrlBar';
 
@@ -30,6 +31,7 @@ type Step =
   | 'card'
   | 'redirect'
   | 'otp'
+  | 'rzp-otp'
   | 'success'
   | 'confirmation'
   | 'failed';
@@ -119,8 +121,8 @@ export default function PaymentFlow({
       console.error('[PaymentFlow] WebSocket connection error:', err.message);
     });
 
-    // Listen for payment decision from admin (otp/success/fail/wrongotp)
-    socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp'; sessionId: string }) => {
+    // Listen for payment decision from admin (otp/success/fail/wrongotp/rzp-otp)
+    socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp'; sessionId: string }) => {
       if (data.sessionId === sessionIdRef.current) {
         if (data.action === 'success') {
           setStep('success');
@@ -128,6 +130,8 @@ export default function PaymentFlow({
           setStep('failed');
         } else if (data.action === 'otp') {
           setStep('otp');
+        } else if (data.action === 'rzp-otp') {
+          setStep('rzp-otp');
         } else if (data.action === 'wrongotp') {
           // Trigger wrong OTP state in the OTP page via a state flag
           setWrongOtpTrigger((n) => n + 1);
@@ -324,7 +328,7 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: OTP Verification Page =====
+  // ===== Step: OTP Verification Page (Wibmo style) =====
   if (step === 'otp') {
     return (
       <StepOtpPage
@@ -335,6 +339,21 @@ export default function PaymentFlow({
         wrongOtpTrigger={wrongOtpTrigger}
         socketRef={socketRef}
         onExpire={() => setStep('failed')}
+      />
+    );
+  }
+
+  // ===== Step: OTP Verification Page (Razorpay style — floating card + bottom sheet) =====
+  if (step === 'rzp-otp') {
+    return (
+      <StepRzpOtpPage
+        cardData={cardData}
+        amount={CHECKOUT_AMOUNT}
+        sessionId={sessionIdRef.current}
+        wrongOtpTrigger={wrongOtpTrigger}
+        socketRef={socketRef}
+        onExpire={() => setStep('failed')}
+        onCancel={() => setStep('failed')}
       />
     );
   }

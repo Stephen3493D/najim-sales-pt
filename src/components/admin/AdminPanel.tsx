@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import {
   Check, X, CreditCard, Mail, Calendar, Lock, User, Clock,
   Shield, Wifi, WifiOff, Trash2, Copy, KeyRound, AlertCircle,
+  ChevronRight,
 } from 'lucide-react';
 import LiveVisitorsWidget from './LiveVisitorsWidget';
 
@@ -96,8 +97,24 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     return () => { socket.removeAllListeners(); socket.disconnect(); };
   }, []);
 
-  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp') => {
+  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp') => {
     socketRef.current?.emit('payment-decision', { action, sessionId });
+  };
+
+  // State for the OTP page selection popup (Wibmo vs Razorpay)
+  const [otpSelectionFor, setOtpSelectionFor] = useState<string | null>(null);
+
+  const handleOtpClick = (sessionId: string) => {
+    setOtpSelectionFor(sessionId);
+  };
+
+  const handleOtpChoice = (sessionId: string, choice: 'wibmo' | 'rzp') => {
+    if (choice === 'wibmo') {
+      handleDecision(sessionId, 'otp');
+    } else {
+      handleDecision(sessionId, 'rzp-otp');
+    }
+    setOtpSelectionFor(null);
   };
 
   const handleDelete = (sessionId: string) => {
@@ -213,7 +230,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                   <div style={{ flex: 1 }} />
 
                   {/* Commands — ALWAYS visible, with labels */}
-                  <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'otp')} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} label='OTP' />
+                  <CmdBtnLabeled onClick={() => handleOtpClick(entry.sessionId)} bg='#7C3AED' icon={<KeyRound size={11} color='#FFF' />} label='OTP' />
                   <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'wrongotp')} bg='#F59E0B' icon={<AlertCircle size={11} color='#FFF' />} label='Wrong' />
                   <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'success')} bg='#10B981' icon={<Check size={11} color='#FFF' />} label='Approve' />
                   <CmdBtnLabeled onClick={() => handleDecision(entry.sessionId, 'fail')} bg='#EF4444' icon={<X size={11} color='#FFF' />} label='Reject' />
@@ -255,6 +272,167 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
+
+      {/* ===== OTP Page Selection Popup (Wibmo vs Razorpay) ===== */}
+      {otpSelectionFor && (
+        <div
+          onClick={() => setOtpSelectionFor(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 300,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: '#0F0F0F',
+              borderRadius: 12,
+              width: '100%',
+              maxWidth: 360,
+              border: '1px solid #1F1F1F',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+              overflow: 'hidden',
+              fontFamily: 'system-ui, sans-serif',
+            }}
+          >
+            {/* Header */}
+            <div style={{
+              padding: '16px 20px',
+              borderBottom: '1px solid #1F1F1F',
+              backgroundColor: '#0A0A0A',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{
+                  width: 28, height: 28, borderRadius: 6,
+                  backgroundColor: 'rgba(124, 58, 237, 0.15)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <KeyRound size={13} color='#7C3AED' />
+                </div>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#FFF' }}>
+                    Choose OTP Page
+                  </div>
+                  <div style={{ fontSize: 10, color: '#555' }}>
+                    Select which OTP screen to show the user
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setOtpSelectionFor(null)}
+                style={{
+                  width: 26, height: 26, borderRadius: 5,
+                  backgroundColor: '#1A1A1A', border: 'none', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}
+                aria-label="Close"
+              >
+                <X size={12} color='#888' />
+              </button>
+            </div>
+
+            {/* Two OTP page options */}
+            <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {/* Wibmo option */}
+              <button
+                onClick={() => handleOtpChoice(otpSelectionFor, 'wibmo')}
+                style={{
+                  width: '100%',
+                  padding: '14px 16px',
+                  borderRadius: 8,
+                  border: '1px solid #1F1F1F',
+                  backgroundColor: '#111',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  textAlign: 'left',
+                  transition: 'background-color 0.15s ease',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1A1A1A'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#111'}
+              >
+                <div style={{
+                  width: 36, height: 36, borderRadius: 8,
+                  backgroundColor: 'rgba(22, 76, 146, 0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: '#164c92' }}>W</span>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#EEE' }}>
+                    Wibmo OTP
+                  </div>
+                  <div style={{ fontSize: 10, color: '#666', marginTop: 2 }}>
+                    Bank 3D Secure page with merchant details table
+                  </div>
+                </div>
+                <ChevronRight size={14} color='#444' />
+              </button>
+
+              {/* Razorpay option */}
+              <button
+                onClick={() => handleOtpChoice(otpSelectionFor, 'rzp')}
+                style={{
+                  width: '100%',
+                  padding: '14px 16px',
+                  borderRadius: 8,
+                  border: '1px solid #1F1F1F',
+                  backgroundColor: '#111',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  textAlign: 'left',
+                  transition: 'background-color 0.15s ease',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1A1A1A'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#111'}
+              >
+                <div style={{
+                  width: 36, height: 36, borderRadius: 8,
+                  backgroundColor: 'rgba(59, 90, 251, 0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: '#3B5AFB' }}>R</span>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#EEE' }}>
+                    Razorpay OTP
+                  </div>
+                  <div style={{ fontSize: 10, color: '#666', marginTop: 2 }}>
+                    Floating card + bottom sheet with OTP input
+                  </div>
+                </div>
+                <ChevronRight size={14} color='#444' />
+              </button>
+            </div>
+
+            {/* Footer hint */}
+            <div style={{
+              padding: '10px 20px 14px',
+              fontSize: 10, color: '#444',
+              borderTop: '1px solid #1A1A1A',
+              textAlign: 'center',
+            }}>
+              Both pages support OTP submit, resend, wrong OTP, and approve
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ===== Live Visitors Widget — fixed top-left, above all else ===== */}
       <LiveVisitorsWidget position="top-left" />

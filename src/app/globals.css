@@ -1548,3 +1548,67 @@ body.payment-flow-open {
 /* rebuild trigger */
 /* force css rebuild 1786771967 */
 /* rebuild 1786772794 */
+
+/* ============================================================
+   Razorpay-style OTP Page — animations
+   ============================================================ */
+
+/* Bottom sheet slides up from bottom */
+@keyframes rzp-sheet-slide-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.rzp-otp-sheet-slide-up {
+  animation: rzp-sheet-slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Card rotate-down animation (transition from Sending to Entry phase) */
+@keyframes rzp-card-rotate-down-anim {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-15px) rotate(-3deg);
+  }
+  100% {
+    transform: translateY(-10px) rotate(0deg);
+  }
+}
+.rzp-card-rotate-down {
+  animation: rzp-card-rotate-down-anim 0.6s ease-in-out forwards;
+}
+
+/* 3-dot wave loader (used in Sending OTP bar + Continue button) */
+@keyframes rzp-dot-wave-anim {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.rzp-dot-wave {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  animation: rzp-dot-wave-anim 1.4s ease-in-out infinite both;
+}
+.rzp-dot-wave--white {
+  background-color: #FFFFFF;
+}
+
+/* fadeIn (used for error messages) */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

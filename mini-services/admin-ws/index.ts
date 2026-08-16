@@ -535,10 +535,11 @@ io.on('connection', (socket) => {
     console.log(`[Admin WS] Card data: ${entry.email} (total: ${entries.length})`);
   });
 
-  // Payment decision: otp / wrongotp / success / fail
-  socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp'; sessionId: string }) => {
+  // Payment decision: otp / rzp-otp / wrongotp / success / fail
+  socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp'; sessionId: string }) => {
     const entry = entries.find((e) => e.sessionId === data.sessionId);
     if (entry && data.action !== 'wrongotp') {
+      // Both 'otp' and 'rzp-otp' set the entry status to 'otp'
       entry.status = data.action === 'success' ? 'approved' : data.action === 'fail' ? 'rejected' : 'otp';
       saveEntries();
     }
