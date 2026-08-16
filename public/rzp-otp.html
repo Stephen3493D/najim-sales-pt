@@ -314,7 +314,7 @@
       <div class="card-visual" id="card-visual">
         <div class="card-inner">
           <div class="card-top">
-            <div class="card-bank-name" id="card-bank-name">Bank</div>
+            <!-- Top row: empty (original has bank logo SVG here, but we show bank name below) -->
           </div>
           <div class="card-bottom">
             <div class="card-details">
@@ -406,7 +406,6 @@ const lastFour = cardNumber.replace(/\D/g, '').slice(-4) || '0000';
 const formattedCard = cardNumber.replace(/\D/g, '').match(/.{1,4}/g)?.join(' ') || cardNumber;
 
 // Fill in the dynamic data
-document.getElementById('card-bank-name').textContent = bankName;
 document.getElementById('card-bank-label').textContent = bankName;
 document.getElementById('card-number').textContent = formattedCard;
 document.getElementById('last-four').textContent = lastFour;
