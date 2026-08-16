@@ -1638,7 +1638,7 @@ body.payment-flow-open {
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: 16px 16px 0 0;
+  border-radius: 1rem; /* rounded-2xl = 1rem, all corners */
   overflow: hidden;
 }
 .rzp-card-face--back {

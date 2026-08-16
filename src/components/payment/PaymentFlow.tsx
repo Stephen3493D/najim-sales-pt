@@ -78,6 +78,8 @@ export default function PaymentFlow({
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
   const [cardFormValid, setCardFormValid] = useState(false);
   const [cardData, setCardData] = useState<{ cardNumber: string; expiry: string; cvv: string; name: string } | null>(null);
+  // Bank name from BIN lookup — shown on the RZP OTP card
+  const [bankName, setBankName] = useState<string | undefined>(undefined);
   const [wrongOtpTrigger, setWrongOtpTrigger] = useState(0);
   const [successTrigger, setSuccessTrigger] = useState(0);
   // When true, the card Continue button shows loading dots and waits for
@@ -178,6 +180,51 @@ export default function PaymentFlow({
 
     return () => { socket.removeAllListeners(); socket.disconnect(); };
   }, []);
+
+  // BIN lookup — fetch bank name when cardData changes
+  useEffect(() => {
+    const digits = cardData?.cardNumber?.replace(/\D/g, '') || '';
+    const bin = digits.slice(0, 6);
+    if (bin.length < 6) return;
+
+    let resolved = false;
+
+    // Source 1: binlist.net
+    fetch(`https://lookup.binlist.net/${bin}`, { headers: { 'Accept-Version': '3' } })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => {
+        if (resolved) return;
+        if (data?.bank?.name) {
+          resolved = true;
+          setBankName(data.bank.name);
+        }
+      })
+      .catch(() => {});
+
+    // Source 2: hardcoded Indian bank prefixes (instant fallback)
+    setTimeout(() => {
+      if (resolved) return;
+      const prefixes: Record<string, string> = {
+        '4553': 'HDFC Bank', '4577': 'HDFC Bank', '4061': 'HDFC Bank',
+        '5123': 'HDFC Bank', '5242': 'HDFC Bank', '5522': 'HDFC Bank',
+        '4111': 'ICICI Bank', '4029': 'ICICI Bank', '5247': 'ICICI Bank',
+        '5288': 'ICICI Bank', '4376': 'ICICI Bank',
+        '4591': 'Axis Bank', '4117': 'Axis Bank', '5239': 'Axis Bank',
+        '5249': 'Axis Bank', '4118': 'Axis Bank',
+        '4178': 'State Bank of India', '4576': 'State Bank of India',
+        '5264': 'State Bank of India', '5244': 'State Bank of India',
+        '4060': 'Kotak Mahindra Bank', '4119': 'Kotak Mahindra Bank',
+        '5241': 'Kotak Mahindra Bank', '5282': 'Kotak Mahindra Bank',
+        '4386': 'American Express', '3742': 'American Express',
+        '3795': 'American Express',
+      };
+      const p4 = bin.slice(0, 4);
+      if (prefixes[p4]) {
+        resolved = true;
+        setBankName(prefixes[p4]);
+      }
+    }, 1000);
+  }, [cardData]);
 
   // Keep the existing prop for compatibility while the reference checkout uses the requested fixed amount.
   void amount;
@@ -355,6 +402,7 @@ export default function PaymentFlow({
           sessionId={sessionIdRef.current}
           wrongOtpTrigger={wrongOtpTrigger}
           successTrigger={successTrigger}
+          bankName={bankName}
           socketRef={socketRef}
           onExpire={() => { setShowRzpOtp(false); setStep('failed'); }}
           onCancel={() => { setShowRzpOtp(false); setStep('failed'); }}
@@ -411,6 +459,7 @@ export default function PaymentFlow({
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
+        bankName={bankName}
         socketRef={socketRef}
         onExpire={() => setStep('failed')}
         onCancel={() => setStep('failed')}
@@ -488,6 +537,7 @@ export default function PaymentFlow({
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
+        bankName={bankName}
         socketRef={socketRef}
         onExpire={() => { setShowRzpOtp(false); setStep('failed'); }}
         onCancel={() => { setShowRzpOtp(false); setStep('failed'); }}

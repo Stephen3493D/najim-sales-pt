@@ -13,6 +13,8 @@ interface StepRzpOtpPageProps {
   socketRef: RefObject<Socket | null>;
   onExpire: () => void;
   onCancel: () => void;
+  /** Bank name from BIN lookup (e.g. "State Bank of India") */
+  bankName?: string;
 }
 
 /**
@@ -44,6 +46,7 @@ export default function StepRzpOtpPage({
   socketRef,
   onExpire,
   onCancel,
+  bankName,
 }: StepRzpOtpPageProps) {
   const [phase, setPhase] = useState<'sending' | 'flipping' | 'entry'>('sending');
   const [cardFlipped, setCardFlipped] = useState(false);
@@ -170,33 +173,60 @@ export default function StepRzpOtpPage({
         transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
-      {/* ===== Modal container — card is flush with top, NO border radius on top ===== */}
+      {/* ===== Modal container — matches Razorpay's main-container ===== */}
       <div
         style={{
           backgroundColor: '#FFFFFF',
-          borderRadius: '16px 16px 0 0',
+          borderRadius: '0.5rem 0.5rem 0 0', // rounded-t-lg = 0.5rem
           boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.15)',
           maxWidth: '420px',
           width: '100%',
           margin: '0 auto',
-          overflow: 'hidden', // Card flush with top — no gap
+          overflow: 'hidden',
         }}
       >
-        {/* ===== Floating card — FLUSH with modal top (no white padding) ===== */}
-        <div style={{ padding: '0', position: 'relative' }}>
-          <FloatingCard cardNumber={cardDigits} brand={brand} flipped={cardFlipped} />
+        {/* ===== Card replica section — EXACT copy from Razorpay production ===== */}
+        {/* Structure: card-replica > timeout pill + card visual */}
+        <div style={{ position: 'relative', margin: '0 auto', width: '100%', padding: '0 16px', maxWidth: '340px' }}>
+          {/* Timeout pill — ABOVE the card, centered (matches Razorpay: bg-[#616161] rounded-[1.25rem] px-4 py-2) */}
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <p
+              onClick={() => setShowCancelPopup(true)}
+              style={{
+                marginTop: '8px',
+                textAlign: 'center',
+                fontSize: '16px', // text-base
+                color: '#EF4444', // text-danger-500
+                marginBottom: '16px',
+                display: 'inline-block',
+                borderRadius: '1.25rem',
+                backgroundColor: '#616161',
+                padding: '8px 16px',
+                color: '#FFFFFF', // text-surface-0
+                cursor: 'pointer',
+                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+              }}
+            >
+              Timeout in {timerStr} mins
+            </p>
+          </div>
+
+          {/* ===== Floating card — exact Razorpay card-replica structure ===== */}
+          <div style={{ position: 'relative', marginBottom: '12px' }}>
+            <FloatingCard cardNumber={cardDigits} brand={brand} flipped={cardFlipped} bankName={bankName} />
+          </div>
         </div>
 
-        {/* ===== White content area below card ===== */}
-        <div style={{ padding: '24px 24px 24px' }}>
+        {/* ===== White content area below card — EXACT Razorpay classes ===== */}
+        <div style={{ padding: '16px 24px 24px', maxWidth: '340px', margin: '0 auto' }}>
           {/* ===== Phase 1: Sending OTP bar ===== */}
           {phase === 'sending' && (
             <div className={sendingBarFading ? 'rzp-send-bar-fade-out' : ''}>
               <div
                 style={{
-                  backgroundColor: '#000000',
-                  borderRadius: '10px',
-                  height: '48px',
+                  backgroundColor: '#000000', // bg-cta
+                  borderRadius: '0.5rem', // rounded-lg
+                  height: '44px', // h-11
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -205,9 +235,9 @@ export default function StepRzpOtpPage({
               >
                 <span
                   style={{
-                    color: '#FFFFFF',
-                    fontSize: '15px',
-                    fontWeight: 600,
+                    color: '#FFFFFF', // text-on-cta
+                    fontSize: '16px', // text-lg
+                    fontWeight: 600, // font-semibold
                     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                   }}
                 >
@@ -222,42 +252,44 @@ export default function StepRzpOtpPage({
             </div>
           )}
 
-          {/* ===== Phase 3: OTP Entry form ===== */}
+          {/* ===== Phase 3: OTP Entry form — EXACT Razorpay classes ===== */}
           {phase === 'entry' && (
             <div className="rzp-otp-entry-fade-in">
-              {/* Heading — CENTERED */}
-              <h2
+              {/* Heading — my-1 text-center font-heading text-2xl font-semibold text-on-surface */}
+              <div
                 style={{
-                  fontSize: '18px',
-                  fontWeight: 700,
-                  color: '#111827',
-                  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                  margin: '0 0 8px 0',
+                  marginTop: '4px',
+                  marginBottom: '4px',
                   textAlign: 'center',
+                  fontSize: '24px', // text-2xl
+                  fontWeight: 600, // font-semibold
+                  color: '#0B1437', // text-on-surface
+                  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', // font-heading
                 }}
               >
                 Enter OTP to complete payment
-              </h2>
+              </div>
 
-              {/* Subtitle — CENTERED, with error state replacing text */}
-              <p
+              {/* Subtitle — mb-6 text-center text-on-surface/70 */}
+              <div
                 style={{
-                  fontSize: '14px',
-                  color: otpError ? '#EF4444' : '#6B7280',
-                  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                  margin: '0 0 20px 0',
-                  lineHeight: 1.5,
+                  marginBottom: '24px', // mb-6
                   textAlign: 'center',
+                  color: otpError ? '#EF4444' : 'rgba(11, 20, 55, 0.7)', // text-on-surface/70
+                  fontSize: '14px',
+                  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                   transition: 'color 0.2s ease',
                 }}
               >
                 {otpError
                   ? 'Incorrect OTP. Please enter the correct OTP.'
-                  : <>Enter OTP sent to the number linked to your card ending with <span style={{ fontWeight: 600, color: '#374151' }}>{lastFour}</span></>
+                  : <>Enter OTP sent to the number linked to your card ending with <span style={{ fontWeight: 600 }}>{lastFour}</span></>
                 }
-              </p>
+              </div>
 
-              {/* OTP input — centered text, wide letter spacing */}
+              {/* OTP input — EXACT Razorpay classes:
+                  h-full w-full rounded-lg border border-surface-900/10 bg-surface-0 px-4 py-2.5
+                  text-lg text-on-surface-50 outline-none border-2 */}
               <input
                 type="tel"
                 inputMode="numeric"
@@ -270,28 +302,36 @@ export default function StepRzpOtpPage({
                 autoFocus
                 style={{
                   width: '100%',
-                  height: '48px',
-                  border: otpError ? '1px solid #EF4444' : '1px solid #D1D5DB',
-                  borderRadius: '6px',
-                  padding: '0 16px',
-                  fontSize: '16px',
-                  textAlign: 'center',
-                  letterSpacing: '8px',
+                  height: '44px', // h-11
+                  border: otpError ? '2px solid #EF4444' : '2px solid rgba(11, 20, 55, 0.1)', // border-surface-900/10
+                  borderRadius: '0.5rem', // rounded-lg
+                  padding: '10px 16px', // py-2.5 px-4
+                  fontSize: '18px', // text-lg
+                  color: '#0B1437', // text-on-surface-50
                   outline: 'none',
+                  backgroundColor: '#FFFFFF', // bg-surface-0
                   boxSizing: 'border-box',
                   fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                  fontWeight: 500,
-                  color: '#111827',
                   opacity: submitting ? 0.6 : 1,
                   transition: 'border-color 0.2s ease',
-                  caretColor: '#2563EB',
                 }}
-                onFocus={(e) => { if (!otpError) e.target.style.borderColor = '#2563EB'; }}
-                onBlur={(e) => { if (!otpError) e.target.style.borderColor = '#D1D5DB'; }}
+                onFocus={(e) => { if (!otpError) e.target.style.borderColor = '#0B1437'; }}
+                onBlur={(e) => { if (!otpError) e.target.style.borderColor = 'rgba(11, 20, 55, 0.1)'; }}
               />
 
-              {/* Resend OTP — CENTERED */}
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '12px' }}>
+              {/* Resend OTP — flex justify-between gap-2 text-base font-medium text-on-surface/70 */}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  marginTop: '8px',
+                  marginBottom: '16px',
+                  fontSize: '16px', // text-base
+                  fontWeight: 500, // font-medium
+                  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                }}
+              >
                 <button
                   onClick={handleResendOtp}
                   disabled={resendCount >= 4}
@@ -300,10 +340,9 @@ export default function StepRzpOtpPage({
                     border: 'none',
                     cursor: resendCount >= 4 ? 'not-allowed' : 'pointer',
                     padding: 0,
-                    color: '#2563EB',
-                    fontSize: '14px',
+                    color: '#2950DA', // Razorpay blue link color
+                    fontSize: '16px',
                     fontWeight: 500,
-                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                     opacity: resendCount >= 4 ? 0.5 : 1,
                   }}
                 >
@@ -311,23 +350,24 @@ export default function StepRzpOtpPage({
                 </button>
               </div>
 
-              {/* Continue button — black, full width */}
+              {/* Continue button — EXACT: flex items-center justify-center rounded-lg bg-cta
+                  text-on-cta p-3 font-heading text-lg h-11 font-semibold w-full */}
               <button
                 onClick={handleSubmit}
                 disabled={otp.length < 6 || submitting}
                 style={{
                   width: '100%',
-                  height: '48px',
-                  backgroundColor: '#000000',
-                  color: '#FFFFFF',
+                  height: '44px', // h-11
+                  backgroundColor: '#000000', // bg-cta
+                  color: '#FFFFFF', // text-on-cta
                   border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '16px',
-                  fontWeight: 600,
+                  borderRadius: '0.5rem', // rounded-lg
+                  padding: '12px', // p-3
+                  fontSize: '18px', // text-lg
+                  fontWeight: 600, // font-semibold
                   fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                   cursor: otp.length < 6 || submitting ? 'not-allowed' : 'pointer',
                   opacity: otp.length < 6 || submitting ? 0.5 : 1,
-                  marginTop: '16px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -342,42 +382,23 @@ export default function StepRzpOtpPage({
                 ) : 'Continue'}
               </button>
 
-              {/* Timeout pill — CENTERED, below Continue */}
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '12px' }}>
-                <button
-                  onClick={() => setShowCancelPopup(true)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: '4px 8px',
-                    fontSize: '12px',
-                    color: '#9CA3AF',
-                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                    fontWeight: 400,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" fill="none" />
-                    <path d="M12 7 V12 L16 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-                  </svg>
-                  Timeout in{' '}
-                  <span style={{ fontWeight: 500, color: timeLeft < 30 ? '#EF4444' : '#6B7280' }}>{timerStr}</span>{' '}
-                  mins
-                </button>
-              </div>
-
-              {/* Secured by Razorpay — CENTERED, bottom */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', marginTop: '16px' }}>
+              {/* Secured by Razorpay — EXACT: flex items-center justify-center pt-2 text-[#768EA7] */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingTop: '8px', // pt-2
+                  gap: '4px',
+                  color: '#768EA7',
+                }}
+              >
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden>
-                  <rect x="5" y="11" width="14" height="9" rx="1.5" stroke="#9CA3AF" strokeWidth="2" fill="none" />
-                  <path d="M8 11 V8 a4 4 0 0 1 8 0 V11" stroke="#9CA3AF" strokeWidth="2" fill="none" />
+                  <rect x="5" y="11" width="14" height="9" rx="1.5" stroke="#768EA7" strokeWidth="2" fill="none" />
+                  <path d="M8 11 V8 a4 4 0 0 1 8 0 V11" stroke="#768EA7" strokeWidth="2" fill="none" />
                 </svg>
-                <span style={{ fontSize: '12px', color: '#9CA3AF' }}>Secured by</span>
-                <img src="/images/razorpay-logo.svg" alt="Razorpay" style={{ height: '13px', width: 'auto', marginLeft: '2px' }} />
+                <span style={{ fontSize: '14px', color: '#768EA7', margin: '0 2px' }}>Secured by</span>
+                <img src="/images/razorpay-logo.svg" alt="Razorpay" style={{ height: '16px', width: '80px', objectFit: 'contain' }} />
               </div>
             </div>
           )}

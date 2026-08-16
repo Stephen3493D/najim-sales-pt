@@ -3,167 +3,122 @@
 interface FloatingCardProps {
   /** Full card number (digits only or with spaces) */
   cardNumber: string;
-  /** Card brand: visa, mastercard, rupay, amex */
+  /** Card brand: visa, mastercard, rupay, amex (used for bank logo) */
   brand: 'visa' | 'mastercard' | 'rupay' | 'amex';
   /** Whether the card is flipped (showing back face) */
   flipped?: boolean;
+  /** Bank name from BIN lookup (e.g. "State Bank of India") */
+  bankName?: string;
 }
 
 /**
- * FloatingCard — Razorpay-style blue credit card visual.
+ * FloatingCard — EXACT copy of Razorpay's card-replica from production checkout.
  *
- * Based on reference screenshot analysis:
- * - Card is FLUSH with modal top (no white padding around it)
- * - Gradient: 135deg from #0a2540 (deep navy) to #1e88e5 (bright blue)
- * - Border radius: matches modal top corners (16px top, 0px bottom)
- * - Front face layout:
- *   - Chip: bottom-left (20px from edges)
- *   - Brand logo: top-right (16px from edges)
- *   - Card number: bottom-left, below chip (white, monospace, 14px)
- *   - Contactless icon: bottom-right (aligned with card number)
+ * Structure (from Razorpay production HTML):
+ * - Card: aspect-[8/5], rounded-2xl
+ * - Background: background-color: rgb(0, 76, 143) + card-background SVG + hue-rotate(330deg)
+ * - Padding: p-6
+ * - Top row (flex items-center justify-between):
+ *   - Bank logo (left, with hue-rotate(-330deg) filter to undo the card's hue-rotate)
+ * - Bottom row (flex items-center justify-between):
+ *   - Left: Bank name (white, font-heading, text-base, font-semibold) + card number (white, font-heading, text-base, tracking-wide)
+ *   - Right: Contactless/NFC icon (white, w-6)
  *
- * Back face (when flipped):
- * - Solid dark gradient
- * - Brand logo centered
+ * The card-background SVG is loaded from Razorpay's CDN.
  */
 export default function FloatingCard({
   cardNumber,
-  brand,
+  brand: _brand,
   flipped = false,
+  bankName,
 }: FloatingCardProps) {
   const digits = cardNumber.replace(/\D/g, '');
   const displayNumber = digits.match(/.{1,4}/g)?.join(' ') || digits;
 
-  const brandLogos: Record<string, string> = {
-    visa: 'https://cdn.razorpay.com/card-networks/visa.svg',
-    mastercard: 'https://cdn.razorpay.com/card-networks/mastercard.svg',
-    rupay: 'https://cdn.razorpay.com/card-networks/rupay.svg',
-    amex: 'https://cdn.razorpay.com/card-networks/amex.svg',
-  };
-
-  // Visa and RuPay are single-color logos — safe to make white via filter.
-  // Mastercard and Amex are multi-color — don't apply filter.
-  const isSingleColor = brand === 'visa' || brand === 'rupay';
-
   return (
     <div className="rzp-card-3d-container">
       <div className={`rzp-card-3d-inner ${flipped ? 'rzp-card-3d-inner--flipped' : ''}`}>
-        {/* ===== FRONT FACE ===== */}
+        {/* ===== FRONT FACE (exact copy from Razorpay production) ===== */}
         <div
           className="rzp-card-face"
           style={{
-            background: 'linear-gradient(135deg, #0a2540 0%, #0d4fd8 60%, #1e88e5 100%)',
+            // Exact values from Razorpay production HTML
+            backgroundColor: 'rgb(0, 76, 143)',
+            backgroundImage: 'url("https://checkout-static-next.razorpay.com/build/assets/images/card-background.417a5f8b.svg")',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            filter: 'hue-rotate(330deg)',
+            borderRadius: '1rem', // rounded-2xl = 1rem, all corners
             boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-            borderRadius: '16px 16px 0 0',
             overflow: 'hidden',
             position: 'relative',
+            padding: '24px', // p-6
           }}
         >
-          {/* ===== Top-right: Brand logo ===== */}
+          {/* Inner content — undo the hue-rotate on children so colors are correct */}
           <div
             style={{
-              position: 'absolute',
-              top: '16px',
-              right: '16px',
-              zIndex: 2,
-            }}
-          >
-            <img
-              src={brandLogos[brand]}
-              alt={brand}
-              style={{
-                height: '22px',
-                width: 'auto',
-                maxWidth: '60px',
-                objectFit: 'contain',
-                filter: isSingleColor ? 'brightness(0) invert(1)' : 'none',
-                display: 'block',
-              }}
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none';
-              }}
-            />
-          </div>
-
-          {/* ===== Bottom-left: Chip + Card number ===== */}
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '20px',
-              left: '20px',
-              zIndex: 2,
               display: 'flex',
               flexDirection: 'column',
-              gap: '12px',
+              justifyContent: 'space-between',
+              height: '100%',
+              filter: 'hue-rotate(-330deg)',
             }}
           >
-            {/* EMV Chip — gold metallic */}
-            <div
-              style={{
-                width: '36px',
-                height: '26px',
-                borderRadius: '5px',
-                background:
-                  'linear-gradient(135deg, #d4af37 0%, #f5e6a8 25%, #c9a227 50%, #f5e6a8 75%, #d4af37 100%)',
-                position: 'relative',
-                overflow: 'hidden',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
-              }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '4px',
-                  left: '4px',
-                  right: '4px',
-                  bottom: '4px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div style={{ height: '1.5px', background: 'rgba(0,0,0,0.15)' }} />
-                <div style={{ height: '1.5px', background: 'rgba(0,0,0,0.15)' }} />
+            {/* ===== Top row: Bank logo (left) ===== */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                {/* Bank name as white text — replaces the bank SVG logo for simplicity */}
+                {bankName && (
+                  <span
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: '16px',
+                      fontWeight: 600,
+                      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    }}
+                  >
+                    {bankName}
+                  </span>
+                )}
               </div>
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '4px',
-                  bottom: '4px',
-                  left: '50%',
-                  width: '1px',
-                  background: 'rgba(0,0,0,0.15)',
-                }}
-              />
             </div>
 
-            {/* Card number — white, monospace */}
-            <span
-              style={{
-                color: '#FFFFFF',
-                fontFamily: '"SF Mono", "Roboto Mono", "Courier New", monospace',
-                fontSize: '14px',
-                fontWeight: 500,
-                letterSpacing: '1px',
-                fontVariantNumeric: 'tabular-nums',
-                textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {displayNumber}
-            </span>
-          </div>
-
-          {/* ===== Bottom-right: Contactless icon (aligned with card number) ===== */}
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '20px',
-              right: '16px',
-              zIndex: 2,
-            }}
-          >
-            <ContactlessIcon size={20} />
+            {/* ===== Bottom row: Bank name + card number (left), Contactless icon (right) ===== */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              {/* Left: Bank name + card number */}
+              <div style={{ color: 'white' }}>
+                {bankName && (
+                  <div
+                    style={{
+                      marginBottom: '4px',
+                      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                      fontSize: '16px',
+                      fontWeight: 600,
+                      lineHeight: 1,
+                      color: '#FFFFFF', // text-surface-0
+                    }}
+                  >
+                    {bankName}
+                  </div>
+                )}
+                <span
+                  style={{
+                    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                    fontSize: '16px',
+                    letterSpacing: '0.05em', // tracking-wide
+                    textShadow: '0 1px 2px rgba(0,0,0,0.3)', // drop-shadow-sm
+                    color: '#FFFFFF',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {displayNumber}
+                </span>
+              </div>
+              {/* Right: Contactless/NFC icon */}
+              <ContactlessIcon size={24} />
+            </div>
           </div>
         </div>
 
@@ -171,9 +126,14 @@ export default function FloatingCard({
         <div
           className="rzp-card-face rzp-card-face--back"
           style={{
-            background: 'linear-gradient(135deg, #0a2540 0%, #0d4fd8 60%, #1e88e5 100%)',
+            backgroundColor: 'rgb(0, 76, 143)',
+            backgroundImage: 'url("https://checkout-static-next.razorpay.com/build/assets/images/card-background.417a5f8b.svg")',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            filter: 'hue-rotate(330deg)',
+            borderRadius: '1rem', // rounded-2xl = 1rem
             boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-            borderRadius: '16px 16px 0 0',
             overflow: 'hidden',
             display: 'flex',
             alignItems: 'center',
@@ -191,22 +151,21 @@ export default function FloatingCard({
               backgroundColor: 'rgba(0, 0, 0, 0.5)',
             }}
           />
-          {/* Brand logo centered */}
-          <img
-            src={brandLogos[brand]}
-            alt={brand}
-            style={{
-              height: '32px',
-              width: 'auto',
-              maxWidth: '80px',
-              objectFit: 'contain',
-              filter: isSingleColor ? 'brightness(0) invert(1)' : 'none',
-              marginTop: '20px',
-            }}
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
-            }}
-          />
+          {/* Bank name centered */}
+          {bankName && (
+            <div
+              style={{
+                filter: 'hue-rotate(-330deg)',
+                color: '#FFFFFF',
+                fontSize: '20px',
+                fontWeight: 600,
+                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                marginTop: '20px',
+              }}
+            >
+              {bankName}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -214,39 +173,36 @@ export default function FloatingCard({
 }
 
 /**
- * Contactless payment icon (NFC symbol) — concentric arcs.
+ * Contactless payment icon (NFC symbol) — exact copy from Razorpay production.
+ * SVG path from: <svg width="100%" height="auto" viewBox="0 0 25 30">
  */
-function ContactlessIcon({ size = 20 }: { size?: number }) {
+function ContactlessIcon({ size = 24 }: { size?: number }) {
   return (
     <svg
       width={size}
-      height={size}
-      viewBox="0 0 24 24"
+      height={size * 1.2}
+      viewBox="0 0 25 30"
       fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ flexShrink: 0, color: '#FFFFFF' }}
       aria-hidden
     >
       <path
-        d="M8 8 a8 8 0 0 1 8 8"
-        stroke="rgba(255,255,255,0.9)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        fill="none"
+        d="M1.3 11.3c.4.5.7 1.1.9 1.7.2.6.3 1.3.3 2s-.1 1.4-.3 2c-.2.6-.5 1.2-.9 1.7-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3.6-.8 1-1.6 1.4-2.6.4-1 .5-2 .5-3s-.2-2-.5-3c-.3-.9-.8-1.8-1.4-2.6-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z"
+        fill="currentColor"
       />
       <path
-        d="M6 6 a11 11 0 0 1 12 12"
-        stroke="rgba(255,255,255,0.7)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        fill="none"
+        d="M7.5 8.2c.7.9 1.2 2 1.5 3.1.3 1.1.5 2.3.5 3.5s-.2 2.4-.5 3.5c-.3 1.1-.8 2.2-1.5 3.1-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3.9-1.2 1.6-2.6 2-4 .4-1.5.6-3 .6-4.5s-.2-3-.6-4.5c-.4-1.4-1.1-2.8-2-4-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z"
+        fill="currentColor"
       />
       <path
-        d="M4 4 a14 14 0 0 1 16 16"
-        stroke="rgba(255,255,255,0.5)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        fill="none"
+        d="M13.7 5.1c1 1.3 1.7 2.8 2.2 4.4.5 1.6.7 3.2.7 4.9s-.2 3.3-.7 4.9c-.5 1.6-1.2 3.1-2.2 4.4-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3 1.2-1.6 2.1-3.4 2.7-5.2.6-1.9.9-3.8.9-5.8s-.3-3.9-.9-5.8c-.6-1.8-1.5-3.6-2.7-5.2-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z"
+        fill="currentColor"
       />
-      <circle cx="6" cy="18" r="1.5" fill="rgba(255,255,255,0.9)" />
+      <path
+        d="M19.9 2c1.2 1.7 2.1 3.5 2.7 5.5.6 1.9.9 3.9.9 5.9s-.3 4-.9 5.9c-.6 1.9-1.5 3.8-2.7 5.5-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3 1.4-2 2.4-4.1 3.1-6.3.7-2.2 1-4.5 1-6.9s-.3-4.7-1-6.9c-.7-2.2-1.7-4.3-3.1-6.3-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z"
+        fill="currentColor"
+      />
     </svg>
   );
 }
