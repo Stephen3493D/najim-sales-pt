@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { Check, Copy, Info } from 'lucide-react';
 
 interface StepPaymentSuccessProps {
@@ -15,28 +15,15 @@ interface StepPaymentSuccessProps {
   onDone: () => void;
 }
 
-/**
- * Payment success page (Razorpay-style).
- *
- * Full-screen vibrant green (#00B356) with:
- * - Top: "You will be redirected in 3 seconds" + "Payment Successful"
- * - Middle: large circular success icon (lime ring + green inner + white check)
- * - Bottom: white receipt card with merchant, amount, timestamp, payment ID, support link
- * - Footer: "Secured by Razorpay"
- *
- * Auto-redirects after 3 seconds via onDone().
- */
 export default function StepPaymentSuccess({
   amount,
-  email,
+  email: _email,
   cartItems,
   onDone,
 }: StepPaymentSuccessProps) {
   const [secondsLeft, setSecondsLeft] = useState(3);
   const [copied, setCopied] = useState(false);
 
-  // Countdown + auto-redirect
-  // Use a ref so changing onDone doesn't reset the timer
   const onDoneRef = useRef(onDone);
   useEffect(() => {
     onDoneRef.current = onDone;
@@ -51,17 +38,24 @@ export default function StepPaymentSuccess({
     return () => clearTimeout(t);
   }, [secondsLeft]);
 
-  const paymentId = `pay_${Math.random().toString(36).slice(2, 14)}${Math.random()
-    .toString(36)
-    .slice(2, 6)}`;
-  const timestamp = new Date().toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
+  // Generate ONE static payment ID on mount — no re-randomization on re-render
+  const paymentId = useMemo(() => {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let id = 'pay_';
+    for (let i = 0; i < 17; i++) id += chars[Math.floor(Math.random() * chars.length)];
+    return id;
+  }, []);
+
+  const timestamp = useMemo(() => {
+    return new Date().toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }, []);
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(paymentId);
@@ -80,42 +74,51 @@ export default function StepPaymentSuccess({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-between p-6"
-      style={{ backgroundColor: 'var(--rz-success)' }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-between"
+      style={{ backgroundColor: '#0FA058', padding: '24px 20px' }}
       role="status"
       aria-live="polite"
     >
-      {/* ===== Top section — text header ===== */}
-      <div className="text-center mt-6">
-        <p className="text-sm text-white/80">
+      {/* ===== Top section — redirect text ===== */}
+      <div className="text-center" style={{ marginTop: '20px' }}>
+        <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)', margin: 0 }}>
           You will be redirected in {secondsLeft} second{secondsLeft !== 1 ? 's' : ''}
         </p>
         <h1
-          className="text-2xl font-bold text-white mt-1"
-          style={{ fontFamily: 'var(--font-display)' }}
+          style={{
+            fontSize: '24px', fontWeight: 700, color: '#FFFFFF', marginTop: '4px',
+            fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          }}
         >
           Payment Successful
         </h1>
       </div>
 
-      {/* ===== Middle section — success icon ===== */}
+      {/* ===== Middle section — static green checkmark (no bounce) ===== */}
       <div className="flex-1 flex items-center justify-center">
         <div
-          className="rz-success-check relative flex items-center justify-center"
-          style={{ width: 120, height: 120 }}
+          style={{
+            position: 'relative', width: '100px', height: '100px',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
         >
           {/* Outer lime ring */}
           <div
-            className="absolute inset-0 rounded-full"
-            style={{ backgroundColor: 'var(--rz-success-ring)' }}
+            style={{
+              position: 'absolute', inset: '0', borderRadius: '50%',
+              backgroundColor: '#CCFF90',
+            }}
           />
           {/* Inner bright green circle */}
           <div
-            className="absolute inset-3 rounded-full flex items-center justify-center"
-            style={{ backgroundColor: 'var(--rz-success-bright)' }}
+            style={{
+              position: 'absolute', inset: '12px', borderRadius: '50%',
+              backgroundColor: '#22C55E',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
           >
             <Check
-              className="h-12 w-12 text-white"
+              style={{ width: '40px', height: '40px', color: '#FFFFFF' }}
               strokeWidth={3}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -125,67 +128,85 @@ export default function StepPaymentSuccess({
       </div>
 
       {/* ===== Bottom section — receipt card + footer ===== */}
-      <div className="w-full space-y-3 mb-2">
-        <div className="bg-white rounded-xl shadow-2xl overflow-hidden">
-          {/* Row 1 — merchant + amount */}
-          <div className="px-5 py-4 flex items-start justify-between">
-            <div className="min-w-0 pr-3">
+      <div style={{ width: '100%', marginBottom: '8px' }}>
+        {/* Receipt card */}
+        <div
+          style={{
+            backgroundColor: '#FFFFFF', borderRadius: '12px',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.15)', overflow: 'hidden',
+          }}
+        >
+          {/* Row 1 — merchant name + amount (no email line) */}
+          <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <div style={{ minWidth: '0', paddingRight: '12px' }}>
               <div
-                className="text-base font-bold text-[#111827] truncate"
-                style={{ fontFamily: 'var(--font-display)' }}
+                style={{
+                  fontSize: '16px', fontWeight: 600, color: '#111827',
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                }}
               >
                 {primaryItem?.name ?? 'Najim Sales'}
               </div>
-              <div className="text-xs text-[#6B7280] mt-0.5 truncate">
-                Receipt sent to {email}
-              </div>
             </div>
-            <div className="text-xl font-bold text-[#111827] tabular-nums whitespace-nowrap">
+            <div
+              style={{
+                fontSize: '18px', fontWeight: 700, color: '#111827',
+                whiteSpace: 'nowrap', fontFamily: 'Inter, -apple-system, sans-serif',
+              }}
+            >
               {formatINR(amount)}
             </div>
           </div>
 
           {/* Row 2 — timestamp */}
-          <div className="px-5 pb-3">
-            <div className="text-xs text-[#6B7280]">{timestamp}</div>
+          <div style={{ padding: '0 20px 12px' }}>
+            <div style={{ fontSize: '13px', color: '#6B7280' }}>{timestamp}</div>
           </div>
 
           {/* Divider */}
-          <div className="h-px bg-[#E5E7EB]" />
+          <div style={{ height: '1px', backgroundColor: '#E5E7EB' }} />
 
-          {/* Row 3 — payment ID */}
-          <div className="px-5 py-3 flex items-center justify-between">
-            <div className="min-w-0">
-              <div className="text-[10px] text-[#6B7280] uppercase tracking-widest font-semibold">
-                UPI ID
+          {/* Row 3 — payment method + ID + copy */}
+          <div style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ minWidth: '0' }}>
+              <div style={{ fontSize: '10px', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
+                UPI
               </div>
-              <div className="text-sm text-[#374151] font-mono truncate">{paymentId}</div>
+              <div style={{ fontSize: '13px', color: '#374151', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {paymentId}
+              </div>
             </div>
             <button
               onClick={handleCopy}
-              className="flex-shrink-0 ml-3 p-1.5 rounded-md hover:bg-[#F3F4F6] transition-colors"
+              style={{
+                flexShrink: 0, marginLeft: '12px', padding: '6px',
+                border: 'none', background: 'none', cursor: 'pointer',
+                color: copied ? '#10B981' : '#3B5AFB',
+              }}
               aria-label="Copy payment ID"
-              style={{ color: copied ? '#10B981' : 'var(--rz-blue-link)' }}
             >
               {copied ? (
-                <Check className="h-4 w-4" strokeWidth={2.5} />
+                <Check style={{ width: '16px', height: '16px' }} strokeWidth={2.5} />
               ) : (
-                <Copy className="h-4 w-4" strokeWidth={1.5} />
+                <Copy style={{ width: '16px', height: '16px' }} strokeWidth={1.5} />
               )}
             </button>
           </div>
 
-          {/* Row 4 — support */}
-          <div className="h-px bg-[#E5E7EB]" />
-          <div className="px-5 py-3 flex items-center gap-1.5">
-            <Info className="h-3.5 w-3.5 text-[#6B7280]" strokeWidth={1.5} />
-            <span className="text-xs text-[#6B7280]">
+          {/* Divider */}
+          <div style={{ height: '1px', backgroundColor: '#E5E7EB' }} />
+
+          {/* Row 4 — support link */}
+          <div style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Info style={{ width: '14px', height: '14px', color: '#6B7280' }} strokeWidth={1.5} />
+            <span style={{ fontSize: '13px', color: '#6B7280' }}>
               Visit{' '}
               <a
                 href="https://razorpay.com/support"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#2563EB] underline underline-offset-2"
+                style={{ color: '#3B5AFB', textDecoration: 'underline', textUnderlineOffset: '2px' }}
               >
                 razorpay.com/support
               </a>{' '}
@@ -195,8 +216,8 @@ export default function StepPaymentSuccess({
         </div>
 
         {/* Footer branding */}
-        <div className="flex items-center justify-center gap-1.5 text-white/90">
-          <span className="text-xs">Secured by</span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', marginTop: '16px' }}>
+          <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.9)' }}>Secured by</span>
           <img
             src="/images/razorpay-logo.svg"
             alt="Razorpay"
