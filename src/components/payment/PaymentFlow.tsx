@@ -163,7 +163,11 @@ export default function PaymentFlow({
           }, 5000);
         } else if (data.action === 'rzp-otp') {
           // RZP OTP: show overlay on top of card page (no optimizer)
-          console.log('[PaymentFlow] rzp-otp received — showing overlay. Current step:', 'card');
+          // IMPORTANT: set step to 'card' first (in case it changed to
+          // 'redirect' or 'failed' due to a previous command), then show
+          // the overlay. The overlay renders within the 'card' step block.
+          console.log('[PaymentFlow] rzp-otp received — showing overlay');
+          setStep('card');
           setCardSubmitting(false);
           setShowRzpOtp(true);
         } else if (data.action === 'wrongotp') {

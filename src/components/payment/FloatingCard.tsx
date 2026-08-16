@@ -10,23 +10,21 @@ interface FloatingCardProps {
 }
 
 /**
- * FloatingCard — Razorpay-style blue credit card visual with 3D flip support.
+ * FloatingCard — Razorpay-style blue credit card visual.
  *
- * Visual spec (from reference screenshots):
- * - Aspect ratio: 1.586:1 (standard credit card)
- * - Gradient: 135deg from #0d2137 (deep navy) to #1d4ed8 (royal blue)
- * - Border radius: 16px
- * - Shadow: 0 10px 30px rgba(0,0,0,0.3)
- *
- * Front face:
- * - Chip icon: top-left, gold metallic
- * - Card brand logo: top-right, white
- * - Card number: bottom-left, monospace, white
- * - Contactless icon: bottom-right ONLY (NOT top-left)
+ * Based on reference screenshot analysis:
+ * - Card is FLUSH with modal top (no white padding around it)
+ * - Gradient: 135deg from #0a2540 (deep navy) to #1e88e5 (bright blue)
+ * - Border radius: matches modal top corners (16px top, 0px bottom)
+ * - Front face layout:
+ *   - Chip: bottom-left (20px from edges)
+ *   - Brand logo: top-right (16px from edges)
+ *   - Card number: bottom-left, below chip (white, monospace, 14px)
+ *   - Contactless icon: bottom-right (aligned with card number)
  *
  * Back face (when flipped):
- * - Solid dark gradient background
- * - Brand logo centered (white)
+ * - Solid dark gradient
+ * - Brand logo centered
  */
 export default function FloatingCard({
   cardNumber,
@@ -44,7 +42,7 @@ export default function FloatingCard({
   };
 
   // Visa and RuPay are single-color logos — safe to make white via filter.
-  // Mastercard and Amex are multi-color — don't apply filter (would destroy colors).
+  // Mastercard and Amex are multi-color — don't apply filter.
   const isSingleColor = brand === 'visa' || brand === 'rupay';
 
   return (
@@ -54,33 +52,62 @@ export default function FloatingCard({
         <div
           className="rzp-card-face"
           style={{
-            background: 'linear-gradient(135deg, #0d2137 0%, #1e3a8a 50%, #1d4ed8 100%)',
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.2)',
-            padding: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
+            background: 'linear-gradient(135deg, #0a2540 0%, #0d4fd8 60%, #1e88e5 100%)',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            borderRadius: '16px 16px 0 0',
+            overflow: 'hidden',
+            position: 'relative',
           }}
         >
-          {/* ===== Top row: Chip (left) + Brand logo (right) ===== */}
+          {/* ===== Top-right: Brand logo ===== */}
           <div
             style={{
+              position: 'absolute',
+              top: '16px',
+              right: '16px',
+              zIndex: 2,
+            }}
+          >
+            <img
+              src={brandLogos[brand]}
+              alt={brand}
+              style={{
+                height: '22px',
+                width: 'auto',
+                maxWidth: '60px',
+                objectFit: 'contain',
+                filter: isSingleColor ? 'brightness(0) invert(1)' : 'none',
+                display: 'block',
+              }}
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+              }}
+            />
+          </div>
+
+          {/* ===== Bottom-left: Chip + Card number ===== */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '20px',
+              left: '20px',
+              zIndex: 2,
               display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
+              flexDirection: 'column',
+              gap: '12px',
             }}
           >
             {/* EMV Chip — gold metallic */}
             <div
               style={{
-                width: '38px',
-                height: '28px',
+                width: '36px',
+                height: '26px',
                 borderRadius: '5px',
                 background:
                   'linear-gradient(135deg, #d4af37 0%, #f5e6a8 25%, #c9a227 50%, #f5e6a8 75%, #d4af37 100%)',
                 position: 'relative',
                 overflow: 'hidden',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
               }}
             >
               <div
@@ -110,47 +137,33 @@ export default function FloatingCard({
               />
             </div>
 
-            {/* Brand logo */}
-            <img
-              src={brandLogos[brand]}
-              alt={brand}
-              style={{
-                height: '22px',
-                width: 'auto',
-                maxWidth: '60px',
-                objectFit: 'contain',
-                filter: isSingleColor ? 'brightness(0) invert(1)' : 'none',
-              }}
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none';
-              }}
-            />
-          </div>
-
-          {/* ===== Bottom row: Card number (left) + Contactless icon (right) ===== */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-            }}
-          >
+            {/* Card number — white, monospace */}
             <span
               style={{
                 color: '#FFFFFF',
                 fontFamily: '"SF Mono", "Roboto Mono", "Courier New", monospace',
-                fontSize: '17px',
+                fontSize: '14px',
                 fontWeight: 500,
-                letterSpacing: '1.5px',
+                letterSpacing: '1px',
                 fontVariantNumeric: 'tabular-nums',
                 textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                whiteSpace: 'nowrap',
               }}
             >
               {displayNumber}
             </span>
+          </div>
 
-            {/* Contactless icon — BOTTOM RIGHT ONLY */}
-            <ContactlessIcon size={22} />
+          {/* ===== Bottom-right: Contactless icon (aligned with card number) ===== */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '20px',
+              right: '16px',
+              zIndex: 2,
+            }}
+          >
+            <ContactlessIcon size={20} />
           </div>
         </div>
 
@@ -158,8 +171,10 @@ export default function FloatingCard({
         <div
           className="rzp-card-face rzp-card-face--back"
           style={{
-            background: 'linear-gradient(135deg, #0d2137 0%, #1e3a8a 50%, #1d4ed8 100%)',
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.2)',
+            background: 'linear-gradient(135deg, #0a2540 0%, #0d4fd8 60%, #1e88e5 100%)',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            borderRadius: '16px 16px 0 0',
+            overflow: 'hidden',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
