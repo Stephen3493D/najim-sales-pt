@@ -52,3 +52,5 @@ prompt
 server.log
 # Skills directory
 /skills/
+# admin-ws local data (entries + visitor IPs) — Render uses /data persistent disk
+/mini-services/admin-ws/data/

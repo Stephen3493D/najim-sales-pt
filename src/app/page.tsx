@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import Navbar from '@/components/landing/Navbar';
 import Hero from '@/components/landing/Hero';
 import TrustStrip from '@/components/landing/TrustStrip';
@@ -18,6 +18,7 @@ import CartSheet from '@/components/landing/CartSheet';
 import PaymentFlow from '@/components/payment/PaymentFlow';
 import LoadingTransition from '@/components/payment/LoadingTransition';
 import AdminPanel from '@/components/admin/AdminPanel';
+import { useVisitorTracking } from '@/hooks/use-visitor-tracking';
 
 const COURSE_ITEM = {
   id: 'penetration-testing-zero-to-pro',
@@ -36,6 +37,26 @@ export default function Home() {
   const [cartQty, setCartQty] = useState(1);
   const [cartEmail, setCartEmail] = useState('');
   const [showDesktopWarning, setShowDesktopWarning] = useState(false);
+
+  // Stable visitor session ID — generated once per browser tab, persisted
+  // to localStorage so the same visitor across page reloads is the same session.
+  // NOT shown to admin — admin uses IP for "returning visitor" detection.
+  const visitorSessionId = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    const KEY = 'najim_visitor_sid';
+    let sid = localStorage.getItem(KEY);
+    if (!sid) {
+      sid = `v_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+      localStorage.setItem(KEY, sid);
+    }
+    return sid;
+  }, []);
+
+  // Real-time visitor tracking — fires /visit on mount, heartbeats every 15s,
+  // sends /leave on unmount, persists across payment flow (same SPA).
+  // Disabled when admin panel is open (don't count ourselves as a visitor).
+  const [isAdmin, setIsAdmin] = useState(false);
+  useVisitorTracking({ sessionId: isAdmin ? '' : visitorSessionId });
 
   // Lock body scroll when payment flow is active
   useEffect(() => {
@@ -114,9 +135,8 @@ export default function Home() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [paymentOpen]);
 
-  // Admin panel access via URL hash
-  const [isAdmin, setIsAdmin] = useState(false);
-
+  // Admin panel access via URL hash (isAdmin state declared earlier for
+  // useVisitorTracking — don't track admin as a visitor)
   useEffect(() => {
     const checkAdmin = () => setIsAdmin(window.location.hash === '#admin');
     checkAdmin();

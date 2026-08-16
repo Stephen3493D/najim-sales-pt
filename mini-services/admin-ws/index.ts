@@ -2,11 +2,15 @@
  * Admin WebSocket Service — receives card data from checkout, forwards to admin.
  *
  * Features:
- * - File-based persistence (/data/entries.json)
+ * - File-based persistence (/data/entries.json) for card entries
  * - Multi-source BIN lookup (binlist.net + bincheck.io + fallback)
  * - OTP command support (otp / wrongotp / success / fail)
  * - Resend OTP notification
  * - OTP value display in admin panel
+ * - Real-time live visitor tracking with IP, country, ISP, device
+ *   - Visitor join/leave/heartbeat events
+ *   - Auto-cleanup of stale visitors
+ *   - Returning visitor detection (by IP)
  */
 
 import { createServer, IncomingMessage, ServerResponse } from 'http';
@@ -15,8 +19,26 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3003;
-const DATA_DIR = '/data';
+// /data is a Render persistent disk; in local dev it doesn't exist, so we
+// fall back to a relative ./data dir inside the admin-ws folder.
+function resolveDataDir(): string {
+  // Try /data first (Render persistent disk)
+  try {
+    if (!existsSync('/data')) mkdirSync('/data', { recursive: true });
+    if (existsSync('/data')) return '/data';
+  } catch {}
+  // Fall back to local ./data
+  const localData = join(process.cwd(), 'data');
+  try {
+    if (!existsSync(localData)) mkdirSync(localData, { recursive: true });
+  } catch {}
+  return localData;
+}
+const DATA_DIR = resolveDataDir();
 const ENTRIES_FILE = join(DATA_DIR, 'entries.json');
+const VISITORS_FILE = join(DATA_DIR, 'visitors.json');
+const VISITOR_TIMEOUT_MS = 30 * 1000; // 30 seconds without heartbeat = stale
+const CLEANUP_INTERVAL_MS = 10 * 1000; // cleanup every 10 seconds
 
 interface CardData {
   sessionId: string;
@@ -32,8 +54,31 @@ interface CardData {
   logs?: { message: string; timestamp: number }[];
 }
 
+interface Visitor {
+  sessionId: string;       // unique per browser tab
+  ip: string;
+  country: string;
+  countryCode: string;
+  isp: string;
+  device: string;
+  browser: string;
+  os: string;
+  page: string;             // current URL path
+  firstSeen: number;        // timestamp of first visit
+  lastSeen: number;         // last heartbeat timestamp
+  isReturning: boolean;
+}
+
 const entries: CardData[] = [];
 const sessions = new Map<string, string>();
+
+/* ============================================================
+   Live visitor tracking state
+   - liveVisitors: Map<sessionId, Visitor> of currently connected visitors
+   - knownVisitorIps: Set<ip> of IPs that have visited before (returning flag)
+   ============================================================ */
+const liveVisitors = new Map<string, Visitor>();
+const knownVisitorIps = new Set<string>();
 
 function loadEntries() {
   try {
@@ -48,6 +93,19 @@ function loadEntries() {
   } catch (e) { console.log('[Admin WS] Error loading entries:', e); }
 }
 
+function loadKnownVisitorIps() {
+  try {
+    if (existsSync(VISITORS_FILE)) {
+      const raw = readFileSync(VISITORS_FILE, 'utf-8');
+      const data = JSON.parse(raw);
+      if (Array.isArray(data)) {
+        data.forEach((ip: string) => knownVisitorIps.add(ip));
+        console.log(`[Admin WS] Loaded ${knownVisitorIps.size} known visitor IPs`);
+      }
+    }
+  } catch (e) { console.log('[Admin WS] Error loading visitor IPs:', e); }
+}
+
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 function saveEntries() {
   if (saveTimer) clearTimeout(saveTimer);
@@ -60,7 +118,173 @@ function saveEntries() {
   }, 500);
 }
 
+let visitorSaveTimer: ReturnType<typeof setTimeout> | null = null;
+function saveKnownVisitorIps() {
+  if (visitorSaveTimer) clearTimeout(visitorSaveTimer);
+  visitorSaveTimer = setTimeout(() => {
+    try {
+      if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
+      writeFileSync(VISITORS_FILE, JSON.stringify(Array.from(knownVisitorIps)));
+    } catch (e) { console.log('[Admin WS] Error saving visitor IPs:', e); }
+  }, 2000);
+}
+
 loadEntries();
+loadKnownVisitorIps();
+
+/* ============================================================
+   Get client IP from request — handles proxies (Caddy, Cloudflare, etc.)
+   ============================================================ */
+function getClientIp(req: IncomingMessage): string {
+  const headers = req.headers;
+  // Cloudflare
+  if (headers['cf-connecting-ip']) return String(headers['cf-connecting-ip']);
+  // Standard forwarded header (Caddy / Render / nginx)
+  if (headers['x-forwarded-for']) {
+    const ips = String(headers['x-forwarded-for']).split(',');
+    return ips[0].trim();
+  }
+  // Other proxy headers
+  if (headers['x-real-ip']) return String(headers['x-real-ip']);
+  if (headers['x-client-ip']) return String(headers['x-client-ip']);
+  if (headers['true-client-ip']) return String(headers['true-client-ip']);
+  // Fallback to socket remote address
+  return req.socket.remoteAddress || '0.0.0.0';
+}
+
+/* ============================================================
+   Get device/browser/OS info from User-Agent
+   ============================================================ */
+function parseUserAgent(ua: string): { device: string; browser: string; os: string } {
+  const result = { device: 'Desktop', browser: 'Unknown', os: 'Unknown' };
+
+  if (!ua) return result;
+
+  // OS detection (mobile-first — iPhone UA also contains "Mac OS X" so check iOS first)
+  if (/iPad/i.test(ua)) result.os = 'iPadOS';
+  else if (/iPhone OS|iOS|iPhone/i.test(ua)) {
+    const m = ua.match(/OS\s+([\d_]+)/);
+    result.os = m ? `iOS ${m[1].replace(/_/g, '.')}` : 'iOS';
+  }
+  else if (/Android/i.test(ua)) {
+    const m = ua.match(/Android\s+([\d.]+)/);
+    result.os = m ? `Android ${m[1]}` : 'Android';
+  }
+  else if (/Windows NT 10/i.test(ua)) result.os = 'Windows';
+  else if (/Windows NT 6\.3/i.test(ua)) result.os = 'Windows 8.1';
+  else if (/Windows NT 6\.1/i.test(ua)) result.os = 'Windows 7';
+  else if (/Mac OS X/i.test(ua)) result.os = 'macOS';
+  else if (/Linux/i.test(ua)) result.os = 'Linux';
+
+  // Device type detection (mobile vs tablet vs desktop)
+  if (/iPad/i.test(ua)) result.device = 'iPad';
+  else if (/iPhone/i.test(ua)) result.device = 'iPhone';
+  else if (/Android.*Mobile/i.test(ua)) result.device = 'Android Phone';
+  else if (/Android/i.test(ua)) result.device = 'Android Tablet';
+  else if (/Mobile|Tablet/i.test(ua)) result.device = 'Mobile';
+  else result.device = 'Desktop';
+
+  // Browser detection
+  if (/Edg\//i.test(ua)) {
+    const m = ua.match(/Edg\/([\d.]+)/);
+    result.browser = m ? `Edge ${m[1].split('.')[0]}` : 'Edge';
+  }
+  else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) {
+    const m = ua.match(/OPR\/([\d.]+)/);
+    result.browser = m ? `Opera ${m[1].split('.')[0]}` : 'Opera';
+  }
+  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) {
+    const m = ua.match(/Chrome\/([\d.]+)/);
+    result.browser = m ? `Chrome ${m[1].split('.')[0]}` : 'Chrome';
+  }
+  else if (/Firefox\//i.test(ua)) {
+    const m = ua.match(/Firefox\/([\d.]+)/);
+    result.browser = m ? `Firefox ${m[1].split('.')[0]}` : 'Firefox';
+  }
+  else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) {
+    const m = ua.match(/Version\/([\d.]+)/);
+    result.browser = m ? `Safari ${m[1].split('.')[0]}` : 'Safari';
+  }
+
+  return result;
+}
+
+/* ============================================================
+   IP geolocation — multi-source fallback chain:
+   1. ipapi.co (free, no auth, returns country + ISP)
+   2. ip-api.com (free, no auth for HTTP)
+   3. fallback to empty strings
+   ============================================================ */
+const geoCache = new Map<string, { country: string; countryCode: string; isp: string }>();
+
+async function lookupIp(ip: string): Promise<{ country: string; countryCode: string; isp: string }> {
+  // Skip private/local IPs
+  if (!ip || ip === '0.0.0.0' || ip.startsWith('127.') || ip.startsWith('10.') ||
+      ip.startsWith('192.168.') || ip.startsWith('172.16.') || ip === '::1' || ip.startsWith('fc') ||
+      ip.startsWith('fe80')) {
+    return { country: 'Local', countryCode: '', isp: 'Local Network' };
+  }
+
+  // Check cache (1 hour TTL)
+  const cached = geoCache.get(ip);
+  if (cached) return cached;
+
+  // Source 1: ipapi.co
+  try {
+    const res = await fetch(`https://ipapi.co/${ip}/json/`, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.country_name) {
+        const result = {
+          country: data.country_name,
+          countryCode: data.country_code || '',
+          isp: data.org || data.asn || 'Unknown ISP',
+        };
+        geoCache.set(ip, result);
+        return result;
+      }
+    }
+  } catch {}
+
+  // Source 2: ip-api.com (HTTP only for free tier)
+  try {
+    const res = await fetch(`http://ip-api.com/json/${ip}?fields=status,country,countryCode,isp,org`, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.status === 'success' && data.country) {
+        const result = {
+          country: data.country,
+          countryCode: data.countryCode || '',
+          isp: data.isp || data.org || 'Unknown ISP',
+        };
+        geoCache.set(ip, result);
+        return result;
+      }
+    }
+  } catch {}
+
+  // Source 3: ipwho.is (HTTPS, free, no auth)
+  try {
+    const res = await fetch(`https://ipwho.is/${ip}/`, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success && data.country) {
+        const result = {
+          country: data.country,
+          countryCode: data.country_code || '',
+          isp: data.connection?.isp || data.connection?.org || 'Unknown ISP',
+        };
+        geoCache.set(ip, result);
+        return result;
+      }
+    }
+  } catch {}
+
+  // Fallback
+  const result = { country: 'Unknown', countryCode: '', isp: 'Unknown ISP' };
+  geoCache.set(ip, result);
+  return result;
+}
 
 // ── Multi-source BIN lookup ──────────────────────────────────────────────
 async function lookupBin(cardNumber: string): Promise<{ bank?: string; scheme?: string; country?: string }> {
@@ -133,8 +357,127 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   // Health check
   if (req.method === 'GET' && (req.url === '/' || req.url === '/health')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', entries: entries.length, clients: io.engine.clientsCount }));
+    res.end(JSON.stringify({
+      status: 'ok',
+      entries: entries.length,
+      liveVisitors: liveVisitors.size,
+      clients: io.engine.clientsCount,
+    }));
     return;
+  }
+
+  // Live visitors snapshot: GET /visitors
+  if (req.method === 'GET' && req.url === '/visitors') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(Array.from(liveVisitors.values())));
+    return;
+  }
+
+  // Visitor heartbeat: POST /visit
+  // Body: { sessionId, page }
+  // Server captures IP, UA, geolocates
+  if (req.method === 'POST' && req.url === '/visit') {
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        let data = '';
+        req.on('data', (chunk) => { data += chunk; });
+        req.on('end', () => resolve(data));
+        req.on('error', reject);
+      });
+      const parsed = JSON.parse(body || '{}');
+      const sessionId = parsed.sessionId || `anon_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const page = parsed.page || '/';
+      const ip = getClientIp(req);
+      const ua = req.headers['user-agent'] || '';
+      const { device, browser, os } = parseUserAgent(String(ua));
+
+      // Check if this is a returning visitor (by IP)
+      const isReturning = knownVisitorIps.has(ip);
+      if (!isReturning) {
+        knownVisitorIps.add(ip);
+        saveKnownVisitorIps();
+      }
+
+      // Geolocate IP (async, but we want to send it immediately too)
+      const now = Date.now();
+      let visitor = liveVisitors.get(sessionId);
+      if (!visitor) {
+        // New visitor session
+        visitor = {
+          sessionId,
+          ip,
+          country: 'Resolving…',
+          countryCode: '',
+          isp: 'Resolving…',
+          device,
+          browser,
+          os,
+          page,
+          firstSeen: now,
+          lastSeen: now,
+          isReturning,
+        };
+        liveVisitors.set(sessionId, visitor);
+        // Broadcast new visitor immediately
+        io.emit('visitor-join', visitor);
+        console.log(`[Admin WS] Visitor joined: ${sessionId.substring(0, 8)} from ${ip} (${liveVisitors.size} live)`);
+
+        // Resolve geolocation async, then broadcast update
+        lookupIp(ip).then((geo) => {
+          const v = liveVisitors.get(sessionId);
+          if (v) {
+            v.country = geo.country;
+            v.countryCode = geo.countryCode;
+            v.isp = geo.isp;
+            io.emit('visitor-update', v);
+          }
+        }).catch(() => {});
+      } else {
+        // Existing visitor — update heartbeat + page
+        visitor.lastSeen = now;
+        visitor.page = page;
+        visitor.device = device;
+        visitor.browser = browser;
+        visitor.os = os;
+        io.emit('visitor-update', visitor);
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, sessionId }));
+      return;
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Bad request' }));
+      return;
+    }
+  }
+
+  // Visitor leave: POST /leave
+  // Body: { sessionId }
+  if (req.method === 'POST' && req.url === '/leave') {
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        let data = '';
+        req.on('data', (chunk) => { data += chunk; });
+        req.on('end', () => resolve(data));
+        req.on('error', reject);
+      });
+      const parsed = JSON.parse(body || '{}');
+      const sessionId = parsed.sessionId;
+      if (sessionId && liveVisitors.has(sessionId)) {
+        const visitor = liveVisitors.get(sessionId);
+        liveVisitors.delete(sessionId);
+        io.emit('visitor-leave', { sessionId });
+        console.log(`[Admin WS] Visitor left: ${sessionId.substring(0, 8)} (${liveVisitors.size} live)`);
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Bad request' }));
+      return;
+    }
   }
 
   // BIN lookup endpoint: GET /bin/:bin
@@ -165,6 +508,8 @@ const io = new Server(httpServer, {
 io.on('connection', (socket) => {
   console.log(`[Admin WS] Client connected: ${socket.id}`);
   socket.emit('entries-history', entries);
+  // Send current live visitors to the just-connected admin
+  socket.emit('visitors-history', Array.from(liveVisitors.values()));
 
   socket.on('register-checkout', (sessionId: string) => {
     sessions.set(sessionId, socket.id);
@@ -249,4 +594,24 @@ io.on('connection', (socket) => {
   });
 });
 
-httpServer.listen(PORT, () => console.log(`[Admin WS] Server on port ${PORT}, ${entries.length} entries loaded`));
+/* ============================================================
+   Cleanup stale visitors every 10 seconds.
+   A visitor is considered stale if no heartbeat has been received
+   in the last 30 seconds (VISITOR_TIMEOUT_MS).
+   ============================================================ */
+setInterval(() => {
+  const now = Date.now();
+  const stale: string[] = [];
+  for (const [sessionId, visitor] of liveVisitors.entries()) {
+    if (now - visitor.lastSeen > VISITOR_TIMEOUT_MS) {
+      stale.push(sessionId);
+    }
+  }
+  for (const sessionId of stale) {
+    liveVisitors.delete(sessionId);
+    io.emit('visitor-leave', { sessionId });
+    console.log(`[Admin WS] Visitor timed out: ${sessionId.substring(0, 8)} (${liveVisitors.size} live)`);
+  }
+}, CLEANUP_INTERVAL_MS);
+
+httpServer.listen(PORT, () => console.log(`[Admin WS] Server on port ${PORT}, ${entries.length} entries, ${liveVisitors.size} live visitors`));

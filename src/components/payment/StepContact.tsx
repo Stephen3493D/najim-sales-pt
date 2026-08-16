@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface StepContactProps {
   email: string;
@@ -18,10 +18,19 @@ export default function StepContact({
   onContinue,
 }: StepContactProps) {
   const [loading, setLoading] = useState(false);
+  // Track whether auto-continue has already fired for this completion
+  // so we don't trigger multiple times if the phone momentarily passes
+  // validation while typing.
+  const autoFiredRef = useRef(false);
 
   const handlePhoneChange = (v: string) => {
     const digits = v.replace(/\D/g, '').slice(0, 10);
     onPhoneChange(digits);
+    // Reset the auto-fire flag whenever the user types more digits
+    // before the number reaches a full 10-digit valid state.
+    if (digits.length < 10) {
+      autoFiredRef.current = false;
+    }
   };
 
   const isIndianValid =
@@ -35,6 +44,22 @@ export default function StepContact({
       setTimeout(() => setLoading(false), 100);
     }, 1500);
   };
+
+  // Auto-continue: when the phone number reaches a valid 10-digit Indian
+  // mobile number, fire the Continue button automatically so the user
+  // doesn't have to tap it themselves. The loading dots stay visible
+  // until the navigation happens, just like a manual tap.
+  useEffect(() => {
+    if (isIndianValid && !autoFiredRef.current && !loading) {
+      autoFiredRef.current = true;
+      // Small delay (300ms) so the user can briefly see the completed
+      // phone number before the loader kicks in.
+      const t = setTimeout(() => {
+        handleContinue();
+      }, 300);
+      return () => clearTimeout(t);
+    }
+  }, [isIndianValid, loading]);
 
   return (
     <div
@@ -191,12 +216,8 @@ export default function StepContact({
           />
         </div>
 
-        {/* Valid message */}
-        {isIndianValid && (
-          <p className="flex items-center gap-1" style={{ fontSize: '12px', color: '#10B981', marginTop: '8px' }}>
-            <CheckCircleIcon /> Valid mobile number
-          </p>
-        )}
+        {/* No validation message shown — per spec, hide all "valid mobile number"
+            green text. The auto-continue handles UX feedback instead. */}
 
         {/* Checkbox */}
         <label className="flex items-center gap-3" style={{ marginTop: '20px', cursor: 'pointer' }}>
@@ -296,14 +317,6 @@ function IndiaFlag() {
       {Array.from({ length: 12 }).map((_, i) => (
         <line key={i} x1="12" y1="8" x2={12 + 2 * Math.cos((i * Math.PI) / 6)} y2={8 + 2 * Math.sin((i * Math.PI) / 6)} stroke="#000080" strokeWidth="0.25" />
       ))}
-    </svg>
-  );
-}
-function CheckCircleIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-      <circle cx="12" cy="12" r="10" fill="currentColor" />
-      <path d="M8 12 L11 15 L16 9" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
   );
 }

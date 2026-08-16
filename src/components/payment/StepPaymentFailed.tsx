@@ -24,39 +24,33 @@ export default function StepPaymentFailed({
   onClose,
 }: StepPaymentFailedProps) {
   // Two phases:
-  // 1. 'terminal' — full-screen red "PAYMENT FAILED" (page 12)
+  // 1. 'terminal' — FULL-SCREEN red "PAYMENT FAILED" (page 12)
   // 2. 'recovery' — Razorpay-style retry modal (page 13)
   // Auto-transition from terminal → recovery after 1.2s
   const [phase, setPhase] = useState<'terminal' | 'recovery'>('terminal');
 
-  return (
-    <div
-      className="min-h-screen bg-white flex flex-col"
-      role="alert"
-      aria-live="assertive"
-    >
-      {/* ===== Terminal phase — full-screen red error (page 12) ===== */}
-      {phase === 'terminal' && (
-        <TerminalError
-          onContinue={() => setPhase('recovery')}
-          autoTimeoutMs={1200}
-        />
-      )}
+  // ===== Terminal phase — FULL-SCREEN, covers entire viewport =====
+  if (phase === 'terminal') {
+    return (
+      <TerminalError
+        onContinue={() => setPhase('recovery')}
+        autoTimeoutMs={1200}
+      />
+    );
+  }
 
-      {/* ===== Recovery phase — retry modal (page 13) ===== */}
-      {phase === 'recovery' && (
-        <RecoveryModal
-          amount={amount}
-          onRetry={onRetry}
-          onBack={onBack}
-          onClose={onClose}
-        />
-      )}
-    </div>
+  // ===== Recovery phase — retry modal (page 13) =====
+  return (
+    <RecoveryModal
+      amount={amount}
+      onRetry={onRetry}
+      onBack={onBack}
+      onClose={onClose}
+    />
   );
 }
 
-/* ===== Terminal full-screen error — matches reference screenshot ===== */
+/* ===== Terminal full-screen error — covers entire viewport ===== */
 function TerminalError({
   onContinue,
   autoTimeoutMs,
@@ -71,8 +65,22 @@ function TerminalError({
 
   return (
     <div
-      className="flex-1 flex flex-col items-center justify-center"
-      style={{ backgroundColor: '#FFFFFF', padding: '24px' }}
+      className="fixed inset-0 flex flex-col items-center justify-center"
+      style={{
+        backgroundColor: '#FFFFFF',
+        padding: '24px',
+        zIndex: 9999,
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh',
+        minHeight: '100dvh',
+      }}
+      role="alert"
+      aria-live="assertive"
     >
       {/* Red circle with white exclamation mark */}
       <div

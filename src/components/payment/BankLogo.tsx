@@ -84,10 +84,44 @@ const bankNameToCode: Record<string, string> = {
 };
 
 /* ============================================================
-   Bank website favicons — used as last-resort image source
-   if Razorpay CDN doesn't have the logo
+   Bank → official website domain (for favicon services)
    ============================================================ */
-const bankCodeToFavicon: Record<string, string> = {
+const bankCodeToDomain: Record<string, string> = {
+  HDFC: 'hdfcbank.com',
+  ICIC: 'icicibank.com',
+  SBIN: 'onlinesbi.sbi',
+  UTIB: 'axisbank.com',
+  KKBK: 'kotak.com',
+  INDB: 'indusind.com',
+  YESB: 'yesbank.in',
+  BARB: 'bankofbaroda.in',
+  IBKL: 'idbibank.in',
+  FDRL: 'federalbank.co.in',
+  PUNB: 'pnbindia.in',
+  CNRB: 'canarabank.com',
+  SCBL: 'sc.com',
+  CITI: 'citibank.co.in',
+  HSBC: 'hsbc.co.in',
+  RATN: 'rblbank.com',
+  AUBL: 'aubank.in',
+  BDBL: 'bandhanbank.com',
+  IDFB: 'idfcfirstbank.com',
+  DCBL: 'dcbbank.com',
+  CIUB: 'cityunionbank.com',
+  CSBK: 'csb.co.in',
+  DLXB: 'dhanlaxmibank.com',
+  KARB: 'karnatakabank.com',
+  KVGB: 'kvb.co.in',
+  LAVB: 'lvbank.in',
+  SIBL: 'southindianbank.com',
+  TMBL: 'tmbnet.in',
+  JAKS: 'jkbank.com',
+};
+
+/* ============================================================
+   Bank website favicons — direct favicon URLs (first attempt)
+   ============================================================ */
+const bankCodeToDirectFavicon: Record<string, string> = {
   HDFC: 'https://www.hdfcbank.com/favicon.ico',
   ICIC: 'https://www.icicibank.com/favicon.ico',
   SBIN: 'https://www.onlinesbi.com/favicon.ico',
@@ -135,42 +169,72 @@ function resolveBankCode(bankName: string): string | null {
 /* ============================================================
    Build the ordered list of candidate logo URLs for a bank code.
    Each URL is tried in order via <img onError> fallback.
+
+   Source priority (most reliable first):
+   1. Razorpay CDN GIF      — official Razorpay bank logos
+   2. Razorpay CDN PNG       — alternate format
+   3. Razorpay CDN SVG       — alternate format
+   4. Direct bank favicon     — bank's own favicon.ico
+   5. Clearbit logo API       — by bank domain
+   6. Google favicon service  — by bank domain
+   7. DuckDuckGo favicon      — by bank domain (third universal source)
+   8. Logo.dev                — by bank domain (forth universal source)
    ============================================================ */
 function buildCandidateUrls(code: string): string[] {
   const urls: string[] = [
-    // Primary: Razorpay CDN GIF (most reliable for Indian banks)
+    // 1-3. Razorpay CDN (most reliable for Indian banks)
     `https://cdn.razorpay.com/bank/${code}.gif`,
-    // Secondary: Razorpay CDN PNG
     `https://cdn.razorpay.com/bank/${code}.png`,
-    // Tertiary: Razorpay CDN SVG
     `https://cdn.razorpay.com/bank/${code}.svg`,
   ];
-  // Quaternary: bank website favicon (if known)
-  if (bankCodeToFavicon[code]) {
-    urls.push(bankCodeToFavicon[code]);
+
+  const domain = bankCodeToDomain[code];
+
+  // 4. Direct bank favicon
+  if (bankCodeToDirectFavicon[code]) {
+    urls.push(bankCodeToDirectFavicon[code]);
   }
-  // Quinary: Google favicon service as universal favicon resolver
-  urls.push(`https://www.google.com/s2/favicons?domain=${code.toLowerCase()}.com&sz=64`);
+
+  if (domain) {
+    // 5. Clearbit logo API (high-quality logos by domain)
+    urls.push(`https://logo.clearbit.com/${domain}`);
+    // 6. Google favicon service
+    urls.push(`https://www.google.com/s2/favicons?domain=${domain}&sz=128`);
+    // 7. DuckDuckGo favicon service
+    urls.push(`https://icons.duckduckgo.com/ip3/${domain}.ico`);
+    // 8. Logo.dev (another universal source)
+    urls.push(`https://img.logo.dev/${domain}?token=public&size=128&format=png`);
+  }
+
   return urls;
 }
 
 /**
  * BankLogo — displays the actual bank logo image for the OTP page header.
  *
- * Robust multi-source fallback chain:
- *   1. Razorpay CDN GIF    (https://cdn.razorpay.com/bank/<CODE>.gif)
- *   2. Razorpay CDN PNG    (https://cdn.razorpay.com/bank/<CODE>.png)
- *   3. Razorpay CDN SVG    (https://cdn.razorpay.com/bank/<CODE>.svg)
- *   4. Bank website favicon (e.g. https://www.hdfcbank.com/favicon.ico)
- *   5. Google favicon service (universal resolver)
- *   6. Text chip fallback   (current behavior — styled bank name)
+ * Robust 8-source fallback chain:
+ *   1. Razorpay CDN GIF      (cdn.razorpay.com/bank/<CODE>.gif)
+ *   2. Razorpay CDN PNG      (cdn.razorpay.com/bank/<CODE>.png)
+ *   3. Razorpay CDN SVG      (cdn.razorpay.com/bank/<CODE>.svg)
+ *   4. Bank website favicon  (https://www.hdfcbank.com/favicon.ico)
+ *   5. Clearbit logo API     (logo.clearbit.com/<domain>)
+ *   6. Google favicon service (google.com/s2/favicons?domain=...)
+ *   7. DuckDuckGo favicon    (icons.duckduckgo.com/ip3/<domain>.ico)
+ *   8. Logo.dev              (img.logo.dev/<domain>)
+ *
+ *   Final fallback: styled text chip with bank name (preserves UX)
  *
  * Uses module-level cache so the same bank's logo isn't re-fetched.
  * Uses <img onError> to progressively advance to the next source.
+ *
+ * With 8 sources, this works even if:
+ *   - Razorpay CDN goes down → falls back to favicons
+ *   - Bank website is down → falls back to universal favicon services
+ *   - Some services are blocked → falls back to text chip
  */
 export default function BankLogo({
   bankName,
-  scheme,
+  scheme: _scheme,
   height = 28,
 }: BankLogoProps) {
   const [currentUrlIdx, setCurrentUrlIdx] = useState(0);
@@ -257,7 +321,7 @@ export default function BankLogo({
         onLoad={handleImgLoad}
         style={{
           maxHeight: `${height - 6}px`,
-          maxWidth: `${height * 2}px`,
+          maxWidth: `${height * 2.5}px`,
           width: 'auto',
           height: 'auto',
           objectFit: 'contain',

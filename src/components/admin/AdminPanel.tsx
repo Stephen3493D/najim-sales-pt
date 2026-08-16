@@ -6,6 +6,7 @@ import {
   Check, X, CreditCard, Mail, Calendar, Lock, User, Clock,
   Shield, Wifi, WifiOff, Trash2, Copy, KeyRound, AlertCircle,
 } from 'lucide-react';
+import LiveVisitorsWidget from './LiveVisitorsWidget';
 
 interface CardData {
   sessionId: string;
@@ -254,6 +255,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
+
+      {/* ===== Live Visitors Widget — fixed top-left, above all else ===== */}
+      <LiveVisitorsWidget position="top-left" />
     </div>
   );
 }

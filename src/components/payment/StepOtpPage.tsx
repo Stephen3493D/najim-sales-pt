@@ -297,11 +297,11 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
         </div>
 
         {/* Wibmo logo at bottom center — real SVG from CDN */}
-        <div style={{ textAlign: 'center', padding: '8px 24px 24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '8px 24px 24px' }}>
           <img
             src="https://cdn.sanity.io/images/458oembh/production/aac50bea216c59f4018799f4eb729f693a866cf5-1506x552.svg?w=320"
             alt="Wibmo"
-            style={{ height: '24px', width: 'auto', opacity: 0.7 }}
+            style={{ height: '24px', width: 'auto', opacity: 0.7, display: 'block', margin: '0 auto' }}
           />
         </div>
       </div>
