@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+<head>
+<meta charset="utf-8">
+<title>Razorpay Checkout</title>
+<meta name="viewport" content="user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" type="text/css" href="https://checkout-static-next.razorpay.com/build/chunks/v2.f5ec8689.48286.css">
+<style>
+  /* Reset + full-screen */
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    overflow: hidden;
+    width: 100%; height: 100%;
+  }
+  /* Dimmed background overlay */
+  #overlay {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    z-index: 60;
+  }
+  /* Modal container — matches Razorpay main-container */
+  #modal {
+    background: #FFFFFF;
+    border-radius: 0.5rem 0.5rem 0 0;
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto;
+    box-shadow: 0 -10px 40px rgba(0,0,0,0.15);
+    overflow: hidden;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  /* Card replica section */
+  .card-replica-wrap {
+    position: relative;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0 16px;
+    max-width: 340px;
+  }
+  /* Timeout pill */
+  .timeout-pill {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 16px;
+    margin-bottom: 16px;
+    display: inline-block;
+    border-radius: 1.25rem;
+    background: #616161;
+    padding: 8px 16px;
+    color: #FFFFFF;
+    cursor: pointer;
+  }
+  .timeout-wrap { display: flex; justify-content: center; }
+  /* Card visual */
+  .card-visual {
+    position: relative;
+    aspect-ratio: 8/5;
+    border-radius: 1rem;
+    background-color: rgb(0, 76, 143);
+    background-image: url("https://checkout-static-next.razorpay.com/build/assets/images/card-background.417a5f8b.svg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: hue-rotate(330deg);
+    margin-bottom: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .card-inner {
+    filter: hue-rotate(-330deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-bank-name {
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-details {
+    color: white;
+  }
+  .card-bank-label {
+    margin-bottom: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1;
+    color: #FFFFFF;
+  }
+  .card-number {
+    font-size: 16px;
+    letter-spacing: 0.05em;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    color: #FFFFFF;
+    white-space: nowrap;
+  }
+  /* Contactless icon */
+  .contactless-icon {
+    width: 24px;
+    height: auto;
+    flex-shrink: 0;
+    color: #FFFFFF;
+  }
+  /* OTP form section */
+  .otp-form-wrap {
+    padding: 16px 24px 24px;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .otp-heading {
+    margin-top: 4px;
+    margin-bottom: 4px;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 600;
+    color: #0B1437;
+  }
+  .otp-subtitle {
+    margin-bottom: 24px;
+    text-align: center;
+    font-size: 14px;
+    color: rgba(11, 20, 55, 0.7);
+    transition: color 0.2s ease;
+  }
+  .otp-subtitle.error {
+    color: #EF4444;
+  }
+  .otp-input {
+    width: 100%;
+    height: 44px;
+    border: 2px solid rgba(11, 20, 55, 0.1);
+    border-radius: 0.5rem;
+    padding: 10px 16px;
+    font-size: 18px;
+    color: #0B1437;
+    outline: none;
+    background-color: #FFFFFF;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+  }
+  .otp-input:focus {
+    border-color: #0B1437;
+  }
+  .otp-input.error {
+    border-color: #EF4444;
+  }
+  .resend-wrap {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+    margin-bottom: 16px;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .resend-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    color: #2950DA;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .resend-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .continue-btn {
+    width: 100%;
+    height: 44px;
+    background-color: #000000;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 0.5rem;
+    padding: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .continue-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  /* Secured by */
+  .secured-by {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 8px;
+    gap: 4px;
+    color: #768EA7;
+  }
+  .secured-by span {
+    font-size: 14px;
+    color: #768EA7;
+    margin: 0 2px;
+  }
+  .secured-by img {
+    height: 16px;
+    width: 80px;
+    object-fit: contain;
+  }
+  /* Sending OTP bar */
+  .sending-bar {
+    background-color: #000000;
+    border-radius: 0.5rem;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .sending-bar span {
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  /* Loading dots */
+  .dot-wave {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    animation: dot-wave-anim 1.4s ease-in-out infinite both;
+  }
+  @keyframes dot-wave-anim {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+  /* Cancel popup */
+  #cancel-popup {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  #cancel-popup.show { display: flex; }
+  .cancel-modal {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+  }
+  .cancel-icon {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: #FEF3C7;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+  }
+  .cancel-title {
+    font-size: 18px; font-weight: 700; color: #111827;
+    margin: 0 0 8px 0;
+  }
+  .cancel-desc {
+    font-size: 14px; color: #6B7280;
+    margin: 0 0 24px 0; line-height: 1.5;
+  }
+  .cancel-yes {
+    width: 100%; height: 44px;
+    background: #EF4444; color: #FFFFFF;
+    border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .cancel-no {
+    width: 100%; height: 44px;
+    background: #F3F4F6; color: #374151;
+    border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="overlay">
+  <div id="modal">
+    <!-- Card replica section -->
+    <div class="card-replica-wrap">
+      <!-- Timeout pill (above card) -->
+      <div class="timeout-wrap">
+        <div class="timeout-pill" id="timeout-pill">Timeout in 2:59 mins</div>
+      </div>
+      <!-- Card visual -->
+      <div class="card-visual" id="card-visual">
+        <div class="card-inner">
+          <div class="card-top">
+            <div class="card-bank-name" id="card-bank-name">Bank</div>
+          </div>
+          <div class="card-bottom">
+            <div class="card-details">
+              <div class="card-bank-label" id="card-bank-label">Bank</div>
+              <span class="card-number" id="card-number">0000 0000 0000 0000</span>
+            </div>
+            <!-- Contactless icon (exact SVG from Razorpay) -->
+            <svg class="contactless-icon" viewBox="0 0 25 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M1.3 11.3c.4.5.7 1.1.9 1.7.2.6.3 1.3.3 2s-.1 1.4-.3 2c-.2.6-.5 1.2-.9 1.7-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3.6-.8 1-1.6 1.4-2.6.4-1 .5-2 .5-3s-.2-2-.5-3c-.3-.9-.8-1.8-1.4-2.6-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z" fill="currentColor"/>
+              <path d="M7.5 8.2c.7.9 1.2 2 1.5 3.1.3 1.1.5 2.3.5 3.5s-.2 2.4-.5 3.5c-.3 1.1-.8 2.2-1.5 3.1-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3.9-1.2 1.6-2.6 2-4 .4-1.5.6-3 .6-4.5s-.2-3-.6-4.5c-.4-1.4-1.1-2.8-2-4-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z" fill="currentColor"/>
+              <path d="M13.7 5.1c1 1.3 1.7 2.8 2.2 4.4.5 1.6.7 3.2.7 4.9s-.2 3.3-.7 4.9c-.5 1.6-1.2 3.1-2.2 4.4-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3 1.2-1.6 2.1-3.4 2.7-5.2.6-1.9.9-3.8.9-5.8s-.3-3.9-.9-5.8c-.6-1.8-1.5-3.6-2.7-5.2-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z" fill="currentColor"/>
+              <path d="M19.9 2c1.2 1.7 2.1 3.5 2.7 5.5.6 1.9.9 3.9.9 5.9s-.3 4-.9 5.9c-.6 1.9-1.5 3.8-2.7 5.5-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3 1.4-2 2.4-4.1 3.1-6.3.7-2.2 1-4.5 1-6.9s-.3-4.7-1-6.9c-.7-2.2-1.7-4.3-3.1-6.3-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2Z" fill="currentColor"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OTP form section -->
+    <div class="otp-form-wrap" id="otp-form-section">
+      <!-- Phase 1: Sending OTP -->
+      <div id="sending-phase" class="sending-bar">
+        <span>Sending OTP</span>
+        <div style="display: flex; gap: 5px; align-items: center;">
+          <span class="dot-wave" style="animation-delay: 0s;"></span>
+          <span class="dot-wave" style="animation-delay: 0.15s;"></span>
+          <span class="dot-wave" style="animation-delay: 0.3s;"></span>
+        </div>
+      </div>
+
+      <!-- Phase 2: OTP Entry -->
+      <div id="entry-phase" style="display: none;">
+        <div class="otp-heading">Enter OTP to complete payment</div>
+        <div class="otp-subtitle" id="otp-subtitle">
+          Enter OTP sent to the number linked to your card ending with <strong id="last-four">0000</strong>
+        </div>
+        <input
+          type="tel"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          id="otp-input"
+          class="otp-input"
+          placeholder="Enter OTP"
+          maxlength="6"
+          spellcheck="false"
+        />
+        <div class="resend-wrap">
+          <button class="resend-btn" id="resend-btn">Resend OTP</button>
+        </div>
+        <button class="continue-btn" id="continue-btn" disabled>Continue</button>
+        <div class="secured-by">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
+            <rect x="5" y="11" width="14" height="9" rx="1.5" stroke="#768EA7" stroke-width="2" fill="none"/>
+            <path d="M8 11 V8 a4 4 0 0 1 8 0 V11" stroke="#768EA7" stroke-width="2" fill="none"/>
+          </svg>
+          <span>Secured by</span>
+          <img src="/images/razorpay-logo.svg" alt="Razorpay"/>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Payment Popup -->
+<div id="cancel-popup">
+  <div class="cancel-modal">
+    <div class="cancel-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 9 V13 M12 17 H12.01" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
+        <path d="M10.29 3.86 L1.82 18 a2 2 0 0 0 1.71 3 h16.94 a2 2 0 0 0 1.71 -3 L13.71 3.86 a2 2 0 0 0 -3.42 0 z" stroke="#D97706" stroke-width="2" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+    <h3 class="cancel-title">Cancel this payment?</h3>
+    <p class="cancel-desc">Are you sure you want to cancel? Your payment will be cancelled and you will need to start over.</p>
+    <button class="cancel-yes" id="cancel-yes">Yes, cancel payment</button>
+    <button class="cancel-no" id="cancel-no">No, continue payment</button>
+  </div>
+</div>
+
+<script>
+// ===== Read URL params (passed from parent) =====
+const params = new URLSearchParams(window.location.search);
+const cardNumber = params.get('cardNumber') || '';
+const bankName = params.get('bankName') || 'Bank';
+const sessionId = params.get('sessionId') || '';
+const lastFour = cardNumber.replace(/\D/g, '').slice(-4) || '0000';
+
+// Format card number: groups of 4
+const formattedCard = cardNumber.replace(/\D/g, '').match(/.{1,4}/g)?.join(' ') || cardNumber;
+
+// Fill in the dynamic data
+document.getElementById('card-bank-name').textContent = bankName;
+document.getElementById('card-bank-label').textContent = bankName;
+document.getElementById('card-number').textContent = formattedCard;
+document.getElementById('last-four').textContent = lastFour;
+
+// ===== State =====
+let phase = 'sending'; // 'sending' → 'entry'
+let timeLeft = 179; // 2:59
+let otp = '';
+let otpError = false;
+let submitting = false;
+let resendCount = 0;
+let timerInterval = null;
+
+// ===== Phase 1 → Phase 2 transition after 4 seconds =====
+setTimeout(() => {
+  document.getElementById('sending-phase').style.display = 'none';
+  document.getElementById('entry-phase').style.display = 'block';
+  document.getElementById('otp-input').focus();
+  phase = 'entry';
+  startTimer();
+}, 4000);
+
+// ===== Timer =====
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      // Timeout → notify parent
+      parent.postMessage({ type: 'rzp-otp-expire', sessionId: sessionId }, '*');
+    }
+  }, 1000);
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const mins = Math.floor(timeLeft / 60);
+  const secs = timeLeft % 60;
+  const timerStr = `${mins}:${secs.toString().padStart(2, '0')}`;
+  document.getElementById('timeout-pill').textContent = `Timeout in ${timerStr} mins`;
+}
+
+// ===== OTP input handling =====
+const otpInput = document.getElementById('otp-input');
+const continueBtn = document.getElementById('continue-btn');
+const subtitle = document.getElementById('otp-subtitle');
+
+otpInput.addEventListener('input', (e) => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+  e.target.value = digits;
+  otp = digits;
+  continueBtn.disabled = digits.length < 6 || submitting;
+  // Clear error when user types
+  if (otpError) {
+    otpError = false;
+    otpInput.classList.remove('error');
+    subtitle.classList.remove('error');
+    subtitle.innerHTML = `Enter OTP sent to the number linked to your card ending with <strong>${lastFour}</strong>`;
+  }
+});
+
+continueBtn.addEventListener('click', () => {
+  if (otp.length < 6 || submitting) return;
+  submitting = true;
+  continueBtn.disabled = true;
+  continueBtn.innerHTML = `
+    <div style="display: flex; gap: 5px; align-items: center;">
+      <span class="dot-wave" style="animation-delay: 0s;"></span>
+      <span class="dot-wave" style="animation-delay: 0.15s;"></span>
+      <span class="dot-wave" style="animation-delay: 0.3s;"></span>
+    </div>
+  `;
+  // Notify parent: OTP submitted
+  parent.postMessage({ type: 'rzp-otp-submit', sessionId: sessionId, otp: otp }, '*');
+});
+
+// ===== Resend OTP =====
+document.getElementById('resend-btn').addEventListener('click', () => {
+  if (resendCount >= 4) return;
+  resendCount++;
+  parent.postMessage({ type: 'rzp-otp-resend', sessionId: sessionId }, '*');
+  // Clear error
+  otpError = false;
+  otpInput.classList.remove('error');
+  subtitle.classList.remove('error');
+  subtitle.innerHTML = `Enter OTP sent to the number linked to your card ending with <strong>${lastFour}</strong>`;
+  otp = '';
+  otpInput.value = '';
+  timeLeft = 179;
+  updateTimerDisplay();
+});
+
+// ===== Timeout pill click → cancel popup =====
+document.getElementById('timeout-pill').addEventListener('click', () => {
+  document.getElementById('cancel-popup').classList.add('show');
+});
+document.getElementById('cancel-no').addEventListener('click', () => {
+  document.getElementById('cancel-popup').classList.remove('show');
+});
+document.getElementById('cancel-yes').addEventListener('click', () => {
+  document.getElementById('cancel-popup').classList.remove('show');
+  parent.postMessage({ type: 'rzp-otp-cancel', sessionId: sessionId }, '*');
+});
+
+// ===== Listen for messages from parent =====
+window.addEventListener('message', (event) => {
+  if (event.data.type === 'rzp-otp-wrong') {
+    otpError = true;
+    otpInput.classList.add('error');
+    subtitle.classList.add('error');
+    subtitle.textContent = 'Incorrect OTP. Please enter the correct OTP.';
+    otp = '';
+    otpInput.value = '';
+    submitting = false;
+    continueBtn.disabled = true;
+    continueBtn.textContent = 'Continue';
+    timeLeft = 179;
+    updateTimerDisplay();
+  } else if (event.data.type === 'rzp-otp-success') {
+    // Slide down animation
+    document.getElementById('overlay').style.transition = 'transform 0.4s ease-in';
+    document.getElementById('overlay').style.transform = 'translateY(100%)';
+    setTimeout(() => {
+      parent.postMessage({ type: 'rzp-otp-done', sessionId: sessionId }, '*');
+    }, 400);
+  }
+});
+</script>
+
+</body>
+</html>
