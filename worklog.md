@@ -60,3 +60,35 @@ Stage Summary:
   doesn't have a specific bank's logo (falls back to favicons, then text)
 - Browser history also updated to show `/api/razorpay/<hash>` path
 - Production build verified working
+
+---
+Task ID: v17-followup
+Agent: main (Super Z)
+Task: Remove the in-screen faux URL bar UI (the duplicate address-bar
+inside the payment screen). Keep the actual browser address-bar update
+(mydomain/api/razorpay/<hash>) which was already working.
+
+Work Log:
+- User feedback: the in-screen URL bar showing "api/razorpay/randomhash"
+  appeared as a duplicate UI element inside the payment flow — visually
+  redundant since the real browser address bar already shows the same
+  path via history.pushState.
+- Modified RazorpayUrlBar.tsx:
+  • Removed the entire visual rendering (the white bar with lock icon
+    and gray URL text)
+  • Component now returns null — renders nothing on screen
+  • Preserved the useEffect that calls window.history.pushState to
+    update the BROWSER's real address bar to /api/razorpay/<hash>
+  • Preserved the cleanup that restores original URL on unmount
+- No other files changed. PaymentFlow.tsx still imports RazorpayUrlBar
+  and renders it on all 6 payment pages — but now it renders nothing
+  visible, only does the URL side-effect.
+- Lint clean, production build successful.
+- Committed and pushed: a66c233
+
+Stage Summary:
+- In-screen faux URL bar UI removed entirely
+- Real browser address bar still shows mydomain.com/api/razorpay/<hash>
+  when payment flow is active (and restores on exit)
+- All other behavior unchanged: bank logo on OTP page, all payment
+  steps still flow correctly
