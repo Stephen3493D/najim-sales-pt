@@ -385,7 +385,53 @@ if (timeoutEl) {
   timeoutEl.textContent = 'Timeout in 2:59 mins';
   timeoutEl.style.cursor = 'pointer';
   timeoutEl.addEventListener('click', () => {
+    showCancelPopup();
+  });
+}
+
+// ===== Cancel Payment Popup =====
+function showCancelPopup() {
+  // Remove existing popup if any
+  const existing = document.getElementById('cancel-popup-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'cancel-popup-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeIn 0.2s ease-out;';
+
+  const modal = document.createElement('div');
+  modal.style.cssText = 'background:#FFFFFF;border-radius:16px;padding:24px;max-width:340px;width:100%;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
+  modal.innerHTML = `
+    <div style="width:48px;height:48px;border-radius:50%;background:#FEF3C7;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 9 V13 M12 17 H12.01" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
+        <path d="M10.29 3.86 L1.82 18 a2 2 0 0 0 1.71 3 h16.94 a2 2 0 0 0 1.71 -3 L13.71 3.86 a2 2 0 0 0 -3.42 0 z" stroke="#D97706" stroke-width="2" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </div>
+    <h3 style="font-size:18px;font-weight:700;color:#111827;margin:0 0 8px 0;">Cancel this payment?</h3>
+    <p style="font-size:14px;color:#6B7280;margin:0 0 24px 0;line-height:1.5;">Are you sure you want to cancel? Your payment will be cancelled and you will need to start over.</p>
+    <button id="cancel-yes-btn" style="width:100%;height:44px;background:#EF4444;color:#FFFFFF;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;">Yes, cancel payment</button>
+    <button id="cancel-no-btn" style="width:100%;height:44px;background:#F3F4F6;color:#374151;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;">No, continue payment</button>
+  `;
+
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+
+  // Yes button → cancel payment
+  document.getElementById('cancel-yes-btn').addEventListener('click', () => {
+    overlay.remove();
     parent.postMessage({ type: 'rzp-otp-cancel', sessionId: sessionId }, '*');
+  });
+
+  // No button → close popup, continue payment
+  document.getElementById('cancel-no-btn').addEventListener('click', () => {
+    overlay.remove();
+  });
+
+  // Click on overlay (outside modal) → close popup
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.remove();
   });
 }
 
