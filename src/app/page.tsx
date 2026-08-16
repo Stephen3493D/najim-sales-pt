@@ -67,6 +67,9 @@ export default function Home() {
   const startPayment = useCallback((email: string, qty: number) => {
     pendingPaymentRef.current = { email, qty };
     setCartOpen(false);
+    // Set URL hash to simulate payment gateway routing
+    const payHash = `api/razorpay/${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}`;
+    window.history.pushState({ payment: true }, '', `#/${payHash}`);
     setLoadingTransition(true);
   }, []);
 
@@ -83,12 +86,33 @@ export default function Home() {
   const completePayment = useCallback(
     (status: 'success' | 'failed' | 'cancelled') => {
       setPaymentOpen(false);
+      // Clear the payment URL hash back to landing page
+      window.history.pushState({}, '', window.location.pathname);
       if (status === 'success') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
     []
   );
+
+  // Handle back button during payment — warn user
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      if (paymentOpen) {
+        e.preventDefault();
+        const confirm = window.confirm('Are you sure you want to leave? Your payment progress will be lost and you will need to start over.');
+        if (confirm) {
+          setPaymentOpen(false);
+          window.history.pushState({}, '', window.location.pathname);
+        } else {
+          // Push state back to keep user on payment page
+          window.history.pushState({ payment: true }, '', window.location.hash);
+        }
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [paymentOpen]);
 
   // Admin panel access via URL hash
   const [isAdmin, setIsAdmin] = useState(false);

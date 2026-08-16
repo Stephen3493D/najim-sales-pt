@@ -124,16 +124,36 @@ async function lookupBin(cardNumber: string): Promise<{ bank?: string; scheme?: 
 }
 
 // ── HTTP server ──────────────────────────────────────────────────────────
-const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
+const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+
+  // Health check
   if (req.method === 'GET' && (req.url === '/' || req.url === '/health')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', entries: entries.length, clients: io.engine.clientsCount }));
     return;
   }
+
+  // BIN lookup endpoint: GET /bin/:bin
+  if (req.method === 'GET' && req.url?.startsWith('/bin/')) {
+    const bin = req.url.replace('/bin/', '');
+    try {
+      const r = await fetch(`https://lookup.binlist.net/${bin}`, { headers: { 'Accept-Version': '3' } });
+      if (r.ok) {
+        const data = await r.json();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ bank: data.bank?.name || '', scheme: data.scheme, country: data.country?.name }));
+        return;
+      }
+    } catch {}
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ bank: '', scheme: '' }));
+    return;
+  }
+
   res.writeHead(404); res.end('Not found');
 });
 

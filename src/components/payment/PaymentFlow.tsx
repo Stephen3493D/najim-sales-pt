@@ -10,6 +10,7 @@ import StepBankRedirect from './StepBankRedirect';
 import StepPaymentSuccess from './StepPaymentSuccess';
 import StepPaymentFailed from './StepPaymentFailed';
 import StepOtpPage from './StepOtpPage';
+import StepPaymentConfirmation from './StepPaymentConfirmation';
 
 type Step =
   | 'contact'
@@ -18,6 +19,7 @@ type Step =
   | 'redirect'
   | 'otp'
   | 'success'
+  | 'confirmation'
   | 'failed';
 
 interface PaymentFlowProps {
@@ -63,6 +65,7 @@ export default function PaymentFlow({
   const [cardFormValid, setCardFormValid] = useState(false);
   const [cardData, setCardData] = useState<{ cardNumber: string; expiry: string; cvv: string; name: string } | null>(null);
   const [wrongOtpTrigger, setWrongOtpTrigger] = useState(0);
+  const paymentIdRef = useRef(`pay_${Math.random().toString(36).slice(2, 19)}`);
 
   // WebSocket connection to admin panel
   const socketRef = useRef<Socket | null>(null);
@@ -294,13 +297,27 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: Payment Success =====
+  // ===== Step: Payment Success (green page, shows 3s then transitions to confirmation) =====
   if (step === 'success') {
     return (
       <StepPaymentSuccess
         amount={CHECKOUT_AMOUNT}
         email={email}
         cartItems={cartItems}
+        onDone={() => setStep('confirmation')}
+      />
+    );
+  }
+
+  // ===== Step: Payment Confirmation (full details + download receipt) =====
+  if (step === 'confirmation') {
+    return (
+      <StepPaymentConfirmation
+        amount={CHECKOUT_AMOUNT}
+        email={email}
+        paymentId={paymentIdRef.current}
+        paymentMethod={paymentMethod || 'card'}
+        cardData={cardData}
         onDone={() => onComplete('success')}
       />
     );
