@@ -56,7 +56,7 @@ export default function StepPaymentFailed({
   );
 }
 
-/* ===== Terminal full-screen error (PDF page 12) ===== */
+/* ===== Terminal full-screen error — matches reference screenshot ===== */
 function TerminalError({
   onContinue,
   autoTimeoutMs,
@@ -64,38 +64,53 @@ function TerminalError({
   onContinue: () => void;
   autoTimeoutMs: number;
 }) {
-  // Auto-advance to recovery modal after timeout
   useEffect(() => {
     const t = setTimeout(onContinue, autoTimeoutMs);
     return () => clearTimeout(t);
   }, [onContinue, autoTimeoutMs]);
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center px-6 rz-error-shake">
-      {/* Large red circle with exclamation mark */}
+    <div
+      className="flex-1 flex flex-col items-center justify-center"
+      style={{ backgroundColor: '#FFFFFF', padding: '24px' }}
+    >
+      {/* Red circle with white exclamation mark */}
       <div
-        className="w-28 h-28 rounded-full flex items-center justify-center mb-8"
-        style={{ backgroundColor: 'var(--rz-error)' }}
+        style={{
+          width: '100px',
+          height: '100px',
+          borderRadius: '50%',
+          backgroundColor: '#EF5350',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: '28px',
+        }}
       >
-        <AlertCircle
-          className="h-14 w-14 text-white"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        {/* Exclamation mark — vertical bar + dot */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+          <div style={{ width: '6px', height: '28px', backgroundColor: '#FFFFFF', borderRadius: '3px' }} />
+          <div style={{ width: '6px', height: '6px', backgroundColor: '#FFFFFF', borderRadius: '50%' }} />
+        </div>
       </div>
 
-      {/* Bold red uppercase headline */}
+      {/* PAYMENT FAILED — two lines, red, bold, large */}
       <h1
-        className="text-2xl font-bold uppercase tracking-wide text-center"
-        style={{ color: 'var(--rz-error)', fontFamily: 'var(--font-display)' }}
+        style={{
+          fontSize: '26px',
+          fontWeight: 700,
+          color: '#EF5350',
+          textTransform: 'uppercase',
+          textAlign: 'center',
+          lineHeight: 1.3,
+          fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          margin: 0,
+        }}
       >
-        Payment Failed
+        PAYMENT<br />FAILED
       </h1>
 
-      <p className="text-sm text-[#6B7280] mt-3 text-center">
-        Your payment could not be processed. Don&apos;t worry — no money was debited.
-      </p>
+      {/* No subtext — reference image has none */}
     </div>
   );
 }
