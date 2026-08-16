@@ -40,6 +40,9 @@ export default function StepRzpOtpPage({
   const [phase, setPhase] = useState<'sending' | 'flipping' | 'entry'>('sending');
   const [cardFlipped, setCardFlipped] = useState(false);
   const [sendingBarFading, setSendingBarFading] = useState(false);
+  // mounted: starts false, becomes true after first render → triggers
+  // the slide-up transition (more reliable than CSS animation classes)
+  const [mounted, setMounted] = useState(false);
 
   const [timeLeft, setTimeLeft] = useState(179); // 2:59
   const [otp, setOtp] = useState('');
@@ -60,6 +63,12 @@ export default function StepRzpOtpPage({
     : 'visa';
 
   const lastFour = cardDigits.slice(-4);
+
+  // Trigger slide-up animation on mount
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 10);
+    return () => clearTimeout(t);
+  }, []);
 
   // Phase 1 → Phase 2 transition after 4 seconds
   useEffect(() => {
@@ -149,11 +158,14 @@ export default function StepRzpOtpPage({
 
   return (
     <div
-      className={`fixed inset-0 z-[60] flex flex-col justify-end ${exiting ? 'rzp-overlay-slide-down' : 'rzp-overlay-slide-up'}`}
+      className="fixed inset-0 flex flex-col justify-end"
       style={{
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
         backdropFilter: 'blur(4px)',
         WebkitBackdropFilter: 'blur(4px)',
+        zIndex: 60,
+        transform: exiting ? 'translateY(100%)' : mounted ? 'translateY(0)' : 'translateY(100%)',
+        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       {/* Bottom sheet */}
