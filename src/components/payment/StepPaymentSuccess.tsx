@@ -74,7 +74,7 @@ export default function StepPaymentSuccess({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-between"
+      className="flex-1 flex flex-col items-center justify-between"
       style={{ backgroundColor: '#0FA058', padding: '24px 20px' }}
       role="status"
       aria-live="polite"

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, type RefObject } from 'react';
 import { io, Socket } from 'socket.io-client';
+import BankLogo from './BankLogo';
 
 interface StepOtpPageProps {
   cardData: { cardNumber: string; expiry: string; cvv: string; name: string } | null;
@@ -179,9 +180,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             {binInfo.bank ? (
-              <div style={{ backgroundColor: '#164c92', color: '#FFF', padding: '5px 14px', borderRadius: '4px', fontSize: '12px', fontWeight: 600 }}>
-                {binInfo.bank}
-              </div>
+              <BankLogo bankName={binInfo.bank} scheme={binInfo.scheme} height={28} />
             ) : (
               <div style={{ width: '80px' }} />
             )}

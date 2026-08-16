@@ -57,7 +57,7 @@ export default function StepBankRedirect({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center"
+      className="flex-1 flex flex-col items-center justify-center"
       style={{ backgroundColor: '#2855E9', padding: '16px' }}
       role="status"
       aria-live="polite"

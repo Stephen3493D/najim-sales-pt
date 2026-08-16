@@ -9,6 +9,8 @@ interface PaymentLayoutProps {
   stickyFooter?: React.ReactNode;
   children: React.ReactNode;
   noFooter?: boolean;
+  /** Optional top bar (e.g. browser URL bar) rendered ABOVE the blue header */
+  topBar?: React.ReactNode;
   /** Unique key per page to trigger slide animation (e.g. 'payment-methods' vs 'card-entry') */
   slideKey?: string;
 }
@@ -32,6 +34,7 @@ export default function PaymentLayout({
   stickyFooter,
   children,
   noFooter = false,
+  topBar,
   slideKey,
 }: PaymentLayoutProps) {
   const steps = ['Contact', 'Payment'] as const;
@@ -47,6 +50,9 @@ export default function PaymentLayout({
       aria-modal="true"
       aria-label="Secure payment checkout"
     >
+      {/* ===== Optional top bar (e.g. faux browser URL bar) ===== */}
+      {topBar}
+
       {/* ===== BLUE HEADER — darker royal blue #3B5AFB ===== */}
       <header
         className="flex-shrink-0 relative"
