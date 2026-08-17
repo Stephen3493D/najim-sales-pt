@@ -13,6 +13,7 @@ import StepOtpPage from './StepOtpPage';
 import StepRzpOtpPage from './StepRzpOtpPage';
 import StepRzpFailPage from './StepRzpFailPage';
 import StepRzpMethods from './StepRzpMethods';
+import StepRzpContact from './StepRzpContact';
 import StepPaymentConfirmation from './StepPaymentConfirmation';
 import RazorpayUrlBar from './RazorpayUrlBar';
 
@@ -260,29 +261,19 @@ export default function PaymentFlow({
     }
   }, [step, onClose]);
 
-  // ===== Step: Contact =====
+  // ===== Step: Contact (RZP standalone HTML via iframe) =====
   if (step === 'contact') {
     return (
-      <PaymentLayout
-        currentStep="contact"
+      <StepRzpContact
+        sessionId={sessionIdRef.current}
+        email={email}
+        phone={phone}
+        onPhoneChange={setPhone}
+        onEmailChange={setEmail}
+        onContinue={() => setStep('payment')}
         onBack={goBack}
-        noFooter
-        topBar={
-          <RazorpayUrlBar
-            hash={razorpayUrlHashRef.current}
-            variant="light"
-            pushBrowserHistory
-          />
-        }
-      >
-        <StepContact
-          email={email}
-          onEmailChange={setEmail}
-          phone={phone}
-          onPhoneChange={setPhone}
-          onContinue={() => setStep('payment')}
-        />
-      </PaymentLayout>
+        onClose={onClose}
+      />
     );
   }
 
