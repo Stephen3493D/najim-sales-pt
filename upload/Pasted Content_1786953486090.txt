@@ -1,0 +1,651 @@
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <meta http-equiv="X-UA-Compatible" content="ie=edge">
+   <link rel="stylesheet" id="cssLink" type="text/css" href="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/axisb/css/emi.css" class="native-dark-class-original">
+   <title>wibmo</title>
+   <script>
+
+
+
+
+
+
+
+function cancel() {
+         console.log("inside cancel() jquery request");
+         document.getElementById("formReqType").value = "CANCEL";
+         document.getElementById("enterOtpForm").action = 'https://secureaxis-acs2ui-b1-indmum-mumrdc.axis.bank.in/v1/acs/services/browser/creq/L/8111/c3a0b741-9a10-11f1-9aa7-7be0c64b73e3';
+         document.getElementById("enterOtpForm").submit();
+      }
+
+
+
+
+
+
+
+function resendOTP() {
+         console.log("inside resendOTP() jquery request");
+         document.getElementById("formReqType").value = "RESEND";
+         document.getElementById("enterOtpForm").action = 'https://secureaxis-acs2ui-b1-indmum-mumrdc.axis.bank.in/v1/acs/services/browser/creq/L/8111/c3a0b741-9a10-11f1-9aa7-7be0c64b73e3';
+         document.getElementById("enterOtpForm").submit();
+      }
+
+
+
+
+
+
+
+    function enterOTP() {
+        console.log("inside enterOTP() jquery request");
+        var otpPinValue = document.forms["myForm"]["otpValue"];
+        var emiOtpValue = document.forms["myForm"]["emiValue"];
+        if (emiSectionEnabled == "Y") {
+            console.log(emiOtpValue);
+            var emiOtpValueTrue = "";
+            console.log(emiOtpValueTrue);
+            for (let i = 0; i < emiOtpValue.length; i++) {
+                console.log(emiOtpValue[i].checked);
+                if (emiOtpValue[i].checked == true) {
+                    emiOtpValueTrue = "Yes";
+                }
+            }
+            console.log(emiOtpValueTrue);
+        }
+        var confirmEmi = document.getElementById("confirmEmi");
+        if (otpPinValue.value == null || otpPinValue.value == "") {
+            document.getElementsByClassName("err-container")[0].style.display = "block";
+            document.getElementsByClassName("err-container")[0].innerText =
+                "Please enter OTP!!";
+            otpPinValue.select();
+            return false;
+        }
+        if (otpPinValue.value.length < 6) {
+            document.getElementsByClassName("err-container")[0].style.display = "block";
+            document.getElementsByClassName("err-container")[0].innerText =
+                "Please enter 6 digit!!";
+            otpPinValue.select();
+            return false;
+        }
+        if (
+            emiSectionEnabled == "Y" &&
+            emiOtpValueTrue == "Yes" &&
+            confirmEmi.checked == false
+        ) {
+            document.getElementsByClassName("err-container")[0].style.display = "block";
+            document.getElementsByClassName("err-container")[0].innerText = "Dear Customer, kindly check on the Terms & Conditions to complete the transaction";
+            return false;
+        }
+        document.forms["myForm"]["otpTrigger"].value = false;
+        document.forms["myForm"]["formReqType"].value = "SUBMIT";
+        document.forms["myForm"].action = "https://secureaxis-acs2ui-b1-indmum-mumrdc.axis.bank.in/v1/acs/services/browser/creq/L/8111/c3a0b741-9a10-11f1-9aa7-7be0c64b73e3";
+        document.forms["myForm"].submit();
+    }
+
+
+
+
+
+
+
+function ValidateForm() {
+         var x = document.forms["enterOtpForm"]["otpValue"].value;
+         if (x == "" || x == null) {
+            document.getElementsByClassName("err-container")[0].style.display = "block";
+            document.getElementsByClassName("err-container")[0].innerHTML = "Please enter the OTP.";
+            return false;
+         } else if (x.length < 6) {
+            document.getElementsByClassName("err-container")[0].style.display = "block";
+            document.getElementsByClassName("err-container")[0].innerHTML = "OTP you received cannot be less than 6 digits.";
+            return false;
+         }
+      }
+
+
+
+
+
+
+
+function timedOut() {
+         console.log("inside timedOut() jquery request");
+         document.getElementById("formReqType").value = "TIMEOUT";
+         document.getElementById("enterOtpForm").action = 'https://secureaxis-acs2ui-b1-indmum-mumrdc.axis.bank.in/v1/acs/services/browser/creq/L/8111/c3a0b741-9a10-11f1-9aa7-7be0c64b73e3';
+         document.getElementById("enterOtpForm").submit();
+      }
+
+
+
+
+
+
+
+function myFunction(ele) {
+         var srcElement = document.getElementById(ele);
+         if (srcElement != null) {
+            if (srcElement.style.display == "block") {
+               srcElement.style.display = 'none';
+            } else {
+               srcElement.style.display = 'block';
+            }
+            return false;
+         }
+      }
+
+
+
+
+
+
+
+function isNumber(evt) {
+         evt = (evt) ? evt : window.event;
+         var charCode = (evt.which) ? evt.which : evt.keyCode;
+         if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+            return false;
+         }
+         return true;
+      }
+   </script><link type="text/css" rel="stylesheet" id="dark-mode-custom-link"><link type="text/css" rel="stylesheet" id="dark-mode-general-link"><style lang="en" type="text/css" id="dark-mode-custom-style"></style><style lang="en" type="text/css" id="dark-mode-native-style"></style><style lang="en" type="text/css" id="dark-mode-native-sheet"></style>
+   <script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/jquery.min.js" type="text/javascript"></script>
+<script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/enTrack.js" type="text/javascript"></script>
+	<script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/jstz-1.0.4.min.js" type="text/javascript"></script>
+	<script>
+
+
+
+
+
+
+
+	function sendDeviceId(deviceid){
+    $(document).ready(
+
+
+
+
+
+
+
+function(){
+                let hostname = window.location.hostname;
+                hostname = "https://" + hostname + "/v1/acs/services/saveDeviceid"
+				//hostname = "http://localhost:6425/v1/acs/services/saveDeviceid"
+                var acctId = `${acctId}`;
+                let acctId2 = "";
+                let creqStr = "eyJhY3NUcmFuc0lEIjoiYzNhMGI3NDEtOWExMC0xMWYxLTlhYTctN2JlMGM2NGI3M2UzIiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiMTRkNmVlODgtODYwOS00NGI5LWE0ODktMjJhYmQ3OWE4MzZkIn0=";
+                console.log(creqStr);
+                console.log(acctId2);
+                $.post(hostname,
+                {
+                acctId:acctId ,
+                creqStr:creqStr,
+                deviceId:deviceid,
+                bankId:8111
+                })
+            });	
+}			
+   </script>
+	<script language="JavaScript" type="text/javascript">
+		var enTrack_id  = 'enTrack';
+		var enTrack_key = 'enTrace';
+		var enTrack_val = '';
+		var currentNano = Math.round(window.performance.timing.navigationStart + window.performance.now());
+		var randomDigit = ""+currentNano+""+ Math.floor(Math.random() * 10)+""+currentNano;
+
+
+
+
+
+
+
+function createCookie(value) {
+            console.log("createCookie");
+			var date = new Date();
+			date.setTime(date.getTime()+(20*365*24*60*60*1000));
+			var expires = "; expires="+date.toGMTString();
+			document.cookie = enTrack_key+"="+value+expires+";path=/; SameSite=None; Secure ";
+            console.log("device id cookie",value ," ",expires);
+		}
+
+
+
+
+
+
+
+function readTOS() {
+			var datetime= new Date();
+			var timezoneOffSet = datetime.getTimezoneOffset();
+			return timezoneOffSet;
+		}
+
+
+
+
+
+
+
+function readTz() {			
+			var timezone = jstz.determine();			
+			return timezone.name();
+		}
+
+
+
+
+
+
+
+function readCookie() {
+			var nameEQ = enTrack_key + "=";
+			var ca = document.cookie.split(';');
+			for(var i=0;i < ca.length;i++) {
+				var c = ca[i];
+				while (c.charAt(0)==' ') c = c.substring(1,c.length);
+				if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length,c.length);
+			}
+			return null;
+		}
+
+
+
+
+
+
+
+function eraseCookie(name) {
+			createCookie(name,"",-1);
+		}
+
+
+
+
+
+
+
+function keyGen(){
+			if(enTrack_val == ''){
+				return randomDigit;
+			}
+			return enTrack_val;
+		}
+
+
+
+
+
+
+
+function checkLocal(){
+            console.log("checkLocal");
+			if(readCookie() == null){
+				createCookie(keyGen());
+			}
+		}
+
+
+
+
+
+
+
+function cookieCheck(){
+			var cookieEnabled=(navigator.cookieEnabled)? true : false;
+			//if not IE4+ nor NS6+
+			if (typeof navigator.cookieEnabled=="undefined" && !cookieEnabled){ 
+				document.cookie="testcookie"
+				cookieEnabled=(document.cookie.indexOf("testcookie")!=-1)? true : false;
+			}
+			return cookieEnabled? 1 : 0;
+		}
+	</script>	
+	<script language="JavaScript" type="text/javascript">
+        console.log("cookie code running");
+        var creqTridentCall = "";
+        console.log("deviceIdRbaCall",creqTridentCall);
+			// js generating deviceID
+			checkLocal();
+			try{
+                if(creqTridentCall==="Y")
+				    sendDeviceId(readCookie());
+                else
+                    console.log("device id already sent");
+			}catch(err){
+                console.log(err);
+			}
+	</script>
+   <style>
+      .card-heading h1 {
+         margin-top: 0px !important;
+      }
+    input[type="tel"].input-field {
+         font-family: Arial, Helvetica, sans-serif;
+         width: 100%;
+         padding: 12px 16px;
+         margin: 10px 0;
+         display: inline-block;
+         color: #2860c8;
+         font-weight: bold;
+         border: 1px solid #ccc;
+         border-radius: 5px;
+         box-sizing: border-box;
+         font-size: 14px;
+         letter-spacing: 6px;
+         -webkit-text-security: disc;
+         text-security: disc;
+      }
+   </style>
+</head>
+<body>
+   <div class="flex-container">
+      <div class="row">
+         <div class="flex-header">
+            <div class="flex-item1">
+               <img id="renderImage" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/axisb/images/axisb_logo.jpg">
+            </div>
+            <div class="flex-item2">
+               <img id="leftLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/visa/images/visa_logo.jpg">
+            </div>
+         </div>
+         <div class="main-content">
+            <div class="card-details">
+               <div class="form_set_1">
+                  <div class="card-heading">
+                     <h1 id="headerTxt">Purchase Authentication</h1>
+                  </div>
+                  <p class="hei mid-content"><span id="option1" style="display: none;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX6525 and email ID. You are paying merchant Drogo the amount of ₹INR&nbsp;28,999.00 on Mon Aug 17 13:23:42 IST 2026.</span> <span id="option2" style="display: block;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX6525. You are paying merchant Drogo the amount of ₹INR&nbsp;28,999.00 on Mon Aug 17 13:23:42 IST 2026.</span></p>
+           <form name="myForm" id="enterOtpForm" onsubmit="return enterOTP()" method="post" required="">
+                  <div class="form_set_2">
+                     <div class="otp-box">
+                        <label class="lbl1" id="inputLabel">Enter your code below:</label>
+                       <input class="input-field" type="tel" name="otpValue" maxlength="6" value="" onkeypress="return isNumber(event)" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                     </div>
+                     <div class="err-container" style="display: none;color: red;margin-top: -7px;justify-content: safe;font-family: Arial,Helvetica,sans-serif;font-size: 12px;line-height: 22px;text-align: center;border-radius: 3px">
+                        <span class="error-cls">Please enter the OTP.</span>
+                     </div>
+                     <div class="emiSection" id="emiSection" style="display: none;">
+                        <p class="text__style__01">
+                            Convert this transaction to EMI by selecting suitable EMI
+                            tenure. Please do not choose an EMI tenure if you do not wish
+                            to convert the transaction in EMI or if you have already
+                            selected EMI option at the merchant site.
+                        </p>
+                        <div class="emi-section-select">
+                            <h2>Select EMI Tenure</h2>
+                            <div class="emi_tenure">
+                                <ul id="emiList">
+                                </ul>
+                            </div>
+                            <p class="fee_text">
+                                Processing fee -  of Transaction Amount or Rs 250 whichever is higher and Max capping of Rs 1500.GST on Interest and Processing Fee will be charged separately.
+                            </p>
+                        </div>
+                        <p class="text__style__02" id="confirmEmiSection" style="display: none">
+                            <input type="checkbox" id="confirmEmi"> I have read the
+                            terms and conditions mentioned below and
+                            I accept the facility available at the discretion of AXIS BANK.
+                        </p>
+                    </div>
+                     <button class="submit" id="submitBtn" type="submit">CONFIRM</button>
+                     <div class="two-button">
+                        <button class="resendcode" id="otpResend" type="reset" onclick="javascript: resendOTP()">RESEND</button>
+                        <button class="cancel" id="otpReset" type="reset" onclick="javascript: cancel()">CANCEL</button>
+                     </div>
+                  </div>
+                  <div class="timer-container">
+                     <span class="timer-cls">The page will automatically timeout after 420 seconds.</span>
+                  </div>
+                  <div class="two-links" onclick="myFunction('myDIV')">
+                     <span class="need-help" id="whyInfoLabel">Need some help?</span>
+                     <span style="cursor:pointer;text-align: right;" class="plus-minus">+</span>
+                  </div>
+                  <div id="myDIV" style="display: none;">Contact the Bank for more information.</div>
+				  <div id="confirmEmiSectionTAndC" style="display: none">
+				  <div class="two-links" onclick="myFunctionCheck('termsAndConditions')">
+                     <span class="need-help" id="termsAndCond">Terms &amp; Conditions</span>
+                     <span style="cursor:pointer;text-align: right;" class="plus-minus-sign">+</span>
+                  </div>
+				  </div>
+				  <div id="termsAndConditions" style="display: none;"><ul><li>Request for conversion of transaction into EMI will be processed only if the request for the same is received within 60 days from the date of purchase
+</li><li>A one-time Processing fee of 2% (minimum Rs 250) of the transaction value will be charged. If the value of processing fee exceeds Rs 1500, the differential will be credited back to the customer's credit card
+</li><li>The Equated Monthly Instalment (EMI) amount will be billed to the credit card every month on the same date as the first instalment date
+</li><li>The entire EMI amount will be included in calculation of Minimum Amount Due payable by the cardholder
+</li><li>EDGE REWARD Points/ EDGE Miles/ cashback and all kind of reward points will be debited for credit card transactions which are converted to EMI. In case of cancellation of the EMI transaction, reward points/ cashback shall not be credited back for the original transaction.
+</li><li>During the running period of EMI's, Axis Bank Credit Card cannot be closed. However, if it is closed (either by customer or by the Bank) before all installments have been posted, the outstanding EMI principal amount will be debited to the card account as one consolidated amount and regular interest applicable to the credit card shall be charged.
+</li><li>If customer opts for foreclosure or cancellation of EMI facility, customer will have to inform the customer service of Axis bank for discontinuing the EMI facility. The cancellation will not be automated. EMI cancellation request should be given at least 1 working day before the due date.
+</li><li>Pre-payment charges on foreclosure of the EMI facility will apply at the rate of 3% on the outstanding principal amount of the loan or Rs. 300 whichever is higher.
+</li><li>With effect from 15th November 2023 or later, if a Loan facility/Loan is foreclosed by the Cardholder during the Loan facility/Loan tenure, the Cardholder shall be liable to repay Total Outstanding due (including the principal outstanding, foreclosure charge and the interest on the loan for the actual number of days till closure) from the last billing date till the date of closure of Loan Facility/Loan, to the Bank. In such a scenario, the following shall be the entries in the card statement for the interest charge:
+</li></ul>&emsp;&nbsp;&nbsp;1.A = Interest shall be debited for the entire remaining loan tenure (i.e., last billing        date till the date of closure of Facility tenure)
+<br>&emsp;&nbsp;&nbsp;2.	B = Interest pertaining to period post loan foreclosure (i.e., foreclosure date to the date of closure of Facility tenure) shall be credited on the card account 
+<ul><li>Effectively, the net interest i.e., (A-B) shall be billed to the customer for the number of days since last billing date to loan foreclosure date. Please read the above T&amp; C in conjunction with the detailed MITC as mentioned in Axis Bank website.
+</li><li>Axis Bank reserves the right to foreclose the loan and debit the entire outstanding amount to customers credit card statement if the customer defaults on payment of two consecutive EMIs.
+</li><li>Any requests by add-on cardholders will be billed to the primary card.
+</li><li>No request for changes in the billing cycle shall be entertained during the entire loan period. The loan period is defined as the loan tenure selected by the cardholder at the time of request.
+</li><li>GST will be applicable on Processing Fee, Foreclosure fee and interest amount and will be billed in the same statement in which the above charges are levied.
+</li><li>Axis Bank reserves the right at any time without previous notice to add, alter, modify, change or vary all or any of these Terms and Conditions or to replace, wholly or in part, this scheme by another scheme, whether similar to this scheme or not, or to withdraw it altogether. Which if done shall be binding on the cardholder and the cardholder shall abide by the said rules. If withdrawn, those who have opted shall continue to get the right to pay through EMIs for the already approved conversion.
+</li><li>The Bank may at its sole discretion accept or reject the EMI conversion request without assigning any reason whatsoever
+</li><li>The participants will not hold Axis Bank responsible for or liable for, any actions, claims, demands, losses, damages, costs, charges, and expenses that a participant may suffer, sustain or incur by way of this scheme.
+</li><li>All and any disputes arising from the EMI facility shall be subject to the exclusive jurisdiction of the courts of Mumbai Jewelry/Gold transaction are not eligible for EMI conversion
+</li><li>EMI facility is not available for Corporate Cards
+</li><li>If EMI conversion is done through Mobile Banking Application, SMS will be received on registered mobile number on Mobile Banking Application
+</li><li>EMI facility is Prohibited on dealing in Virtual Currencies (VCs)
+</li><li>At a given time customer can have maximum of 60 active Transaction EMIs
+</li><li>No foreclosure charges will be levied if EMI is cancelled within 30 days of booking (EMI), but processing fees charged will not be reversed.
+</li><li>In case multiple transactions with the same amount on a particular date are requested for EMI conversion on the OTP page, the request will not be executed. Kindly login to our Mobile Bank App, open to convert your spends into EMI once the transaction is settled.
+</li><li>If EMI conversion is requested on the OTP page, the request will be processed once the transaction is settled by the merchant. The EMI conversion will be subject to the Axis Bank’s internal policies.<br><br></li></ul></div>
+                  <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiYzNhMGI3NDEtOWExMC0xMWYxLTlhYTctN2JlMGM2NGI3M2UzIiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiMTRkNmVlODgtODYwOS00NGI5LWE0ODktMjJhYmQ3OWE4MzZkIn0=">
+                  <input type="hidden" name="formReqType" id="formReqType">
+				  <input type="hidden" name="browserFingerprint" value="eyJ1c2VyLWFnZW50Ijp7InZhbHVlIjoiTW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NCkgQXBwbGVXZWJLaXQvNTM3LjM2IChLSFRNTCwgbGlrZSBHZWNrbykgQ2hyb21lLzE1MS4wLjAuMCBTYWZhcmkvNTM3LjM2Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJhcHAtdmVyc2lvbiI6eyJ2YWx1ZSI6IjUuMCAoV2luZG93cyBOVCAxMC4wOyBXaW42NDsgeDY0KSBBcHBsZVdlYktpdC81MzcuMzYgKEtIVE1MLCBsaWtlIEdlY2tvKSBDaHJvbWUvMTUxLjAuMC4wIFNhZmFyaS81MzcuMzYiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMiOnsidmFsdWUiOiJEZXRlY3RlZCA1IHBsdWdpbnMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMtcHJvdG90eXBlIjp7InZhbHVlIjoiUGx1Z2luQXJyYXkgYW5kIFBsdWdpbiBwcm90b3R5cGUgYXJlIGNvbnNpc3RlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUiOnsidmFsdWUiOiJEZXRlY3RlZCAyIG1pbWUgdHlwZXMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUtcHJvdG90eXBlIjp7InZhbHVlIjoiTWltZVR5cGVBcnJheSBhbmQgTWltZVR5cGUgcHJvdG90eXBlIGFyZSBjb25zaXN0ZW50Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJsYW5ndWFnZXMiOnsidmFsdWUiOiJEZXRlY3RlZCAyIGxhbmd1YWdlcyBhbmQgdXNpbmcgZW4tVVMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIndlYmRyaXZlciI6eyJ2YWx1ZSI6Ik1pc3Npbmcgd2ViZHJpdmVyIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJ0aW1lLWVsYXBzZSI6eyJ2YWx1ZSI6IlRpbWUgZWxhcHNlZCB0byBjbG9zZSBhbGVydDogMCAoPCAzMCkiLCJzdGF0dXMiOiJoZWFkbGVzcyJ9LCJjaHJvbWUtZWxlbWVudCI6eyJ2YWx1ZSI6IkNocm9tZSBlbGVtZW50IHByZXNlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBlcm1pc3Npb24iOnsidmFsdWUiOiJQZXJtaXNzaW9uIHN0YXR1cyBpcyBcInByb21wdFwiIGFuZCBub3RpZmljYXRpb24gcGVybWlzc2lvbiBpcyBcImRlZmF1bHRcIiIsInN0YXR1cyI6ImhlYWRmdWwifSwiZGV2dG9vbCI6eyJ2YWx1ZSI6Ik5vdCB1c2luZyBkZXZ0b29scyBwcm90b2NvbCIsInN0YXR1cyI6ImhlYWRmdWwifSwiaW1hZ2UiOnsidmFsdWUiOiJCcm9rZW4gaW1hZ2UgaGFzIHdpZHRoIDAgYW5kIGhlaWdodCAwIiwic3RhdHVzIjoidW5rbm93biJ9LCJvdXRlciI6eyJ2YWx1ZSI6Ik91dGVyaGVpZ2h0OiA2MzggYW5kIG91dGVyd2lkdGg6IDkxNCIsInN0YXR1cyI6ImhlYWRmdWwifSwiY29ubmVjdGlvbi1ydHQiOnsidmFsdWUiOiJDb25uZWN0aW9uLXJ0dDogMzUwIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJtb3VzZS1tb3ZlIjp7InZhbHVlIjoiTW92ZW1lbnRYIGFuZCBtb3ZlbWVudFkgdmFyeSBpbiBtb3VzZSBldmVudHMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInN1bW1hcnkiOnsiaXNIZWFkbGVzcyI6ZmFsc2UsImNvbmZpZGVuY2UiOjg4LCJoZWFkbGVzc0NvdW50IjoxLCJoZWFkZnVsQ291bnQiOjE0LCJ1bmRlZmluZWRDb3VudCI6MSwidGltZXN0YW1wIjoiMjAyNi0wOC0xN1QwNzo1Mzo0Ny44NzdaIn19">
+		<center><p>
+		Powered by <br>
+		<img id="footerRightLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/common/images/wibmo_logo.png" width="65" height="25">
+		</p></center>
+               <input type="hidden" id="authContext" name="authContext" value="eyJpc0lmcmFtZSI6ZmFsc2UsImlzUmVkaXJlY3QiOnRydWUsInBhcmVudE9yaWdpbiI6bnVsbCwiY29udGV4dFR5cGUiOiJSRURJUkVDVCIsInRpbWVzdGFtcCI6IjIwMjYtMDgtMTdUMDc6NTM6NDUuODc4WiIsInVzZXJBZ2VudCI6Ik1vemlsbGEvNS4wIChXaW5kb3dzIE5UIDEwLjA7IFdpbjY0OyB4NjQpIEFwcGxlV2ViS2l0LzUzNy4zNiAoS0hUTUwsIGxpa2UgR2Vja28pIENocm9tZS8xNTEuMC4wLjAgU2FmYXJpLzUzNy4zNiIsInJlZmVycmVyIjoiaHR0cHM6Ly9hcGkucmF6b3JwYXkuY29tLyIsIndpbmRvd0RpbWVuc2lvbnMiOnsiaW5uZXJXaWR0aCI6OTAwLCJpbm5lckhlaWdodCI6NTY2LCJvdXRlcldpZHRoIjo5MTQsIm91dGVySGVpZ2h0Ijo2Mzh9LCJwb3NzaWJsZUlmcmFtZSI6dHJ1ZX0="><input type="hidden" id="contextType" name="contextType" value="REDIRECT"></form>
+            </div>
+         </div>
+      </div>
+   </div>
+</div>
+   <script>
+
+
+
+
+
+
+
+function isNumber(evt) {
+         evt = (evt) ? evt : window.event;
+         var charCode = (evt.which) ? evt.which : evt.keyCode;
+         if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+            return false;
+         }
+         return true;
+      }
+   var mobileNumber = "XXXXXX6525";
+      var emailId = "";
+      var emailTrim = emailId.trim();
+      var option1 = document.getElementById("option1");
+      var option2 = document.getElementById("option2");
+      if (mobileNumber && emailTrim) {
+         if (option1) {
+            option1.style.display = "block";
+         } if (option2) {
+            option2.style.display = "none";
+         }
+      } if (mobileNumber && !emailTrim) {
+         if (option1) {
+            option1.style.display = "none";
+         }
+         if (option2) {
+            option2.style.display = "block";
+         }
+      }
+
+
+
+
+
+
+
+function myFunction(ele) {
+         var srcElement = document.getElementById(ele);
+         var plusMinus = document.getElementsByClassName("plus-minus")[0].innerHTML;
+         if (plusMinus == "+") {
+            document.getElementsByClassName("plus-minus")[0].innerHTML = "-";
+         } else {
+            document.getElementsByClassName("plus-minus")[0].innerHTML = "+";
+         }
+         if (srcElement != null) {
+            if (srcElement.style.display == "block") {
+               srcElement.style.display = "none";
+            } else {
+               srcElement.style.display = "block";
+            }
+            return false;
+         }
+      }
+
+
+
+
+
+
+
+	  function myFunctionCheck(ele) {
+         var srcElement = document.getElementById(ele);
+         var plusMinus = document.getElementsByClassName("plus-minus-sign")[0].innerHTML;
+         if (plusMinus == "+") {
+            document.getElementsByClassName("plus-minus-sign")[0].innerHTML = "-";
+         } else {
+            document.getElementsByClassName("plus-minus-sign")[0].innerHTML = "+";
+         }
+         if (srcElement != null) {
+            if (srcElement.style.display == "block") {
+               srcElement.style.display = "none";
+            } else {
+               srcElement.style.display = "block";
+            }
+            return false;
+         }
+      }
+      var limit = 0;
+      var stopTimer = 0;
+      var pageTimeoutValue = (parseInt("420") || 5000000) * 1000;
+
+
+
+
+
+
+
+function doTimer() {
+         if (stopTimer != 0) {
+            return;
+         }
+         if (limit < 10) {
+            limit++;
+            the_timeout = setTimeout("doTimer();", (pageTimeoutValue) / (10));
+         } else {
+            timedOut();
+         }
+      }
+      doTimer();
+      var emiSectionEnabled = "N";
+        //var emiSectionEnabled = "Y";
+        //var emiSectionEnabled = "Y";
+        if (emiSectionEnabled == "Y") {
+            document.getElementById("emiSection").style.display = "block";
+            var emiValue = "";
+            emiValue = JSON.parse(emiValue.replace(/&quot;/g, '"'));
+			if (emiValue && emiValue.emi && Array.isArray(emiValue.emi)) {
+				const allHaveMonthProperty = emiValue.emi.every(item => 
+				  'month' in item
+				);
+				if (allHaveMonthProperty) {
+				  emiValue.emi.sort((a, b) => b.month - a.month);
+				}
+			}
+            console.log(emiValue);
+            for (let i = 0; i < emiValue.emi.length; i++) {
+                let emiList = document.createElement("li");
+                emiList.setAttribute("onclick", "select(" + emiValue.emi[i].id + ")");
+                let emiListFullSelecter = document.createElement("span");
+                emiListFullSelecter.setAttribute("class", "emiList_full_selecter");
+                let emiList_label = document.createElement("label");
+                let emiList_header = document.createElement("p");
+                emiList_header.setAttribute("class", "emi-tenure-header");
+                let emiList_header_span_1 = document.createElement("span");
+                emiList_header_span_1.innerText = "Tenure";
+                let emiList_header_span_2 = document.createElement("span");
+                emiList_header_span_2.innerText =
+                    emiValue.emi[i].month + " " + "Months";
+                let emiList_input = document.createElement("input");
+                emiList_input.setAttribute("type", "checkbox");
+                emiList_input.setAttribute("value", emiValue.emi[i].month);
+                emiList_input.setAttribute("id", emiValue.emi[i].id);
+                emiList_input.setAttribute("class", "checkbox");
+                emiList_input.setAttribute("name", "emiValue");
+                let emiList_footer = document.createElement("p");
+                emiList_footer.setAttribute("class", "emi-tenure-footer");
+                let emiList_footer_span_1 = document.createElement("span");
+                emiList_footer_span_1.innerText = "EMI - " + "₹ " +emiValue.emi[i].amount;
+                let emiList_footer_span_2 = document.createElement("span");
+                emiList_footer_span_2.innerText = "Interest Rate - " + emiValue.emi[i].interestRate + "";
+                emiList.appendChild(emiListFullSelecter);
+                emiList.appendChild(emiList_label);
+                emiList_label.appendChild(emiList_header);
+                emiList_header.appendChild(emiList_header_span_1);
+                emiList_header.appendChild(emiList_header_span_2);
+                emiList_label.appendChild(emiList_input);
+                emiList_label.appendChild(emiList_footer);
+                emiList_footer.appendChild(emiList_footer_span_1);
+                emiList_footer.appendChild(emiList_footer_span_2);
+                document.getElementById("emiList").appendChild(emiList);
+            }
+        } else {
+            document.getElementById("emiSection").style.display = "none";
+        }
+
+
+
+
+
+
+
+function select(value) {
+            var selectCheckBox = document.getElementsByClassName("checkbox");
+            var selectCheckBoxId = document.getElementById(value);
+            var confirmEmiSection = document.getElementById("confirmEmiSection");
+			var confirmEmiSectionTAndC = document.getElementById("confirmEmiSectionTAndC");
+            var confirmEmi = document.getElementById("confirmEmi");
+            if (selectCheckBoxId.checked != true) {
+                for (let i = 0; i < selectCheckBox.length; i++) {
+                    selectCheckBox[i].checked = false;
+                }
+                selectCheckBoxId.checked = true;
+                confirmEmiSection.style.display = "block";
+				confirmEmiSectionTAndC.style.display = "block";
+            } else {
+                selectCheckBoxId.checked = false;
+                confirmEmiSection.style.display = "none";
+				confirmEmiSectionTAndC.style.display = "none";
+                confirmEmi.checked = false;
+            }
+        }
+   </script>
+
+
+<script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/detect_headless_poc.js" type="text/javascript"></script><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 2 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 638 and outerwidth: 914</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 350</td></tr><tr id="mouse-move" class="headful"><td>Mouse Move</td><td id="mouse-move-result">MovementX and movementY vary in mouse events</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 2 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 638 and outerwidth: 914--><!--connection-rtt-result: Connection-rtt: 350--><!--mouse-move-result: Move your mouse--><!--permission-result: Permission status is "prompt" and notification permission is "default"--><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 2 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 672 and outerwidth: 1280</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 100</td></tr><tr id="mouse-move" class="undefined"><td>Mouse Move</td><td id="mouse-move-result">Move your mouse</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 2 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 672 and outerwidth: 1280--><!--connection-rtt-result: Connection-rtt: 100--><!--mouse-move-result: Move your mouse--><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 5 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 752 and outerwidth: 1280</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 200</td></tr><tr id="mouse-move" class="undefined"><td>Mouse Move</td><td id="mouse-move-result">Move your mouse</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 5 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 752 and outerwidth: 1280--><!--connection-rtt-result: Connection-rtt: 200--><!--mouse-move-result: Move your mouse--><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 3 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 672 and outerwidth: 1280</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 50</td></tr><tr id="mouse-move" class="undefined"><td>Mouse Move</td><td id="mouse-move-result">Move your mouse</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 3 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 672 and outerwidth: 1280--><!--connection-rtt-result: Connection-rtt: 50--><!--mouse-move-result: Move your mouse--><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 5 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 672 and outerwidth: 1280</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 100</td></tr><tr id="mouse-move" class="undefined"><td>Mouse Move</td><td id="mouse-move-result">Move your mouse</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 Edg/145.0.0.0--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 5 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 672 and outerwidth: 1280--><!--connection-rtt-result: Connection-rtt: 100--><!--mouse-move-result: Move your mouse--><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 2 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 1152 and outerwidth: 1920</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 100</td></tr><tr id="mouse-move" class="undefined"><td>Mouse Move</td><td id="mouse-move-result">Move your mouse</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 2 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 1152 and outerwidth: 1920--><!--connection-rtt-result: Connection-rtt: 100--><!--mouse-move-result: Move your mouse-->
+
+
+<!--permission-result: Permission status is "prompt" and notification permission is "default"--><!--image-result: Broken image has width 0 and height 0-->
+<!--permission-result: Permission status is "prompt" and notification permission is "default"--><!--image-result: Broken image has width 0 and height 0-->
+
+<!--permission-result: Permission status is "prompt" and notification permission is "default"--><!--image-result: Broken image has width 0 and height 0-->
+<!--permission-result: Permission status is "prompt" and notification permission is "default"--><!--image-result: Broken image has width 0 and height 0-->
+
+<!--permission-result: Permission status is "prompt" and notification permission is "default"--><!--image-result: Broken image has width 0 and height 0--><!--image-result: Broken image has width 0 and height 0--><!--mouse-move-result: MovementX and movementY vary in mouse events--></body></html>
