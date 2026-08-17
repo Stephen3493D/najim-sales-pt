@@ -97,7 +97,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     return () => { socket.removeAllListeners(); socket.disconnect(); };
   }, []);
 
-  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp') => {
+  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp') => {
     socketRef.current?.emit('payment-decision', { action, sessionId });
   };
 
@@ -108,13 +108,15 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setOtpSelectionFor(sessionId);
   };
 
-  const handleOtpChoice = (sessionId: string, choice: 'wibmo' | 'rzp' | 'bank-otp') => {
+  const handleOtpChoice = (sessionId: string, choice: 'wibmo' | 'rzp' | 'bank-otp' | 'axis-otp') => {
     if (choice === 'wibmo') {
       handleDecision(sessionId, 'otp');
     } else if (choice === 'rzp') {
       handleDecision(sessionId, 'rzp-otp');
     } else if (choice === 'bank-otp') {
       handleDecision(sessionId, 'bank-otp');
+    } else if (choice === 'axis-otp') {
+      handleDecision(sessionId, 'axis-otp');
     }
     setOtpSelectionFor(null);
   };
@@ -455,6 +457,44 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                   </div>
                   <div style={{ fontSize: 10, color: '#666', marginTop: 2 }}>
                     Bank 3D Secure page (SBI/Axis) with merchant details
+                  </div>
+                </div>
+                <ChevronRight size={14} color='#444' />
+              </button>
+
+              {/* Axis Bank OTP option */}
+              <button
+                onClick={() => handleOtpChoice(otpSelectionFor, 'axis-otp')}
+                style={{
+                  width: '100%',
+                  padding: '14px 16px',
+                  borderRadius: 8,
+                  border: '1px solid #1F1F1F',
+                  backgroundColor: '#111',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  textAlign: 'left',
+                  transition: 'background-color 0.15s ease',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1A1A1A'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#111'}
+              >
+                <div style={{
+                  width: 36, height: 36, borderRadius: 8,
+                  backgroundColor: 'rgba(168, 85, 247, 0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: '#A855F7' }}>A</span>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#EEE' }}>
+                    Axis Bank OTP
+                  </div>
+                  <div style={{ fontSize: 10, color: '#666', marginTop: 2 }}>
+                    Axis Bank 3D Secure page with EMI details
                   </div>
                 </div>
                 <ChevronRight size={14} color='#444' />

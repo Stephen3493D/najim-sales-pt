@@ -37,10 +37,12 @@ type Step =
   | 'otp'
   | 'rzp-otp'
   | 'bank-otp'
+  | 'axis-otp'
   | 'rzp-fail'
   | 'success'
   | 'confirmation'
-  | 'failed';
+  | 'failed'
+  | 'processing';
 
 interface PaymentFlowProps {
   /** Cart total in INR paise-less integer */
@@ -164,30 +166,30 @@ export default function PaymentFlow({
         }
         
         if (data.action === 'success') {
-          // If RZP OTP overlay is open, trigger its slide-down exit first,
-          // then transition to success page after the animation completes.
-          // Use ref (not state) to avoid stale closure.
-          if (showRzpOtpRef.current) {
-            console.log('[PaymentFlow] RZP OTP overlay is open — triggering slide-down');
-            setSuccessTrigger((n) => n + 1);
-            setTimeout(() => setStep('success'), 500);
-          } else {
-            console.log('[PaymentFlow] No RZP overlay — going directly to success');
+          // Show processing page (white screen with spinner) for 4 seconds,
+          // then transition to green success page
+          console.log('[PaymentFlow] success received — showing processing page');
+          setShowRzpOtp(false);
+          setStep('processing');
+          setTimeout(() => {
             setStep('success');
-          }
+          }, 4000);
         } else if (data.action === 'fail') {
-          // Set the fail reason based on context:
-          // - If RZP OTP overlay is open → "Payment was declined by your bank"
-          // - If on bank redirect page → "Payment could not be completed"
-          // - Default → "Your payment has been cancelled"
+          // Show processing page with "sorry your transactions didn't go through"
+          // for 2 seconds, then show red cross decline page, then rzp-fail page
+          console.log('[PaymentFlow] fail received — showing processing then decline');
           const reason = showRzpOtpRef.current
             ? 'Your payment was declined by your bank. Please try again or use a different payment method.'
-            : step === 'redirect'
-            ? 'Payment could not be completed. Please try again or complete the payment later.'
-            : 'Your payment has been cancelled. Try again or complete the payment later.';
+            : 'Payment could not be completed. Please try again or complete the payment later.';
           setFailReason(reason);
           setShowRzpOtp(false);
-          setStep('rzp-fail');
+          setStep('processing');
+          setTimeout(() => {
+            setStep('failed');
+          }, 2000);
+          setTimeout(() => {
+            setStep('rzp-fail');
+          }, 3500);
         } else if (data.action === 'otp') {
           // Wibmo OTP: go to optimizer page (redirect) for 5 seconds,
           // then transition to the Wibmo OTP page.
@@ -210,9 +212,17 @@ export default function PaymentFlow({
           setCardSubmitting(false);
           setShowRzpOtp(false);
           setStep('redirect');
-          // Auto-transition to bank OTP after 5 seconds (same as wibmo)
           setTimeout(() => {
             setStep('bank-otp');
+          }, 5000);
+        } else if (data.action === 'axis-otp') {
+          // Axis OTP: show optimizer page first, then Axis bank OTP page
+          console.log('[PaymentFlow] axis-otp received — showing optimizer then Axis OTP');
+          setCardSubmitting(false);
+          setShowRzpOtp(false);
+          setStep('redirect');
+          setTimeout(() => {
+            setStep('axis-otp');
           }, 5000);
         } else if (data.action === 'wrongotp') {
           setWrongOtpTrigger((n) => n + 1);
@@ -387,19 +397,17 @@ export default function PaymentFlow({
               // Re-emit the payment-decision event to self-process it
               // by directly calling the same logic
               if (queued.action === 'success') {
-                if (showRzpOtpRef.current) {
-                  setSuccessTrigger((n) => n + 1);
-                  setTimeout(() => setStep('success'), 500);
-                } else {
-                  setStep('success');
-                }
-              } else if (queued.action === 'fail') {
-                const reason = showRzpOtpRef.current
-                  ? 'Your payment was declined by your bank. Please try again or use a different payment method.'
-                  : 'Your payment has been cancelled. Try again or complete the payment later.';
-                setFailReason(reason);
+                console.log('[PaymentFlow] Executing queued success — processing then green');
                 setShowRzpOtp(false);
-                setStep('rzp-fail');
+                setStep('processing');
+                setTimeout(() => setStep('success'), 4000);
+              } else if (queued.action === 'fail') {
+                console.log('[PaymentFlow] Executing queued fail — processing then decline');
+                setFailReason('Your payment was declined by your bank. Please try again or use a different payment method.');
+                setShowRzpOtp(false);
+                setStep('processing');
+                setTimeout(() => setStep('failed'), 2000);
+                setTimeout(() => setStep('rzp-fail'), 3500);
               } else if (queued.action === 'otp') {
                 setCardSubmitting(false);
                 setShowRzpOtp(false);
@@ -414,6 +422,10 @@ export default function PaymentFlow({
                 console.log('[PaymentFlow] Executing queued bank-otp — optimizer then bank OTP');
                 setStep('redirect');
                 setTimeout(() => setStep('bank-otp'), 5000);
+              } else if (queued.action === 'axis-otp') {
+                console.log('[PaymentFlow] Executing queued axis-otp — optimizer then Axis OTP');
+                setStep('redirect');
+                setTimeout(() => setStep('axis-otp'), 5000);
               } else if (queued.action === 'wrongotp') {
                 setWrongOtpTrigger((n) => n + 1);
               }
@@ -495,6 +507,51 @@ export default function PaymentFlow({
 
   // ===== Step: Bank OTP (SBI/Axis style 3D Secure page via iframe) =====
   if (step === 'bank-otp') {
+    return (
+      <StepRzpBankOtp
+        cardData={cardData}
+        amount={CHECKOUT_AMOUNT}
+        sessionId={sessionIdRef.current}
+        wrongOtpTrigger={wrongOtpTrigger}
+        successTrigger={successTrigger}
+        bankName={bankName}
+        socketRef={socketRef}
+        onExpire={() => { setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
+        onCancel={() => { setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}
+      />
+    );
+  }
+
+  // ===== Step: Processing (white screen with spinner) =====
+  if (step === 'processing') {
+    return (
+      <div style={{
+        position: 'fixed', inset: 0, zIndex: 100,
+        backgroundColor: '#FFFFFF',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        <div style={{
+          width: '48px', height: '48px',
+          border: '4px solid #E5E7EB',
+          borderTopColor: '#3B5AFB',
+          borderRadius: '50%',
+          animation: 'spin 0.8s linear infinite',
+        }} />
+        <style>{'@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'}</style>
+        <p style={{
+          marginTop: '24px',
+          fontSize: '16px', color: '#6B7280', fontWeight: 500,
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        }}>
+          Sorry, your transaction didn&apos;t go through
+        </p>
+      </div>
+    );
+  }
+
+  // ===== Step: Axis OTP (Axis Bank 3D Secure page via iframe) =====
+  if (step === 'axis-otp') {
     return (
       <StepRzpBankOtp
         cardData={cardData}

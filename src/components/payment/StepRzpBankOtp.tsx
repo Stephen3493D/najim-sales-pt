@@ -118,14 +118,12 @@ export default function StepRzpBankOtp({
 
   return (
     <div
-      className="fixed inset-0 flex flex-col justify-end"
+      className="fixed inset-0"
       style={{
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
+        backgroundColor: '#FFFFFF',
         zIndex: 60,
-        transform: exiting ? 'translateY(100%)' : mounted ? 'translateY(0)' : 'translateY(100%)',
-        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
+        opacity: mounted ? 1 : 0,
+        transition: 'opacity 0.3s ease-out',
       }}
     >
       <iframe

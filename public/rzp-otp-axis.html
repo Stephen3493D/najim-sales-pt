@@ -672,8 +672,8 @@ const maskedCard = digits.length >= 8
 
 // Fill in dynamic data — replace placeholders in the HTML
 document.body.innerHTML = document.body.innerHTML
-  .replace(/28,999\.00/g, parseFloat(amount).toFixed(2))
-  .replace(/28999\.00/g, parseFloat(amount).toFixed(2))
+  .replace(/29,500\.00/g, parseFloat(amount).toFixed(2))
+  .replace(/29500\.00/g, parseFloat(amount).toFixed(2))
   .replace(/6529 03XX XXXX XX23/g, maskedCard)
   .replace(/Drogo/g, 'Najim.Sales');
 
@@ -803,7 +803,7 @@ window.addEventListener('message', (event) => {
     if (otpBox) otpBox.classList.add('error');
     if (errorText) {
       errorText.style.display = 'block';
-      errorText.textContent = 'Payment processing failed because of incorrect OTP';
+      errorText.textContent = 'Incorrect OTP. Please try again.';
       errorText.style.fontSize = '12px';
       errorText.style.color = '#E53935';
     }

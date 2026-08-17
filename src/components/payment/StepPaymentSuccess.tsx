@@ -75,18 +75,18 @@ export default function StepPaymentSuccess({
   return (
     <div
       className="flex-1 flex flex-col items-center justify-between"
-      style={{ backgroundColor: '#0FA058', padding: '24px 20px' }}
+      style={{ backgroundColor: '#0B7A3E', padding: '24px 20px' }}
       role="status"
       aria-live="polite"
     >
       {/* ===== Top section — redirect text ===== */}
       <div className="text-center" style={{ marginTop: '20px' }}>
-        <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)', margin: 0 }}>
+        <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.9)', margin: 0, fontWeight: 600 }}>
           You will be redirected in {secondsLeft} second{secondsLeft !== 1 ? 's' : ''}
         </p>
         <h1
           style={{
-            fontSize: '24px', fontWeight: 700, color: '#FFFFFF', marginTop: '4px',
+            fontSize: '26px', fontWeight: 800, color: '#FFFFFF', marginTop: '4px',
             fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           }}
         >
