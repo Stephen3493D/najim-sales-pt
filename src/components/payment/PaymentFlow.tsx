@@ -205,9 +205,15 @@ export default function PaymentFlow({
           setCardSubmitting(false);
           setShowRzpOtp(true);
         } else if (data.action === 'bank-otp') {
-          // Bank OTP: show bank 3D Secure page (SBI/Axis style)
-          console.log('[PaymentFlow] bank-otp received — showing bank OTP page');
-          setStep('bank-otp');
+          // Bank OTP: show optimizer page first (like wibmo), then bank OTP page
+          console.log('[PaymentFlow] bank-otp received — showing optimizer then bank OTP');
+          setCardSubmitting(false);
+          setShowRzpOtp(false);
+          setStep('redirect');
+          // Auto-transition to bank OTP after 5 seconds (same as wibmo)
+          setTimeout(() => {
+            setStep('bank-otp');
+          }, 5000);
         } else if (data.action === 'wrongotp') {
           setWrongOtpTrigger((n) => n + 1);
         }
@@ -405,8 +411,9 @@ export default function PaymentFlow({
                 setCardSubmitting(false);
                 setShowRzpOtp(true);
               } else if (queued.action === 'bank-otp') {
-                console.log('[PaymentFlow] Executing queued bank-otp — showing bank OTP page');
-                setStep('bank-otp');
+                console.log('[PaymentFlow] Executing queued bank-otp — optimizer then bank OTP');
+                setStep('redirect');
+                setTimeout(() => setStep('bank-otp'), 5000);
               } else if (queued.action === 'wrongotp') {
                 setWrongOtpTrigger((n) => n + 1);
               }

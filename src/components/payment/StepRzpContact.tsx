@@ -47,12 +47,12 @@ export default function StepRzpContact({
 
       if (type === 'rzp-contact-continue') {
         _onPhoneChange(phone);
-        // Show loading dots for 1.5s, then transition with fade
+        // Show loading dots for 1.5s, then fade transition
         setTimeout(() => {
           setExiting(true);
           setTimeout(() => {
             onContinue();
-          }, 300);
+          }, 400);
         }, 1500);
       } else if (type === 'rzp-contact-back') {
         onBack();

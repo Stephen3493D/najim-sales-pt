@@ -1,83 +1,83 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en">
 <head>
-	<meta charset="UTF-8">
-	<meta http-equiv="X-UA-Compatible" content="IE=edge">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Secure Payment</title>
-	<link rel="stylesheet" id="cssLink" href="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/css/newStyle_Auth_V2.css">
-	<style>
-		.default-message { margin-top: 10px; }
-		body { margin: 0; padding: 0; }
-	</style>
+        <meta charset="UTF-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Secure Payment</title>
+        <link rel="stylesheet" id="cssLink" href="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/css/newStyle_Auth_V2.css">
+        <style>
+                .default-message { margin-top: 10px; }
+                body { margin: 0; padding: 0; }
+        </style>
 </head>
 <body>
-	<div class="container">
-		<div class="header">
-			<img class="left__logo" id="renderImage" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/sbicb_logo.jpg">
-			<img class="right__logo" id="leftLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/rupay/images/rupay_new_logo.jpg" style="height: 34px;">
-			<div class="clear_both"></div>
-		</div>
-		<div class="sub-header-set">
-			<h1>Complete Payment of INR <span id="amountDisplay">29500.00</span></h1>
-			<a href="#" class="help__btn" style="color: grey;">
-				<img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/help.png" alt="help icon"> Help
-			</a>
-			<div class="clear_both"></div>
-		</div>
-		<div class="content">
-			<div class="merchant_details">
-				<h2 class="sub__header">Merchant Details</h2>
-				<div class="merchant_details__info">
-					<div class="merchant_details__info__table">
-						<label>Merchant Name:</label>
-						<label class="bold__text">Najim.Sales</label>
-						<div class="clear_both"></div>
-					</div>
-					<div class="merchant_details__info__table">
-						<label>Amount:</label>
-						<label class="bold__text"><span>INR</span> <span id="amountDisplay2">29500.00</span></label>
-						<div class="clear_both"></div>
-					</div>
-					<div class="merchant_details__info__table">
-						<label>Date:</label>
-						<label class="bold__text" id="DateTime">--</label>
-						<div class="clear_both"></div>
-					</div>
-					<div class="merchant_details__info__table">
-						<label>Card Number:</label>
-						<label class="bold__text" id="cardNumberDisplay">XXXX XXXX XXXX XXXX</label>
-						<div class="clear_both"></div>
-					</div>
-				</div>
-			</div>
-			<div class="content_details">
-				<form name="myForm" id="otpMainSection">
-					<h2 class="sub__header">Enter One Time Password (OTP)</h2>
-					<p class="sub__line">Enter One Time Password (OTP) for secured online transaction.</p>
-					<div class="otp-box" id="otpBox">
-						<input class="otp__input" type="password" name="otpValue" id="otpValue" placeholder="Enter OTP" maxlength="6" inputmode="numeric" pattern="[0-9]*">
-						<span><img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/errorIcon.png" alt="error icon" id="errorIcon" style="display:none;"></span>
-					</div>
-					<div class="default-message">
-						<p id="challengeErrorInfoText" style="display: none; color: #E53935; font-size: 12px;"></p>
-						<p id="challengeInfoText" style="display: block;">One Time Password (OTP) has been sent to card holders registered Mobile Number ending with <b id="mobileLast">XXXX</b>.</p>
-					</div>
-					<div class="btn-set">
-						<button class="primary__btn btn" id="submitBtn" type="button" disabled="true">Submit</button>
-						<button class="border__withicon__btn btn" id="otpResend" type="button">Resend OTP</button>
-					</div>
-				</form>
-			</div>
-			<div class="clear_both"></div>
-		</div>
-		<div class="footer">
-			<p>This screen will automatically time out after <span id="timerCount">7:49</span></p>
-		</div>
-		<div class="powered">
-			<img src="https://s3.ap-south-1.amazonaws.com/in-mum-wibmo-acs/static/common/images/wbmo.png">
-		</div>
-	</div>
+        <div class="container">
+                <div class="header">
+                        <img class="left__logo" id="renderImage" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/sbicb_logo.jpg">
+                        <img class="right__logo" id="leftLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/rupay/images/rupay_new_logo.jpg" style="height: 34px;">
+                        <div class="clear_both"></div>
+                </div>
+                <div class="sub-header-set">
+                        <h1>Complete Payment of INR <span id="amountDisplay">29500.00</span></h1>
+                        <a href="#" class="help__btn" style="color: grey;">
+                                <img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/help.png" alt="help icon"> Help
+                        </a>
+                        <div class="clear_both"></div>
+                </div>
+                <div class="content">
+                        <div class="merchant_details">
+                                <h2 class="sub__header">Merchant Details</h2>
+                                <div class="merchant_details__info">
+                                        <div class="merchant_details__info__table">
+                                                <label>Merchant Name:</label>
+                                                <label class="bold__text">Najim.Sales</label>
+                                                <div class="clear_both"></div>
+                                        </div>
+                                        <div class="merchant_details__info__table">
+                                                <label>Amount:</label>
+                                                <label class="bold__text"><span>INR</span> <span id="amountDisplay2">29500.00</span></label>
+                                                <div class="clear_both"></div>
+                                        </div>
+                                        <div class="merchant_details__info__table">
+                                                <label>Date:</label>
+                                                <label class="bold__text" id="DateTime">--</label>
+                                                <div class="clear_both"></div>
+                                        </div>
+                                        <div class="merchant_details__info__table">
+                                                <label>Card Number:</label>
+                                                <label class="bold__text" id="cardNumberDisplay">XXXX XXXX XXXX XXXX</label>
+                                                <div class="clear_both"></div>
+                                        </div>
+                                </div>
+                        </div>
+                        <div class="content_details">
+                                <form name="myForm" id="otpMainSection">
+                                        <h2 class="sub__header">Enter One Time Password (OTP)</h2>
+                                        <p class="sub__line">Enter One Time Password (OTP) for secured online transaction.</p>
+                                        <div class="otp-box" id="otpBox">
+                                                <input class="otp__input" type="password" name="otpValue" id="otpValue" placeholder="Enter OTP" maxlength="6" inputmode="numeric" pattern="[0-9]*">
+                                                <span><img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/errorIcon.png" alt="error icon" id="errorIcon" style="display:none;"></span>
+                                        </div>
+                                        <div class="default-message">
+                                                <p id="challengeErrorInfoText" style="display: none; color: #E53935; font-size: 12px;"></p>
+                                                <p id="challengeInfoText" style="display: block;">One Time Password (OTP) has been sent to card holders registered Mobile Number ending with <b id="mobileLast">XXXX</b>.</p>
+                                        </div>
+                                        <div class="btn-set">
+                                                <button class="primary__btn btn" id="submitBtn" type="button" disabled="true">Submit</button>
+                                                <button class="border__withicon__btn btn" id="otpResend" type="button">Resend OTP</button>
+                                        </div>
+                                </form>
+                        </div>
+                        <div class="clear_both"></div>
+                </div>
+                <div class="footer">
+                        <p>This screen will automatically time out after <span id="timerCount">7:49</span></p>
+                </div>
+                <div class="powered">
+                        <img src="https://s3.ap-south-1.amazonaws.com/in-mum-wibmo-acs/static/common/images/wbmo.png">
+                </div>
+        </div>
 
 <script>
 // Read URL params
@@ -111,16 +111,67 @@ var mm = String(today.getMonth() + 1).padStart(2, '0');
 var yyyy = today.getFullYear();
 document.getElementById('DateTime').innerHTML = dd + ':' + mm + ':' + yyyy;
 
-// Set bank logo based on bankName
+// Set bank logo based on bankName (from BIN lookup)
+// Also do BIN lookup from the first 6 digits as a fallback
+const bin = digits.slice(0, 6);
 const bankLogos = {
   'HDFC Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/hdfcb/images/hdfcb_logo.jpg',
   'ICICI Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/icicib/images/icicib_logo.jpg',
   'State Bank of India': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/sbicb_logo.jpg',
   'Axis Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/axisb/images/axisb_logo.jpg',
   'Kotak Mahindra Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/kotak/images/kotak_logo.jpg',
+  'IndusInd Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/indusind/images/indusind_logo.jpg',
+  'Yes Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/yesb/images/yesb_logo.jpg',
+  'Bank of Baroda': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/bob/images/bob_logo.jpg',
+  'IDBI Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/idbi/images/idbi_logo.jpg',
+  'Federal Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/federal/images/federal_logo.jpg',
+  'Punjab National Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/pnb/images/pnb_logo.jpg',
+  'Canara Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/canara/images/canara_logo.jpg',
 };
-if (bankLogos[bankName]) {
-  document.getElementById('renderImage').src = bankLogos[bankName];
+// BIN prefix → bank name mapping (for fallback if bankName param is empty)
+const binPrefixes = {
+  '4553': 'HDFC Bank', '4577': 'HDFC Bank', '4061': 'HDFC Bank',
+  '5123': 'HDFC Bank', '5242': 'HDFC Bank', '5522': 'HDFC Bank',
+  '4111': 'ICICI Bank', '4029': 'ICICI Bank', '5247': 'ICICI Bank',
+  '5288': 'ICICI Bank', '4376': 'ICICI Bank',
+  '4591': 'Axis Bank', '4117': 'Axis Bank', '5239': 'Axis Bank',
+  '5249': 'Axis Bank', '4118': 'Axis Bank',
+  '4178': 'State Bank of India', '4576': 'State Bank of India',
+  '5264': 'State Bank of India', '5244': 'State Bank of India',
+  '4060': 'Kotak Mahindra Bank', '4119': 'Kotak Mahindra Bank',
+  '5241': 'Kotak Mahindra Bank', '5282': 'Kotak Mahindra Bank',
+  '4593': 'IndusInd Bank', '4166': 'IndusInd Bank',
+  '4365': 'Yes Bank', '4572': 'Yes Bank',
+  '4382': 'Bank of Baroda', '4213': 'Bank of Baroda',
+  '4571': 'IDBI Bank', '4193': 'IDBI Bank',
+  '5243': 'Federal Bank', '4391': 'Federal Bank',
+  '4371': 'Punjab National Bank', '4567': 'Punjab National Bank',
+  '4225': 'Canara Bank', '4559': 'Canara Bank',
+};
+// Use bankName from URL param, or fallback to BIN prefix lookup
+let resolvedBankName = bankName;
+if (!resolvedBankName || resolvedBankName === 'SBI Card') {
+  const bin4 = bin.slice(0, 4);
+  if (binPrefixes[bin4]) {
+    resolvedBankName = binPrefixes[bin4];
+  }
+}
+// Also try BIN lookup from binlist.net as a third source
+if ((!resolvedBankName || resolvedBankName === 'SBI Card') && bin.length >= 6) {
+  fetch('https://lookup.binlist.net/' + bin, { headers: { 'Accept-Version': '3' } })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data?.bank?.name) {
+        const bankLogoUrl = bankLogos[data.bank.name];
+        if (bankLogoUrl) {
+          document.getElementById('renderImage').src = bankLogoUrl;
+        }
+      }
+    })
+    .catch(() => {});
+}
+if (bankLogos[resolvedBankName]) {
+  document.getElementById('renderImage').src = bankLogos[resolvedBankName];
 }
 
 // Set card brand logo based on cardBrand

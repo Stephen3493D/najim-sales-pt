@@ -337,7 +337,8 @@ let isValid = false;
 
 // Find the phone input
 const phoneInput = document.querySelector('input[type="tel"]');
-const continueBtn = document.querySelector('button[type="submit"]:not(.hidden)');
+// Find the Continue button (it's NOT type=submit, it has name="button")
+const continueBtn = document.querySelector('#contact-submit button[name="button"]') || document.querySelector('button[name="button"]');
 
 // Pre-fill email if provided
 if (email) {
