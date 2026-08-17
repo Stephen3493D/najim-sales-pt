@@ -29,6 +29,7 @@ export default function StepRzpContact({
   onClose,
 }: StepRzpContactProps) {
   const [mounted, setMounted] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -46,7 +47,12 @@ export default function StepRzpContact({
 
       if (type === 'rzp-contact-continue') {
         _onPhoneChange(phone);
-        onContinue();
+        // DON'T transition immediately — let loading dots show in the iframe
+        // for 1.5s, then slide down, then transition
+        setExiting(true);
+        setTimeout(() => {
+          onContinue();
+        }, 1800);
       } else if (type === 'rzp-contact-back') {
         onBack();
       } else if (type === 'rzp-contact-close') {
@@ -65,7 +71,7 @@ export default function StepRzpContact({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         zIndex: 60,
-        transform: mounted ? 'translateY(0)' : 'translateY(100%)',
+        transform: exiting ? 'translateY(100%)' : mounted ? 'translateY(0)' : 'translateY(100%)',
         transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >

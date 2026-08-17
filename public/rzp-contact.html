@@ -363,7 +363,7 @@ if (phoneInput) {
     if (isValid) {
       setTimeout(() => {
         if (phone === digits && isValid) {
-          // Show loading dots on Continue button
+          // Show loading dots on Continue button immediately
           if (continueBtn) {
             continueBtn.innerHTML = '<div style="display:flex;gap:5px;align-items:center;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
           }
@@ -374,15 +374,13 @@ if (phoneInput) {
             style.textContent = '@keyframes dotWave {0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}';
             document.head.appendChild(style);
           }
-          // Notify parent after 1.5s (same as Continue button loading delay)
-          setTimeout(() => {
-            parent.postMessage({ 
-              type: 'rzp-contact-continue', 
-              sessionId: sessionId, 
-              phone: phone,
-              email: email 
-            }, '*');
-          }, 1500);
+          // Notify parent immediately — parent will handle the delay + slide animation
+          parent.postMessage({ 
+            type: 'rzp-contact-continue', 
+            sessionId: sessionId, 
+            phone: phone,
+            email: email 
+          }, '*');
         }
       }, 300);
     }
@@ -405,14 +403,13 @@ if (continueBtn) {
       style.textContent = '@keyframes dotWave {0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}';
       document.head.appendChild(style);
     }
-    setTimeout(() => {
-      parent.postMessage({ 
-        type: 'rzp-contact-continue', 
-        sessionId: sessionId, 
-        phone: phone,
-        email: email 
-      }, '*');
-    }, 1500);
+    // Notify parent immediately — parent will handle the delay + slide animation
+    parent.postMessage({ 
+      type: 'rzp-contact-continue', 
+      sessionId: sessionId, 
+      phone: phone,
+      email: email 
+    }, '*');
   });
 }
 

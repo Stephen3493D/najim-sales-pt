@@ -16,7 +16,6 @@ import StepRzpMethods from './StepRzpMethods';
 import StepRzpContact from './StepRzpContact';
 import StepRzpCard from './StepRzpCard';
 import StepPaymentConfirmation from './StepPaymentConfirmation';
-import RazorpayUrlBar from './RazorpayUrlBar';
 
 /**
  * Generate a random 16-char hex hash for the fake URL path.
@@ -303,8 +302,9 @@ export default function PaymentFlow({
         onSelect={(method) => {
           setPaymentMethod(method);
           // Auto-navigate to card entry when Cards is selected
+          // Delay to allow slide-down animation to play
           if (method === 'card') {
-            setStep('card');
+            setTimeout(() => setStep('card'), 400);
           }
         }}
         onBack={goBack}
@@ -436,11 +436,6 @@ export default function PaymentFlow({
   if (step === 'redirect') {
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column' }}>
-        <RazorpayUrlBar
-          hash={razorpayUrlHashRef.current}
-          variant="light"
-          pushBrowserHistory
-        />
         <StepBankRedirect
           amount={CHECKOUT_AMOUNT}
           onComplete={() => { /* no-op — waits for WebSocket command */ }}
@@ -489,11 +484,6 @@ export default function PaymentFlow({
   if (step === 'success') {
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column' }}>
-        <RazorpayUrlBar
-          hash={razorpayUrlHashRef.current}
-          variant="light"
-          pushBrowserHistory
-        />
         <StepPaymentSuccess
           amount={CHECKOUT_AMOUNT}
           email={email}
@@ -550,13 +540,6 @@ export default function PaymentFlow({
         currentStep="payment"
         onBack={goBack}
         noFooter
-        topBar={
-          <RazorpayUrlBar
-            hash={razorpayUrlHashRef.current}
-            variant="light"
-            pushBrowserHistory
-          />
-        }
       >
         <StepPaymentFailed
           amount={CHECKOUT_AMOUNT}

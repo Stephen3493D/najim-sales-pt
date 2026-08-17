@@ -34,6 +34,7 @@ export default function StepRzpMethods({
   onShowQr,
 }: StepRzpMethodsProps) {
   const [mounted, setMounted] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -53,6 +54,8 @@ export default function StepRzpMethods({
         onSelect(method);
       } else if (type === 'rzp-method-card') {
         onSelect('card');
+        // Slide down before transitioning to card entry
+        setExiting(true);
       } else if (type === 'rzp-show-qr') {
         onShowQr();
       } else if (type === 'rzp-methods-back') {
@@ -73,7 +76,7 @@ export default function StepRzpMethods({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         zIndex: 60,
-        transform: mounted ? 'translateY(0)' : 'translateY(100%)',
+        transform: exiting ? 'translateY(100%)' : mounted ? 'translateY(0)' : 'translateY(100%)',
         transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
