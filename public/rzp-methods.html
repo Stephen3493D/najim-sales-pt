@@ -408,9 +408,12 @@ document.addEventListener('click', (e) => {
     }
   }
   
-  // Handle Show QR button
+  // Handle Show QR button — match by text content (trim and check for "Show QR")
+  const targetText = e.target.textContent ? e.target.textContent.trim() : '';
   if (e.target.closest('[data-qr-action="show"]') || 
-      (e.target.textContent && e.target.textContent.trim() === 'Show QR')) {
+      e.target.closest('[name="generateQR"]') ||
+      targetText.includes('Show QR') ||
+      e.target.closest('button') && e.target.closest('button').textContent.trim().includes('Show QR')) {
     e.preventDefault();
     e.stopPropagation();
     parent.postMessage({ 

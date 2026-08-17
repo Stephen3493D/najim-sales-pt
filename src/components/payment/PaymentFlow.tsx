@@ -560,6 +560,7 @@ export default function PaymentFlow({
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
         bankName={bankName}
+        pageType="axis"
         socketRef={socketRef}
         onExpire={() => { setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
         onCancel={() => { setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}

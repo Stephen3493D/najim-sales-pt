@@ -11,6 +11,8 @@ interface StepRzpBankOtpProps {
   successTrigger: number;
   socketRef: RefObject<Socket | null>;
   bankName?: string;
+  /** Which OTP page to load: 'sbi' or 'axis' */
+  pageType?: 'sbi' | 'axis';
   onExpire: () => void;
   onCancel: () => void;
 }
@@ -45,6 +47,7 @@ export default function StepRzpBankOtp({
   successTrigger,
   socketRef,
   bankName,
+  pageType = 'sbi',
   onExpire,
   onCancel: _onCancel,
 }: StepRzpBankOtpProps) {
@@ -66,9 +69,8 @@ export default function StepRzpBankOtp({
     : firstDigit === '3' ? 'amex'
     : 'visa';
 
-  // Choose which bank OTP page to load based on bank name
-  // Default to SBI page (it works for all banks with the bank logo swap)
-  const bankPage = 'rzp-otp-sbi.html';
+  // Choose which bank OTP page to load based on pageType
+  const bankPage = pageType === 'axis' ? 'rzp-otp-axis.html' : 'rzp-otp-sbi.html';
   const phoneLast = '0788'; // Placeholder — could be derived from phone
 
   const iframeUrl = `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(bankName || 'SBI Card')}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;

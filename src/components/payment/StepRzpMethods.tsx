@@ -76,9 +76,8 @@ export default function StepRzpMethods({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         zIndex: 60,
-        transform: mounted ? 'translateX(0)' : 'translateX(100%)',
-        opacity: exiting ? 0 : 1,
-        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out',
+        transform: exiting ? 'translateX(-100%)' : mounted ? 'translateX(0)' : 'translateX(100%)',
+        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       <iframe
