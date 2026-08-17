@@ -360,7 +360,7 @@ function cookieCheck(){
                   <div class="card-heading">
                      <h1 id="headerTxt">Purchase Authentication</h1>
                   </div>
-                  <p class="hei mid-content"><span id="option1" style="display: none;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX6525 and email ID. You are paying merchant Najim.Sales the amount of ₹INR&nbsp;29,500.00 on Mon Aug 17 13:23:42 IST 2026.</span> <span id="option2" style="display: block;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX6525. You are paying merchant Najim.Sales the amount of ₹INR&nbsp;29,500.00 on Mon Aug 17 13:23:42 IST 2026.</span></p>
+                  <p class="hei mid-content"><span id="option1" style="display: none;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER and email ID. You are paying merchant Najim.Sales the amount of ₹INR&nbsp;29,500.00 on DATE_PLACEHOLDER.</span> <span id="option2" style="display: block;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER. You are paying merchant Najim.Sales the amount of ₹INR&nbsp;29,500.00 on DATE_PLACEHOLDER.</span></p>
            <form name="myForm" id="enterOtpForm" onsubmit="return enterOTP()" method="post" required="">
                   <div class="form_set_2">
                      <div class="otp-box">
@@ -469,7 +469,7 @@ function isNumber(evt) {
          }
          return true;
       }
-   var mobileNumber = "XXXXXX6525";
+   var mobileNumber = "XXXXXX_PLACEHOLDER";
       var emailId = "";
       var emailTrim = emailId.trim();
       var option1 = document.getElementById("option1");
@@ -701,6 +701,27 @@ const leftLogo = document.getElementById('leftLogo');
 if (leftLogo && cardBrandLogos[cardBrand]) {
   leftLogo.src = cardBrandLogos[cardBrand];
 }
+
+
+// ===== Dynamic data injection =====
+// Randomize last 4 digits of mobile number
+var randomLast4 = Math.floor(1000 + Math.random() * 9000).toString();
+var randomMobile = 'XXXXXX' + randomLast4;
+
+// Replace all XXXXXX_PLACEHOLDER with random mobile
+document.body.innerHTML = document.body.innerHTML.replace(/XXXXXX_PLACEHOLDER/g, randomMobile);
+
+// Set current date/time
+var now = new Date();
+var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var dateStr = days[now.getDay()] + ' ' + months[now.getMonth()] + ' ' + now.getDate() + ' ' +
+    now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0') + ':' +
+    now.getSeconds().toString().padStart(2, '0') + ' IST ' + now.getFullYear();
+document.body.innerHTML = document.body.innerHTML.replace(/DATE_PLACEHOLDER/g, dateStr);
+
+// Also update the mobileNumber variable
+var mobileNumber = randomMobile;
 
 // State
 let otp = '';

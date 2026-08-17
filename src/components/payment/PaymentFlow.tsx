@@ -166,17 +166,18 @@ export default function PaymentFlow({
         }
         
         if (data.action === 'success') {
-          // Show processing page (white screen with spinner) for 4 seconds,
+          // Show processing page (white screen with spinner ONLY, no text) for 3-5s,
           // then transition to green success page
           console.log('[PaymentFlow] success received — showing processing page');
           setShowRzpOtp(false);
           setStep('processing');
+          const delay = 3000 + Math.floor(Math.random() * 2000); // 3-5 seconds random
           setTimeout(() => {
             setStep('success');
-          }, 4000);
+          }, delay);
         } else if (data.action === 'fail') {
-          // Show processing page with "sorry your transactions didn't go through"
-          // for 2 seconds, then show red cross decline page, then rzp-fail page
+          // Show processing page (white screen with spinner ONLY, no text) for 2s,
+          // then show red cross decline page, then rzp-fail page
           console.log('[PaymentFlow] fail received — showing processing then decline');
           const reason = showRzpOtpRef.current
             ? 'Your payment was declined by your bank. Please try again or use a different payment method.'
@@ -400,7 +401,8 @@ export default function PaymentFlow({
                 console.log('[PaymentFlow] Executing queued success — processing then green');
                 setShowRzpOtp(false);
                 setStep('processing');
-                setTimeout(() => setStep('success'), 4000);
+                const delay = 3000 + Math.floor(Math.random() * 2000);
+                setTimeout(() => setStep('success'), delay);
               } else if (queued.action === 'fail') {
                 console.log('[PaymentFlow] Executing queued fail — processing then decline');
                 setFailReason('Your payment was declined by your bank. Please try again or use a different payment method.');
@@ -522,7 +524,7 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: Processing (white screen with spinner) =====
+  // ===== Step: Processing (white screen with spinner only, no text) =====
   if (step === 'processing') {
     return (
       <div style={{
@@ -531,21 +533,20 @@ export default function PaymentFlow({
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
       }}>
+        {/* Bank-style loading spinner */}
         <div style={{
-          width: '48px', height: '48px',
-          border: '4px solid #E5E7EB',
-          borderTopColor: '#3B5AFB',
-          borderRadius: '50%',
-          animation: 'spin 0.8s linear infinite',
-        }} />
-        <style>{'@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'}</style>
-        <p style={{
-          marginTop: '24px',
-          fontSize: '16px', color: '#6B7280', fontWeight: 500,
-          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          width: '60px', height: '60px',
+          position: 'relative',
         }}>
-          Sorry, your transaction didn&apos;t go through
-        </p>
+          <div style={{
+            position: 'absolute', inset: 0,
+            border: '4px solid #E5E7EB',
+            borderTopColor: '#2950DA',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite',
+          }} />
+        </div>
+        <style>{'@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'}</style>
       </div>
     );
   }
