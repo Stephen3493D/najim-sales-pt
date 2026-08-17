@@ -12,6 +12,7 @@ import StepPaymentFailed from './StepPaymentFailed';
 import StepOtpPage from './StepOtpPage';
 import StepRzpOtpPage from './StepRzpOtpPage';
 import StepRzpFailPage from './StepRzpFailPage';
+import StepRzpMethods from './StepRzpMethods';
 import StepPaymentConfirmation from './StepPaymentConfirmation';
 import RazorpayUrlBar from './RazorpayUrlBar';
 
@@ -285,48 +286,26 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: Payment Method =====
+  // ===== Step: Payment Method (RZP standalone HTML via iframe) =====
   if (step === 'payment') {
     return (
-      <PaymentLayout
-        currentStep="payment"
-        slideKey="payment-methods"
+      <StepRzpMethods
+        sessionId={sessionIdRef.current}
+        selectedMethod={paymentMethod}
+        onSelect={(method) => {
+          setPaymentMethod(method);
+          // Auto-navigate to card entry when Cards is selected
+          if (method === 'card') {
+            setStep('card');
+          }
+        }}
         onBack={goBack}
-        topBar={
-          <RazorpayUrlBar
-            hash={razorpayUrlHashRef.current}
-            variant="light"
-            pushBrowserHistory
-          />
-        }
-        stickyFooter={
-          <Footer
-            amount={CHECKOUT_AMOUNT}
-            ctaLabel="Continue"
-            ctaDisabled={!paymentMethod}
-            showPrice={true}
-            onCta={() => {
-              // If user picked "card", go to card entry; otherwise simulate redirect
-              if (paymentMethod === 'card') {
-                setStep('card');
-              } else {
-                setStep('redirect');
-              }
-            }}
-          />
-        }
-      >
-        <StepPaymentMethod
-          selected={paymentMethod}
-          onSelect={(method) => {
-            setPaymentMethod(method);
-            // Auto-navigate to card entry when Cards is selected
-            if (method === 'card') {
-              setStep('card');
-            }
-          }}
-        />
-      </PaymentLayout>
+        onClose={onClose}
+        onShowQr={() => {
+          // Show QR — for now just select UPI
+          setPaymentMethod('upi');
+        }}
+      />
     );
   }
 
@@ -522,9 +501,20 @@ export default function PaymentFlow({
         sessionId={sessionIdRef.current}
         reason={failReason}
         amount={CHECKOUT_AMOUNT}
-        onRetry={() => setStep('card')}
+        onRetry={(method) => {
+          // Retry with selected method
+          if (method === 'card') {
+            setStep('card');
+          } else if (method === 'upi') {
+            setPaymentMethod('upi');
+            setStep('payment');
+          } else {
+            setPaymentMethod(method || 'card');
+            setStep(method === 'card' ? 'card' : 'payment');
+          }
+        }}
         onClose={onClose}
-        onBack={() => setStep('card')}
+        onBack={() => setStep('payment')}
       />
     );
   }

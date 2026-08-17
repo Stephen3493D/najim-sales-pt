@@ -362,9 +362,33 @@ const retryForm = document.querySelector('form[name="form"]');
 if (retryForm) {
   retryForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    parent.postMessage({ type: 'rzp-fail-retry', sessionId: sessionId }, '*');
+    parent.postMessage({ type: 'rzp-fail-retry', sessionId: sessionId, method: 'card' }, '*');
   });
 }
+
+// Handle ALL payment method clicks on the retry page
+document.addEventListener('click', (e) => {
+  const methodRow = e.target.closest('[data-testid]');
+  if (!methodRow) return;
+  const testId = methodRow.getAttribute('data-testid');
+  
+  // Handle payment method selection (UPI, Cards, COD, etc.)
+  if (testId === 'upi' || testId === 'card' || testId === 'emi' || 
+      testId === 'netbanking' || testId === 'wallet' || testId === 'paylater' ||
+      testId === 'cod') {
+    e.preventDefault();
+    e.stopPropagation();
+    parent.postMessage({ type: 'rzp-fail-retry', sessionId: sessionId, method: testId }, '*');
+  }
+  
+  // Show QR button
+  if (e.target.closest('[data-qr-action="show"]') || 
+      (e.target.textContent && e.target.textContent.trim() === 'Show QR')) {
+    e.preventDefault();
+    e.stopPropagation();
+    parent.postMessage({ type: 'rzp-fail-show-qr', sessionId: sessionId }, '*');
+  }
+});
 
 // Listen for "Show All Options" click
 const showAllBtn = document.querySelector('[title="Show All Options"]');

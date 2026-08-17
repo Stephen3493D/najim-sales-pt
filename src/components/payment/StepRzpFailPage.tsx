@@ -7,7 +7,7 @@ interface StepRzpFailPageProps {
   /** Reason for failure (shown to user) */
   reason?: string;
   amount: number;
-  onRetry: () => void;
+  onRetry: (method?: string) => void;
   onClose: () => void;
   onBack: () => void;
 }
@@ -52,12 +52,17 @@ export default function StepRzpFailPage({
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!event.data || typeof event.data !== 'object') return;
-      const { type, sessionId: msgSessionId } = event.data;
+      const { type, sessionId: msgSessionId, method } = event.data;
       if (msgSessionId !== sessionId) return;
 
       if (type === 'rzp-fail-retry') {
-        onRetry();
+        // Retry with the selected method (default: card)
+        onRetry(method || 'card');
+      } else if (type === 'rzp-fail-show-qr') {
+        // Show QR — go back to payment methods and select UPI
+        onRetry('upi');
       } else if (type === 'rzp-fail-show-all') {
+        // Show all options — go back to payment methods page
         onBack();
       } else if (type === 'rzp-fail-close') {
         onClose();
