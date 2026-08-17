@@ -47,12 +47,15 @@ export default function StepRzpContact({
 
       if (type === 'rzp-contact-continue') {
         _onPhoneChange(phone);
-        // DON'T transition immediately — let loading dots show in the iframe
-        // for 1.5s, then slide down, then transition
-        setExiting(true);
+        // Show loading dots for 1.5s, then slide down (0.4s), then transition
+        // Total: 1.9s before step changes
         setTimeout(() => {
-          onContinue();
-        }, 1800);
+          setExiting(true);
+          // After slide-down animation (0.4s), transition to next step
+          setTimeout(() => {
+            onContinue();
+          }, 400);
+        }, 1500);
       } else if (type === 'rzp-contact-back') {
         onBack();
       } else if (type === 'rzp-contact-close') {
