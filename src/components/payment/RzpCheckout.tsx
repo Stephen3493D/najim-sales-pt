@@ -25,17 +25,17 @@ type Page = 'contact' | 'methods' | 'card';
 
 /**
  * RzpCheckout — SINGLE persistent container for all 3 RZP pages.
- * 
- * Instead of mounting/unmounting separate components (which causes
- * the "close then open" glitch), this renders ALL pages simultaneously
- * and controls visibility via CSS transform.
- * 
- * - Active page: translateX(0), opacity 1
- * - Previous page (exiting): translateX(-100%), opacity 0
- * - Next page (entering): translateX(100%), opacity 0
- * 
- * When transitioning forward: old slides left, new slides in from right
- * When transitioning back: old slides right, new slides in from left
+ *
+ * Animation: Simple right-to-left slide (like iOS navigation controller)
+ *
+ * Forward (contact → methods → card):
+ * - Old page: slides from translateX(0) to translateX(-100%) — exits left
+ * - New page: slides from translateX(100%) to translateX(0) — enters from right
+ * - Both move simultaneously, new page fills the exact space old page left
+ *
+ * Back (card → methods → contact):
+ * - Old page: slides from translateX(0) to translateX(100%) — exits right
+ * - New page: slides from translateX(-100%) to translateX(0) — enters from left
  */
 export default function RzpCheckout({
   sessionId,
@@ -62,7 +62,7 @@ export default function RzpCheckout({
     setPrevPage(page);
     setDirection(dir);
     setPage(newPage);
-    // Clear prevPage after transition completes
+    // Clear prevPage after transition completes (400ms)
     setTimeout(() => setPrevPage(null), 400);
   }, [page]);
 
@@ -106,29 +106,31 @@ export default function RzpCheckout({
   const methodsUrl = `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}`;
   const cardUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}`;
 
-  // Get transform for a page based on current state
+  // Each page div gets its transform based on state:
+  // - Active page: translateX(0)
+  // - Previous page (exiting forward): translateX(-100%) — moved left
+  // - Previous page (exiting back): translateX(100%) — moved right
+  // - Hidden pages: translateX(100%) for forward direction, translateX(-100%) for back
   const getTransform = (p: Page): string => {
     if (p === page) return 'translateX(0)';
     if (p === prevPage) {
       return direction === 'forward' ? 'translateX(-100%)' : 'translateX(100%)';
     }
-    // Hidden pages stay off-screen in the direction they'd come from
+    // Hidden pages positioned off-screen
+    // For forward direction, hidden pages wait on the right
+    // For back direction, hidden pages wait on the left
     return direction === 'forward' ? 'translateX(100%)' : 'translateX(-100%)';
   };
 
-  const getOpacity = (p: Page): number => {
-    if (p === page) return 1;
-    if (p === prevPage) return 1; // Keep visible during transition
-    return 0;
-  };
-
+  // Each page div style
   const pageStyle = (p: Page): React.CSSProperties => ({
     position: 'absolute',
     inset: 0,
     transform: getTransform(p),
-    opacity: getOpacity(p),
-    transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out',
+    transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
     zIndex: p === page ? 2 : (p === prevPage ? 1 : 0),
+    // Keep all pages opaque — no opacity transitions, just transform
+    opacity: 1,
   });
 
   return (
@@ -145,7 +147,7 @@ export default function RzpCheckout({
       <div style={pageStyle('contact')}>
         <iframe
           src={contactUrl}
-          style={{ width: '100%', height: '100%', border: 'none', backgroundColor: 'transparent' }}
+          style={{ width: '100%', height: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
           title="Contact"
         />
       </div>
@@ -154,7 +156,7 @@ export default function RzpCheckout({
       <div style={pageStyle('methods')}>
         <iframe
           src={methodsUrl}
-          style={{ width: '100%', height: '100%', border: 'none', backgroundColor: 'transparent' }}
+          style={{ width: '100%', height: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
           title="Payment Options"
         />
       </div>
@@ -163,7 +165,7 @@ export default function RzpCheckout({
       <div style={pageStyle('card')}>
         <iframe
           src={cardUrl}
-          style={{ width: '100%', height: '100%', border: 'none', backgroundColor: 'transparent' }}
+          style={{ width: '100%', height: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
           title="Card Entry"
         />
       </div>
