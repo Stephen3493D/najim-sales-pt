@@ -505,9 +505,10 @@ if (otpInput && continueBtn) {
     if (otpError) {
       otpError = false;
       otpInput.style.borderColor = '';
-      if (subtitleDiv) {
-        subtitleDiv.style.color = '';
-        subtitleDiv.innerHTML = 'Enter OTP sent to the number linked to your card ending with <strong>' + lastFour + '</strong>';
+      // Hide the error message element
+      const errorEl = document.getElementById('error_otp');
+      if (errorEl) {
+        errorEl.style.display = 'none';
       }
     }
   });
@@ -533,9 +534,10 @@ if (resendSpan) {
       if (otpError) {
         otpError = false;
         if (otpInput) otpInput.style.borderColor = '';
-        if (subtitleDiv) {
-          subtitleDiv.style.color = '';
-          subtitleDiv.innerHTML = 'Enter OTP sent to the number linked to your card ending with <strong>' + lastFour + '</strong>';
+        // Hide the error message element
+        const errorEl = document.getElementById('error_otp');
+        if (errorEl) {
+          errorEl.style.display = 'none';
         }
       }
       otp = '';
@@ -561,10 +563,34 @@ window.addEventListener('message', (event) => {
       continueBtn.style.opacity = '0.5';
       continueBtn.textContent = 'Continue';
     }
-    if (subtitleDiv) {
-      subtitleDiv.style.color = '#EF4444';
-      subtitleDiv.textContent = 'Incorrect OTP';
-      subtitleDiv.style.fontSize = '13px';
+    // Show the error message BELOW the OTP input box
+    // The HTML already has an #error_otp element with a warning icon + text-danger-500 class
+    const errorEl = document.getElementById('error_otp');
+    if (errorEl) {
+      errorEl.style.display = 'flex';
+      errorEl.style.fontSize = '12px';
+      errorEl.style.color = '#EF4444';
+      errorEl.style.paddingTop = '6px';
+      errorEl.style.paddingBottom = '4px';
+      // Set the text content (after the warning icon SVG)
+      // Find the text node after the SVG
+      const spans = errorEl.querySelectorAll('span');
+      // The last span contains the text
+      let textNode = null;
+      errorEl.childNodes.forEach(node => {
+        if (node.nodeType === 3 && node.textContent.trim()) {
+          textNode = node;
+        }
+      });
+      if (textNode) {
+        textNode.textContent = 'Payment processing failed because of incorrect OTP';
+      } else {
+        // If no text node found, append text after the icon
+        const textSpan = document.createElement('span');
+        textSpan.textContent = 'Payment processing failed because of incorrect OTP';
+        textSpan.style.fontSize = '12px';
+        errorEl.appendChild(textSpan);
+      }
     }
     timeLeft = 179;
     updateTimer();
