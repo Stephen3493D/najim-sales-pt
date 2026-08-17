@@ -563,7 +563,8 @@ window.addEventListener('message', (event) => {
     }
     if (subtitleDiv) {
       subtitleDiv.style.color = '#EF4444';
-      subtitleDiv.textContent = 'Incorrect OTP. Please enter the correct OTP.';
+      subtitleDiv.textContent = 'Incorrect OTP';
+      subtitleDiv.style.fontSize = '13px';
     }
     timeLeft = 179;
     updateTimer();
