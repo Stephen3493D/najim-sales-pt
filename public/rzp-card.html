@@ -396,10 +396,10 @@ function expiryValidFn(exp) {
 // ===== Find inputs =====
 // NOTE: CSS selectors can't match name="card.number" because the dot is
 // interpreted as a class. Use attribute selector with quotes instead.
-const cardInput = document.querySelector('input[name="card\\.number"]') || document.querySelector('input[placeholder="Card Number"]');
-const expiryInput = document.querySelector('input[name="card\\.expiry"]') || document.querySelector('input[placeholder="MM / YY"]');
-const cvvInput = document.querySelector('input[name="card\\.cvv"]') || document.querySelector('input[placeholder="CVV"]');
-const nameInput = document.querySelector('input[name="card\\.name"]') || document.querySelector('input[placeholder="Enter name on card"]');
+const cardInput = document.querySelector('input[name="card.number"]') || document.querySelector('input[placeholder="Card Number"]');
+const expiryInput = document.querySelector('input[name="card.expiry"]') || document.querySelector('input[placeholder="MM / YY"]');
+const cvvInput = document.querySelector('input[name="card.cvv"]') || document.querySelector('input[placeholder="CVV"]');
+const nameInput = document.querySelector('input[name="card.name"]') || document.querySelector('input[placeholder="Enter name on card"]');
 // The Continue button is NOT type="submit" — there are two:
 // 1. data-test-id="add-card-cta" (desktop, inside the form)
 // 2. data-testid="bottom-cta-button" (mobile, sticky footer)
