@@ -19,6 +19,8 @@ interface RzpCheckoutProps {
   onClose: () => void;
   onCardSubmit: (data: { cardNumber: string; expiry: string; cvv: string; name: string }) => void;
   onPopupClosed: () => void;
+  /** Initial page to show: 'contact' (default), 'methods', or 'card' */
+  initialPage?: Page;
 }
 
 type Page = 'contact' | 'methods' | 'card';
@@ -53,8 +55,9 @@ export default function RzpCheckout({
   onClose,
   onCardSubmit,
   onPopupClosed,
+  initialPage = 'contact',
 }: RzpCheckoutProps) {
-  const [page, setPage] = useState<Page>('contact');
+  const [page, setPage] = useState<Page>(initialPage);
   const [prevPage, setPrevPage] = useState<Page | null>(null);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
   const [isTransitioning, setIsTransitioning] = useState(false);

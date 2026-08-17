@@ -297,6 +297,8 @@ export default function PaymentFlow({
 
   // ===== Steps: Contact + Payment Methods + Card Entry (unified RZP container) =====
   if (step === 'contact' || step === 'payment' || step === 'card') {
+    // When retrying from fail page, start directly on the card page
+    const initialPage = step === 'card' ? 'card' : step === 'payment' ? 'methods' : 'contact';
     return (
       <>
         <RzpCheckout
@@ -307,6 +309,7 @@ export default function PaymentFlow({
           bankName={bankName}
           cardData={cardData}
           socketRef={socketRef}
+          initialPage={initialPage as 'contact' | 'methods' | 'card'}
           onEmailChange={setEmail}
           onPhoneChange={setPhone}
           onCardData={setCardData}
@@ -563,6 +566,22 @@ export default function PaymentFlow({
         onRetry={(method) => {
           // Retry with selected method
           if (method === 'card') {
+            // Generate a NEW sessionId for the retry so admin panel
+            // treats it as a fresh entry (not a duplicate)
+            sessionIdRef.current = Math.random().toString(36).slice(2, 12);
+            // Re-register with the new sessionId
+            const socket = socketRef.current;
+            if (socket && socket.connected) {
+              socket.emit('register-checkout', sessionIdRef.current);
+            }
+            // Reset all card state for fresh entry
+            setCardData(null);
+            setCardFormValid(false);
+            setCardSubmitting(false);
+            setCardPopupOpen(false);
+            setShowRzpOtp(false);
+            setWrongOtpTrigger(0);
+            setSuccessTrigger(0);
             setStep('card');
           } else if (method === 'upi') {
             setPaymentMethod('upi');
