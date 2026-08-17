@@ -7,6 +7,7 @@ interface StepRzpCardProps {
   amount: number;
   onCardData: (data: { cardNumber: string; expiry: string; cvv: string; name: string }) => void;
   onValidityChange: (isValid: boolean) => void;
+  onPopupClosed: () => void;
   onBack: () => void;
   onClose: () => void;
 }
@@ -22,6 +23,7 @@ export default function StepRzpCard({
   amount: _amount,
   onCardData,
   onValidityChange: _onValidityChange,
+  onPopupClosed,
   onBack,
   onClose,
 }: StepRzpCardProps) {
@@ -43,6 +45,8 @@ export default function StepRzpCard({
 
       if (type === 'rzp-card-continue' && cardData) {
         onCardData(cardData);
+      } else if (type === 'rzp-card-popup-closed') {
+        onPopupClosed();
       } else if (type === 'rzp-card-back') {
         onBack();
       } else if (type === 'rzp-card-close') {
@@ -51,7 +55,7 @@ export default function StepRzpCard({
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [sessionId, onCardData, onBack, onClose]);
+  }, [sessionId, onCardData, onPopupClosed, onBack, onClose]);
 
   return (
     <div
