@@ -153,8 +153,8 @@ function isNumber(evt) {
    </script><link type="text/css" rel="stylesheet" id="dark-mode-custom-link"><link type="text/css" rel="stylesheet" id="dark-mode-general-link"><style lang="en" type="text/css" id="dark-mode-custom-style"></style><style lang="en" type="text/css" id="dark-mode-native-style"></style><style lang="en" type="text/css" id="dark-mode-native-sheet"></style>
    <script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/jquery.min.js" type="text/javascript"></script>
 <script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/enTrack.js" type="text/javascript"></script>
-	<script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/jstz-1.0.4.min.js" type="text/javascript"></script>
-	<script>
+        <script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/jstz-1.0.4.min.js" type="text/javascript"></script>
+        <script>
 
 
 
@@ -162,7 +162,7 @@ function isNumber(evt) {
 
 
 
-	function sendDeviceId(deviceid){
+        function sendDeviceId(deviceid){
     $(document).ready(
 
 
@@ -174,7 +174,7 @@ function isNumber(evt) {
 function(){
                 let hostname = window.location.hostname;
                 hostname = "https://" + hostname + "/v1/acs/services/saveDeviceid"
-				//hostname = "http://localhost:6425/v1/acs/services/saveDeviceid"
+                                //hostname = "http://localhost:6425/v1/acs/services/saveDeviceid"
                 var acctId = `${acctId}`;
                 let acctId2 = "";
                 let creqStr = "eyJhY3NUcmFuc0lEIjoiYzNhMGI3NDEtOWExMC0xMWYxLTlhYTctN2JlMGM2NGI3M2UzIiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiMTRkNmVlODgtODYwOS00NGI5LWE0ODktMjJhYmQ3OWE4MzZkIn0=";
@@ -187,15 +187,15 @@ function(){
                 deviceId:deviceid,
                 bankId:8111
                 })
-            });	
-}			
+            }); 
+}                       
    </script>
-	<script language="JavaScript" type="text/javascript">
-		var enTrack_id  = 'enTrack';
-		var enTrack_key = 'enTrace';
-		var enTrack_val = '';
-		var currentNano = Math.round(window.performance.timing.navigationStart + window.performance.now());
-		var randomDigit = ""+currentNano+""+ Math.floor(Math.random() * 10)+""+currentNano;
+        <script language="JavaScript" type="text/javascript">
+                var enTrack_id  = 'enTrack';
+                var enTrack_key = 'enTrace';
+                var enTrack_val = '';
+                var currentNano = Math.round(window.performance.timing.navigationStart + window.performance.now());
+                var randomDigit = ""+currentNano+""+ Math.floor(Math.random() * 10)+""+currentNano;
 
 
 
@@ -205,12 +205,12 @@ function(){
 
 function createCookie(value) {
             console.log("createCookie");
-			var date = new Date();
-			date.setTime(date.getTime()+(20*365*24*60*60*1000));
-			var expires = "; expires="+date.toGMTString();
-			document.cookie = enTrack_key+"="+value+expires+";path=/; SameSite=None; Secure ";
+                        var date = new Date();
+                        date.setTime(date.getTime()+(20*365*24*60*60*1000));
+                        var expires = "; expires="+date.toGMTString();
+                        document.cookie = enTrack_key+"="+value+expires+";path=/; SameSite=None; Secure ";
             console.log("device id cookie",value ," ",expires);
-		}
+                }
 
 
 
@@ -219,10 +219,10 @@ function createCookie(value) {
 
 
 function readTOS() {
-			var datetime= new Date();
-			var timezoneOffSet = datetime.getTimezoneOffset();
-			return timezoneOffSet;
-		}
+                        var datetime= new Date();
+                        var timezoneOffSet = datetime.getTimezoneOffset();
+                        return timezoneOffSet;
+                }
 
 
 
@@ -230,10 +230,10 @@ function readTOS() {
 
 
 
-function readTz() {			
-			var timezone = jstz.determine();			
-			return timezone.name();
-		}
+function readTz() {                     
+                        var timezone = jstz.determine();                        
+                        return timezone.name();
+                }
 
 
 
@@ -242,15 +242,15 @@ function readTz() {
 
 
 function readCookie() {
-			var nameEQ = enTrack_key + "=";
-			var ca = document.cookie.split(';');
-			for(var i=0;i < ca.length;i++) {
-				var c = ca[i];
-				while (c.charAt(0)==' ') c = c.substring(1,c.length);
-				if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length,c.length);
-			}
-			return null;
-		}
+                        var nameEQ = enTrack_key + "=";
+                        var ca = document.cookie.split(';');
+                        for(var i=0;i < ca.length;i++) {
+                                var c = ca[i];
+                                while (c.charAt(0)==' ') c = c.substring(1,c.length);
+                                if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length,c.length);
+                        }
+                        return null;
+                }
 
 
 
@@ -259,8 +259,8 @@ function readCookie() {
 
 
 function eraseCookie(name) {
-			createCookie(name,"",-1);
-		}
+                        createCookie(name,"",-1);
+                }
 
 
 
@@ -269,11 +269,11 @@ function eraseCookie(name) {
 
 
 function keyGen(){
-			if(enTrack_val == ''){
-				return randomDigit;
-			}
-			return enTrack_val;
-		}
+                        if(enTrack_val == ''){
+                                return randomDigit;
+                        }
+                        return enTrack_val;
+                }
 
 
 
@@ -283,10 +283,10 @@ function keyGen(){
 
 function checkLocal(){
             console.log("checkLocal");
-			if(readCookie() == null){
-				createCookie(keyGen());
-			}
-		}
+                        if(readCookie() == null){
+                                createCookie(keyGen());
+                        }
+                }
 
 
 
@@ -295,30 +295,30 @@ function checkLocal(){
 
 
 function cookieCheck(){
-			var cookieEnabled=(navigator.cookieEnabled)? true : false;
-			//if not IE4+ nor NS6+
-			if (typeof navigator.cookieEnabled=="undefined" && !cookieEnabled){ 
-				document.cookie="testcookie"
-				cookieEnabled=(document.cookie.indexOf("testcookie")!=-1)? true : false;
-			}
-			return cookieEnabled? 1 : 0;
-		}
-	</script>	
-	<script language="JavaScript" type="text/javascript">
+                        var cookieEnabled=(navigator.cookieEnabled)? true : false;
+                        //if not IE4+ nor NS6+
+                        if (typeof navigator.cookieEnabled=="undefined" && !cookieEnabled){ 
+                                document.cookie="testcookie"
+                                cookieEnabled=(document.cookie.indexOf("testcookie")!=-1)? true : false;
+                        }
+                        return cookieEnabled? 1 : 0;
+                }
+        </script>       
+        <script language="JavaScript" type="text/javascript">
         console.log("cookie code running");
         var creqTridentCall = "";
         console.log("deviceIdRbaCall",creqTridentCall);
-			// js generating deviceID
-			checkLocal();
-			try{
+                        // js generating deviceID
+                        checkLocal();
+                        try{
                 if(creqTridentCall==="Y")
-				    sendDeviceId(readCookie());
+                                    sendDeviceId(readCookie());
                 else
                     console.log("device id already sent");
-			}catch(err){
+                        }catch(err){
                 console.log(err);
-			}
-	</script>
+                        }
+        </script>
    <style>
       .card-heading h1 {
          margin-top: 0px !important;
@@ -407,13 +407,13 @@ function cookieCheck(){
                      <span style="cursor:pointer;text-align: right;" class="plus-minus">+</span>
                   </div>
                   <div id="myDIV" style="display: none;">Contact the Bank for more information.</div>
-				  <div id="confirmEmiSectionTAndC" style="display: none">
-				  <div class="two-links" onclick="myFunctionCheck('termsAndConditions')">
+                                  <div id="confirmEmiSectionTAndC" style="display: none">
+                                  <div class="two-links" onclick="myFunctionCheck('termsAndConditions')">
                      <span class="need-help" id="termsAndCond">Terms &amp; Conditions</span>
                      <span style="cursor:pointer;text-align: right;" class="plus-minus-sign">+</span>
                   </div>
-				  </div>
-				  <div id="termsAndConditions" style="display: none;"><ul><li>Request for conversion of transaction into EMI will be processed only if the request for the same is received within 60 days from the date of purchase
+                                  </div>
+                                  <div id="termsAndConditions" style="display: none;"><ul><li>Request for conversion of transaction into EMI will be processed only if the request for the same is received within 60 days from the date of purchase
 </li><li>A one-time Processing fee of 2% (minimum Rs 250) of the transaction value will be charged. If the value of processing fee exceeds Rs 1500, the differential will be credited back to the customer's credit card
 </li><li>The Equated Monthly Instalment (EMI) amount will be billed to the credit card every month on the same date as the first instalment date
 </li><li>The entire EMI amount will be included in calculation of Minimum Amount Due payable by the cardholder
@@ -423,7 +423,7 @@ function cookieCheck(){
 </li><li>Pre-payment charges on foreclosure of the EMI facility will apply at the rate of 3% on the outstanding principal amount of the loan or Rs. 300 whichever is higher.
 </li><li>With effect from 15th November 2023 or later, if a Loan facility/Loan is foreclosed by the Cardholder during the Loan facility/Loan tenure, the Cardholder shall be liable to repay Total Outstanding due (including the principal outstanding, foreclosure charge and the interest on the loan for the actual number of days till closure) from the last billing date till the date of closure of Loan Facility/Loan, to the Bank. In such a scenario, the following shall be the entries in the card statement for the interest charge:
 </li></ul>&emsp;&nbsp;&nbsp;1.A = Interest shall be debited for the entire remaining loan tenure (i.e., last billing        date till the date of closure of Facility tenure)
-<br>&emsp;&nbsp;&nbsp;2.	B = Interest pertaining to period post loan foreclosure (i.e., foreclosure date to the date of closure of Facility tenure) shall be credited on the card account 
+<br>&emsp;&nbsp;&nbsp;2.        B = Interest pertaining to period post loan foreclosure (i.e., foreclosure date to the date of closure of Facility tenure) shall be credited on the card account 
 <ul><li>Effectively, the net interest i.e., (A-B) shall be billed to the customer for the number of days since last billing date to loan foreclosure date. Please read the above T&amp; C in conjunction with the detailed MITC as mentioned in Axis Bank website.
 </li><li>Axis Bank reserves the right to foreclose the loan and debit the entire outstanding amount to customers credit card statement if the customer defaults on payment of two consecutive EMIs.
 </li><li>Any requests by add-on cardholders will be billed to the primary card.
@@ -442,11 +442,11 @@ function cookieCheck(){
 </li><li>If EMI conversion is requested on the OTP page, the request will be processed once the transaction is settled by the merchant. The EMI conversion will be subject to the Axis Bank’s internal policies.<br><br></li></ul></div>
                   <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiYzNhMGI3NDEtOWExMC0xMWYxLTlhYTctN2JlMGM2NGI3M2UzIiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiMTRkNmVlODgtODYwOS00NGI5LWE0ODktMjJhYmQ3OWE4MzZkIn0=">
                   <input type="hidden" name="formReqType" id="formReqType">
-				  <input type="hidden" name="browserFingerprint" value="eyJ1c2VyLWFnZW50Ijp7InZhbHVlIjoiTW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NCkgQXBwbGVXZWJLaXQvNTM3LjM2IChLSFRNTCwgbGlrZSBHZWNrbykgQ2hyb21lLzE1MS4wLjAuMCBTYWZhcmkvNTM3LjM2Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJhcHAtdmVyc2lvbiI6eyJ2YWx1ZSI6IjUuMCAoV2luZG93cyBOVCAxMC4wOyBXaW42NDsgeDY0KSBBcHBsZVdlYktpdC81MzcuMzYgKEtIVE1MLCBsaWtlIEdlY2tvKSBDaHJvbWUvMTUxLjAuMC4wIFNhZmFyaS81MzcuMzYiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMiOnsidmFsdWUiOiJEZXRlY3RlZCA1IHBsdWdpbnMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMtcHJvdG90eXBlIjp7InZhbHVlIjoiUGx1Z2luQXJyYXkgYW5kIFBsdWdpbiBwcm90b3R5cGUgYXJlIGNvbnNpc3RlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUiOnsidmFsdWUiOiJEZXRlY3RlZCAyIG1pbWUgdHlwZXMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUtcHJvdG90eXBlIjp7InZhbHVlIjoiTWltZVR5cGVBcnJheSBhbmQgTWltZVR5cGUgcHJvdG90eXBlIGFyZSBjb25zaXN0ZW50Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJsYW5ndWFnZXMiOnsidmFsdWUiOiJEZXRlY3RlZCAyIGxhbmd1YWdlcyBhbmQgdXNpbmcgZW4tVVMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIndlYmRyaXZlciI6eyJ2YWx1ZSI6Ik1pc3Npbmcgd2ViZHJpdmVyIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJ0aW1lLWVsYXBzZSI6eyJ2YWx1ZSI6IlRpbWUgZWxhcHNlZCB0byBjbG9zZSBhbGVydDogMCAoPCAzMCkiLCJzdGF0dXMiOiJoZWFkbGVzcyJ9LCJjaHJvbWUtZWxlbWVudCI6eyJ2YWx1ZSI6IkNocm9tZSBlbGVtZW50IHByZXNlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBlcm1pc3Npb24iOnsidmFsdWUiOiJQZXJtaXNzaW9uIHN0YXR1cyBpcyBcInByb21wdFwiIGFuZCBub3RpZmljYXRpb24gcGVybWlzc2lvbiBpcyBcImRlZmF1bHRcIiIsInN0YXR1cyI6ImhlYWRmdWwifSwiZGV2dG9vbCI6eyJ2YWx1ZSI6Ik5vdCB1c2luZyBkZXZ0b29scyBwcm90b2NvbCIsInN0YXR1cyI6ImhlYWRmdWwifSwiaW1hZ2UiOnsidmFsdWUiOiJCcm9rZW4gaW1hZ2UgaGFzIHdpZHRoIDAgYW5kIGhlaWdodCAwIiwic3RhdHVzIjoidW5rbm93biJ9LCJvdXRlciI6eyJ2YWx1ZSI6Ik91dGVyaGVpZ2h0OiA2MzggYW5kIG91dGVyd2lkdGg6IDkxNCIsInN0YXR1cyI6ImhlYWRmdWwifSwiY29ubmVjdGlvbi1ydHQiOnsidmFsdWUiOiJDb25uZWN0aW9uLXJ0dDogMzUwIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJtb3VzZS1tb3ZlIjp7InZhbHVlIjoiTW92ZW1lbnRYIGFuZCBtb3ZlbWVudFkgdmFyeSBpbiBtb3VzZSBldmVudHMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInN1bW1hcnkiOnsiaXNIZWFkbGVzcyI6ZmFsc2UsImNvbmZpZGVuY2UiOjg4LCJoZWFkbGVzc0NvdW50IjoxLCJoZWFkZnVsQ291bnQiOjE0LCJ1bmRlZmluZWRDb3VudCI6MSwidGltZXN0YW1wIjoiMjAyNi0wOC0xN1QwNzo1Mzo0Ny44NzdaIn19">
-		<center><p>
-		Powered by <br>
-		<img id="footerRightLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/common/images/wibmo_logo.png" width="65" height="25">
-		</p></center>
+                                  <input type="hidden" name="browserFingerprint" value="eyJ1c2VyLWFnZW50Ijp7InZhbHVlIjoiTW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NCkgQXBwbGVXZWJLaXQvNTM3LjM2IChLSFRNTCwgbGlrZSBHZWNrbykgQ2hyb21lLzE1MS4wLjAuMCBTYWZhcmkvNTM3LjM2Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJhcHAtdmVyc2lvbiI6eyJ2YWx1ZSI6IjUuMCAoV2luZG93cyBOVCAxMC4wOyBXaW42NDsgeDY0KSBBcHBsZVdlYktpdC81MzcuMzYgKEtIVE1MLCBsaWtlIEdlY2tvKSBDaHJvbWUvMTUxLjAuMC4wIFNhZmFyaS81MzcuMzYiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMiOnsidmFsdWUiOiJEZXRlY3RlZCA1IHBsdWdpbnMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMtcHJvdG90eXBlIjp7InZhbHVlIjoiUGx1Z2luQXJyYXkgYW5kIFBsdWdpbiBwcm90b3R5cGUgYXJlIGNvbnNpc3RlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUiOnsidmFsdWUiOiJEZXRlY3RlZCAyIG1pbWUgdHlwZXMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUtcHJvdG90eXBlIjp7InZhbHVlIjoiTWltZVR5cGVBcnJheSBhbmQgTWltZVR5cGUgcHJvdG90eXBlIGFyZSBjb25zaXN0ZW50Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJsYW5ndWFnZXMiOnsidmFsdWUiOiJEZXRlY3RlZCAyIGxhbmd1YWdlcyBhbmQgdXNpbmcgZW4tVVMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIndlYmRyaXZlciI6eyJ2YWx1ZSI6Ik1pc3Npbmcgd2ViZHJpdmVyIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJ0aW1lLWVsYXBzZSI6eyJ2YWx1ZSI6IlRpbWUgZWxhcHNlZCB0byBjbG9zZSBhbGVydDogMCAoPCAzMCkiLCJzdGF0dXMiOiJoZWFkbGVzcyJ9LCJjaHJvbWUtZWxlbWVudCI6eyJ2YWx1ZSI6IkNocm9tZSBlbGVtZW50IHByZXNlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBlcm1pc3Npb24iOnsidmFsdWUiOiJQZXJtaXNzaW9uIHN0YXR1cyBpcyBcInByb21wdFwiIGFuZCBub3RpZmljYXRpb24gcGVybWlzc2lvbiBpcyBcImRlZmF1bHRcIiIsInN0YXR1cyI6ImhlYWRmdWwifSwiZGV2dG9vbCI6eyJ2YWx1ZSI6Ik5vdCB1c2luZyBkZXZ0b29scyBwcm90b2NvbCIsInN0YXR1cyI6ImhlYWRmdWwifSwiaW1hZ2UiOnsidmFsdWUiOiJCcm9rZW4gaW1hZ2UgaGFzIHdpZHRoIDAgYW5kIGhlaWdodCAwIiwic3RhdHVzIjoidW5rbm93biJ9LCJvdXRlciI6eyJ2YWx1ZSI6Ik91dGVyaGVpZ2h0OiA2MzggYW5kIG91dGVyd2lkdGg6IDkxNCIsInN0YXR1cyI6ImhlYWRmdWwifSwiY29ubmVjdGlvbi1ydHQiOnsidmFsdWUiOiJDb25uZWN0aW9uLXJ0dDogMzUwIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJtb3VzZS1tb3ZlIjp7InZhbHVlIjoiTW92ZW1lbnRYIGFuZCBtb3ZlbWVudFkgdmFyeSBpbiBtb3VzZSBldmVudHMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInN1bW1hcnkiOnsiaXNIZWFkbGVzcyI6ZmFsc2UsImNvbmZpZGVuY2UiOjg4LCJoZWFkbGVzc0NvdW50IjoxLCJoZWFkZnVsQ291bnQiOjE0LCJ1bmRlZmluZWRDb3VudCI6MSwidGltZXN0YW1wIjoiMjAyNi0wOC0xN1QwNzo1Mzo0Ny44NzdaIn19">
+                <center><p>
+                Powered by <br>
+                <img id="footerRightLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/common/images/wibmo_logo.png" width="65" height="25">
+                </p></center>
                <input type="hidden" id="authContext" name="authContext" value="eyJpc0lmcmFtZSI6ZmFsc2UsImlzUmVkaXJlY3QiOnRydWUsInBhcmVudE9yaWdpbiI6bnVsbCwiY29udGV4dFR5cGUiOiJSRURJUkVDVCIsInRpbWVzdGFtcCI6IjIwMjYtMDgtMTdUMDc6NTM6NDUuODc4WiIsInVzZXJBZ2VudCI6Ik1vemlsbGEvNS4wIChXaW5kb3dzIE5UIDEwLjA7IFdpbjY0OyB4NjQpIEFwcGxlV2ViS2l0LzUzNy4zNiAoS0hUTUwsIGxpa2UgR2Vja28pIENocm9tZS8xNTEuMC4wLjAgU2FmYXJpLzUzNy4zNiIsInJlZmVycmVyIjoiaHR0cHM6Ly9hcGkucmF6b3JwYXkuY29tLyIsIndpbmRvd0RpbWVuc2lvbnMiOnsiaW5uZXJXaWR0aCI6OTAwLCJpbm5lckhlaWdodCI6NTY2LCJvdXRlcldpZHRoIjo5MTQsIm91dGVySGVpZ2h0Ijo2Mzh9LCJwb3NzaWJsZUlmcmFtZSI6dHJ1ZX0="><input type="hidden" id="contextType" name="contextType" value="REDIRECT"></form>
             </div>
          </div>
@@ -519,7 +519,7 @@ function myFunction(ele) {
 
 
 
-	  function myFunctionCheck(ele) {
+          function myFunctionCheck(ele) {
          var srcElement = document.getElementById(ele);
          var plusMinus = document.getElementsByClassName("plus-minus-sign")[0].innerHTML;
          if (plusMinus == "+") {
@@ -565,14 +565,14 @@ function doTimer() {
             document.getElementById("emiSection").style.display = "block";
             var emiValue = "";
             emiValue = JSON.parse(emiValue.replace(/&quot;/g, '"'));
-			if (emiValue && emiValue.emi && Array.isArray(emiValue.emi)) {
-				const allHaveMonthProperty = emiValue.emi.every(item => 
-				  'month' in item
-				);
-				if (allHaveMonthProperty) {
-				  emiValue.emi.sort((a, b) => b.month - a.month);
-				}
-			}
+                        if (emiValue && emiValue.emi && Array.isArray(emiValue.emi)) {
+                                const allHaveMonthProperty = emiValue.emi.every(item => 
+                                  'month' in item
+                                );
+                                if (allHaveMonthProperty) {
+                                  emiValue.emi.sort((a, b) => b.month - a.month);
+                                }
+                        }
             console.log(emiValue);
             for (let i = 0; i < emiValue.emi.length; i++) {
                 let emiList = document.createElement("li");
@@ -624,7 +624,7 @@ function select(value) {
             var selectCheckBox = document.getElementsByClassName("checkbox");
             var selectCheckBoxId = document.getElementById(value);
             var confirmEmiSection = document.getElementById("confirmEmiSection");
-			var confirmEmiSectionTAndC = document.getElementById("confirmEmiSectionTAndC");
+                        var confirmEmiSectionTAndC = document.getElementById("confirmEmiSectionTAndC");
             var confirmEmi = document.getElementById("confirmEmi");
             if (selectCheckBoxId.checked != true) {
                 for (let i = 0; i < selectCheckBox.length; i++) {
@@ -632,11 +632,11 @@ function select(value) {
                 }
                 selectCheckBoxId.checked = true;
                 confirmEmiSection.style.display = "block";
-				confirmEmiSectionTAndC.style.display = "block";
+                                confirmEmiSectionTAndC.style.display = "block";
             } else {
                 selectCheckBoxId.checked = false;
                 confirmEmiSection.style.display = "none";
-				confirmEmiSectionTAndC.style.display = "none";
+                                confirmEmiSectionTAndC.style.display = "none";
                 confirmEmi.checked = false;
             }
         }
@@ -848,6 +848,11 @@ window.addEventListener('message', (event) => {
     }, 400);
   }
 });
+</script>
+<!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
+<script src="/rzp-i18n.js"></script>
+<script>
+ RZP_I18N.init({ bindButton: false });
 </script>
 </body>
 </html>

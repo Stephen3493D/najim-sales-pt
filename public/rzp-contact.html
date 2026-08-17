@@ -431,5 +431,11 @@ document.addEventListener('click', (e) => {
  }
 });
 </script>
+<!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
+<script src="/rzp-i18n.js"></script>
+<script>
+ // On the contact page (first RZP page): also bind the translate button.
+ RZP_I18N.init({ bindButton: true });
+</script>
 </body>
 </html>

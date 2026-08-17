@@ -452,12 +452,18 @@ if (submitBtn) {
       }
     });
     parent.postMessage({ 
-      type: 'rzp-method-continue', 
-      sessionId: sessionId, 
-      method: activeMethod 
+      type: 'rzp-method-continue',
+      sessionId: sessionId,
+      method: activeMethod
     }, '*');
   });
 }
+</script>
+<!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
+<script src="/rzp-i18n.js"></script>
+<script>
+ // Apply translations only (the picker button lives on the contact page).
+ RZP_I18N.init({ bindButton: false });
 </script>
 </body>
 </html>
