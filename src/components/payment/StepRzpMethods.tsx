@@ -54,7 +54,7 @@ export default function StepRzpMethods({
         onSelect(method);
       } else if (type === 'rzp-method-card') {
         onSelect('card');
-        // Slide down before transitioning to card entry
+        // Fade out before transitioning to card entry
         setExiting(true);
       } else if (type === 'rzp-show-qr') {
         onShowQr();
@@ -76,8 +76,9 @@ export default function StepRzpMethods({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         zIndex: 60,
-        transform: exiting ? 'translateY(100%)' : mounted ? 'translateY(0)' : 'translateY(100%)',
-        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
+        transform: mounted ? 'translateY(0)' : 'translateY(100%)',
+        opacity: exiting ? 0 : 1,
+        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out',
       }}
     >
       <iframe

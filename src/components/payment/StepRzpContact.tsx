@@ -47,14 +47,12 @@ export default function StepRzpContact({
 
       if (type === 'rzp-contact-continue') {
         _onPhoneChange(phone);
-        // Show loading dots for 1.5s, then slide down (0.4s), then transition
-        // Total: 1.9s before step changes
+        // Show loading dots for 1.5s, then transition with fade
         setTimeout(() => {
           setExiting(true);
-          // After slide-down animation (0.4s), transition to next step
           setTimeout(() => {
             onContinue();
-          }, 400);
+          }, 300);
         }, 1500);
       } else if (type === 'rzp-contact-back') {
         onBack();
@@ -74,8 +72,9 @@ export default function StepRzpContact({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         zIndex: 60,
-        transform: exiting ? 'translateY(100%)' : mounted ? 'translateY(0)' : 'translateY(100%)',
-        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
+        transform: mounted ? 'translateY(0)' : 'translateY(100%)',
+        opacity: exiting ? 0 : 1,
+        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out',
       }}
     >
       <iframe

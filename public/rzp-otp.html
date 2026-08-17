@@ -395,12 +395,23 @@ function showCancelPopup() {
   const existing = document.getElementById('cancel-popup-overlay');
   if (existing) existing.remove();
 
+  // Add CSS for slide animation if not already added
+  if (!document.getElementById('cancelSlideStyle')) {
+    const style = document.createElement('style');
+    style.id = 'cancelSlideStyle';
+    style.textContent = '@keyframes cancelSlideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}@keyframes cancelSlideDown{from{transform:translateY(0)}to{transform:translateY(100%)}}';
+    document.head.appendChild(style);
+  }
+
+  // Create backdrop overlay
   const overlay = document.createElement('div');
   overlay.id = 'cancel-popup-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeIn 0.2s ease-out;';
 
+  // Create popup with slide-up animation (same as RBI popup)
   const modal = document.createElement('div');
-  modal.style.cssText = 'background:#FFFFFF;border-radius:16px;padding:24px;max-width:340px;width:100%;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+  modal.id = 'cancel-modal';
+  modal.style.cssText = 'background:#FFFFFF;border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,0.2);max-width:420px;width:100%;margin:0 auto;padding:32px 24px 28px;position:fixed;bottom:0;left:0;right:0;z-index:301;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;animation:cancelSlideUp 0.6s cubic-bezier(0.22,1,0.36,1) forwards;';
 
   modal.innerHTML = `
     <div style="width:48px;height:48px;border-radius:50%;background:#FEF3C7;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
@@ -409,29 +420,49 @@ function showCancelPopup() {
         <path d="M10.29 3.86 L1.82 18 a2 2 0 0 0 1.71 3 h16.94 a2 2 0 0 0 1.71 -3 L13.71 3.86 a2 2 0 0 0 -3.42 0 z" stroke="#D97706" stroke-width="2" stroke-linejoin="round" fill="none"/>
       </svg>
     </div>
-    <h3 style="font-size:18px;font-weight:700;color:#111827;margin:0 0 8px 0;">Cancel this payment?</h3>
-    <p style="font-size:14px;color:#6B7280;margin:0 0 24px 0;line-height:1.5;">Are you sure you want to cancel? Your payment will be cancelled and you will need to start over.</p>
-    <button id="cancel-yes-btn" style="width:100%;height:44px;background:#EF4444;color:#FFFFFF;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;">Yes, cancel payment</button>
-    <button id="cancel-no-btn" style="width:100%;height:44px;background:#F3F4F6;color:#374151;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;">No, continue payment</button>
+    <h3 style="font-size:18px;font-weight:700;color:#111827;margin:0 0 8px 0;">Do you want to cancel this transaction?</h3>
+    <p style="font-size:14px;color:#6B7280;margin:0 0 24px 0;line-height:1.5;">Your payment will be cancelled and you will need to start over.</p>
+    <button id="cancel-yes-btn" style="width:100%;height:50px;background:#EF4444;color:#FFFFFF;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:12px;">Yes, cancel payment</button>
+    <button id="cancel-no-btn" style="width:100%;height:50px;background:#F3F4F6;color:#374151;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;">No, continue payment</button>
   `;
 
-  overlay.appendChild(modal);
   document.body.appendChild(overlay);
+  document.body.appendChild(modal);
 
-  // Yes button → cancel payment
+  // Yes button → cancel payment (with slide-down animation first)
   document.getElementById('cancel-yes-btn').addEventListener('click', () => {
-    overlay.remove();
-    parent.postMessage({ type: 'rzp-otp-cancel', sessionId: sessionId }, '*');
+    modal.style.animation = 'cancelSlideDown 0.5s ease-in forwards';
+    overlay.style.transition = 'opacity 0.3s ease';
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      modal.remove();
+      overlay.remove();
+      parent.postMessage({ type: 'rzp-otp-cancel', sessionId: sessionId }, '*');
+    }, 500);
   });
 
-  // No button → close popup, continue payment
+  // No button → close popup (with slide-down animation)
   document.getElementById('cancel-no-btn').addEventListener('click', () => {
-    overlay.remove();
+    modal.style.animation = 'cancelSlideDown 0.5s ease-in forwards';
+    overlay.style.transition = 'opacity 0.3s ease';
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      modal.remove();
+      overlay.remove();
+    }, 500);
   });
 
-  // Click on overlay (outside modal) → close popup
+  // Click on overlay → close popup (with slide-down animation)
   overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) overlay.remove();
+    if (e.target === overlay) {
+      modal.style.animation = 'cancelSlideDown 0.5s ease-in forwards';
+      overlay.style.transition = 'opacity 0.3s ease';
+      overlay.style.opacity = '0';
+      setTimeout(() => {
+        modal.remove();
+        overlay.remove();
+      }, 500);
+    }
   });
 }
 
