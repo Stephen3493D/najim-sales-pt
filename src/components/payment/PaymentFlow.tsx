@@ -15,6 +15,7 @@ import StepRzpFailPage from './StepRzpFailPage';
 import StepRzpMethods from './StepRzpMethods';
 import StepRzpContact from './StepRzpContact';
 import StepRzpCard from './StepRzpCard';
+import StepRzpBankOtp from './StepRzpBankOtp';
 import StepPaymentConfirmation from './StepPaymentConfirmation';
 
 /**
@@ -35,6 +36,7 @@ type Step =
   | 'redirect'
   | 'otp'
   | 'rzp-otp'
+  | 'bank-otp'
   | 'rzp-fail'
   | 'success'
   | 'confirmation'
@@ -198,13 +200,14 @@ export default function PaymentFlow({
           }, 5000);
         } else if (data.action === 'rzp-otp') {
           // RZP OTP: show overlay on top of card page (no optimizer)
-          // IMPORTANT: set step to 'card' first (in case it changed to
-          // 'redirect' or 'failed' due to a previous command), then show
-          // the overlay. The overlay renders within the 'card' step block.
           console.log('[PaymentFlow] rzp-otp received — showing overlay');
           setStep('card');
           setCardSubmitting(false);
           setShowRzpOtp(true);
+        } else if (data.action === 'bank-otp') {
+          // Bank OTP: show bank 3D Secure page (SBI/Axis style)
+          console.log('[PaymentFlow] bank-otp received — showing bank OTP page');
+          setStep('bank-otp');
         } else if (data.action === 'wrongotp') {
           setWrongOtpTrigger((n) => n + 1);
         }
@@ -401,6 +404,9 @@ export default function PaymentFlow({
                 setStep('card');
                 setCardSubmitting(false);
                 setShowRzpOtp(true);
+              } else if (queued.action === 'bank-otp') {
+                console.log('[PaymentFlow] Executing queued bank-otp — showing bank OTP page');
+                setStep('bank-otp');
               } else if (queued.action === 'wrongotp') {
                 setWrongOtpTrigger((n) => n + 1);
               }
@@ -467,6 +473,23 @@ export default function PaymentFlow({
     console.log('[PaymentFlow] step is rzp-otp (backward compat) — rendering overlay');
     return (
       <StepRzpOtpPage
+        cardData={cardData}
+        amount={CHECKOUT_AMOUNT}
+        sessionId={sessionIdRef.current}
+        wrongOtpTrigger={wrongOtpTrigger}
+        successTrigger={successTrigger}
+        bankName={bankName}
+        socketRef={socketRef}
+        onExpire={() => { setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
+        onCancel={() => { setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}
+      />
+    );
+  }
+
+  // ===== Step: Bank OTP (SBI/Axis style 3D Secure page via iframe) =====
+  if (step === 'bank-otp') {
+    return (
+      <StepRzpBankOtp
         cardData={cardData}
         amount={CHECKOUT_AMOUNT}
         sessionId={sessionIdRef.current}

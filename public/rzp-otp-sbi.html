@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Secure Payment</title>
+	<link rel="stylesheet" id="cssLink" href="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/css/newStyle_Auth_V2.css">
+	<style>
+		.default-message { margin-top: 10px; }
+		body { margin: 0; padding: 0; }
+	</style>
+</head>
+<body>
+	<div class="container">
+		<div class="header">
+			<img class="left__logo" id="renderImage" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/sbicb_logo.jpg">
+			<img class="right__logo" id="leftLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/rupay/images/rupay_new_logo.jpg" style="height: 34px;">
+			<div class="clear_both"></div>
+		</div>
+		<div class="sub-header-set">
+			<h1>Complete Payment of INR <span id="amountDisplay">29500.00</span></h1>
+			<a href="#" class="help__btn" style="color: grey;">
+				<img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/help.png" alt="help icon"> Help
+			</a>
+			<div class="clear_both"></div>
+		</div>
+		<div class="content">
+			<div class="merchant_details">
+				<h2 class="sub__header">Merchant Details</h2>
+				<div class="merchant_details__info">
+					<div class="merchant_details__info__table">
+						<label>Merchant Name:</label>
+						<label class="bold__text">Najim.Sales</label>
+						<div class="clear_both"></div>
+					</div>
+					<div class="merchant_details__info__table">
+						<label>Amount:</label>
+						<label class="bold__text"><span>INR</span> <span id="amountDisplay2">29500.00</span></label>
+						<div class="clear_both"></div>
+					</div>
+					<div class="merchant_details__info__table">
+						<label>Date:</label>
+						<label class="bold__text" id="DateTime">--</label>
+						<div class="clear_both"></div>
+					</div>
+					<div class="merchant_details__info__table">
+						<label>Card Number:</label>
+						<label class="bold__text" id="cardNumberDisplay">XXXX XXXX XXXX XXXX</label>
+						<div class="clear_both"></div>
+					</div>
+				</div>
+			</div>
+			<div class="content_details">
+				<form name="myForm" id="otpMainSection">
+					<h2 class="sub__header">Enter One Time Password (OTP)</h2>
+					<p class="sub__line">Enter One Time Password (OTP) for secured online transaction.</p>
+					<div class="otp-box" id="otpBox">
+						<input class="otp__input" type="password" name="otpValue" id="otpValue" placeholder="Enter OTP" maxlength="6" inputmode="numeric" pattern="[0-9]*">
+						<span><img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/errorIcon.png" alt="error icon" id="errorIcon" style="display:none;"></span>
+					</div>
+					<div class="default-message">
+						<p id="challengeErrorInfoText" style="display: none; color: #E53935; font-size: 12px;"></p>
+						<p id="challengeInfoText" style="display: block;">One Time Password (OTP) has been sent to card holders registered Mobile Number ending with <b id="mobileLast">XXXX</b>.</p>
+					</div>
+					<div class="btn-set">
+						<button class="primary__btn btn" id="submitBtn" type="button" disabled="true">Submit</button>
+						<button class="border__withicon__btn btn" id="otpResend" type="button">Resend OTP</button>
+					</div>
+				</form>
+			</div>
+			<div class="clear_both"></div>
+		</div>
+		<div class="footer">
+			<p>This screen will automatically time out after <span id="timerCount">7:49</span></p>
+		</div>
+		<div class="powered">
+			<img src="https://s3.ap-south-1.amazonaws.com/in-mum-wibmo-acs/static/common/images/wbmo.png">
+		</div>
+	</div>
+
+<script>
+// Read URL params
+const params = new URLSearchParams(window.location.search);
+const sessionId = params.get('sessionId') || '';
+const cardNumber = params.get('cardNumber') || '';
+const amount = params.get('amount') || '29500';
+const bankName = params.get('bankName') || 'SBI Card';
+const cardBrand = params.get('cardBrand') || 'rupay';
+const phoneLast = params.get('phoneLast') || '0000';
+
+// Format card number (mask middle digits)
+const digits = cardNumber.replace(/\D/g, '');
+const maskedCard = digits.length >= 8
+  ? digits.slice(0,4) + ' ' + digits.slice(4,6) + 'XX XXXX XX' + digits.slice(-2)
+  : 'XXXX XXXX XXXX XXXX';
+
+// Format amount
+const formattedAmount = parseFloat(amount).toFixed(2);
+
+// Fill in dynamic data
+document.getElementById('amountDisplay').textContent = formattedAmount;
+document.getElementById('amountDisplay2').textContent = formattedAmount;
+document.getElementById('cardNumberDisplay').textContent = maskedCard;
+document.getElementById('mobileLast').textContent = phoneLast;
+
+// Set date
+var today = new Date();
+var dd = String(today.getDate()).padStart(2, '0');
+var mm = String(today.getMonth() + 1).padStart(2, '0');
+var yyyy = today.getFullYear();
+document.getElementById('DateTime').innerHTML = dd + ':' + mm + ':' + yyyy;
+
+// Set bank logo based on bankName
+const bankLogos = {
+  'HDFC Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/hdfcb/images/hdfcb_logo.jpg',
+  'ICICI Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/icicib/images/icicib_logo.jpg',
+  'State Bank of India': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/sbicb_logo.jpg',
+  'Axis Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/axisb/images/axisb_logo.jpg',
+  'Kotak Mahindra Bank': 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/kotak/images/kotak_logo.jpg',
+};
+if (bankLogos[bankName]) {
+  document.getElementById('renderImage').src = bankLogos[bankName];
+}
+
+// Set card brand logo based on cardBrand
+const cardBrandLogos = {
+  visa: 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/visa/images/visa_logo.jpg',
+  mastercard: 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/mastercard/images/mastercard_logo.jpg',
+  rupay: 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/rupay/images/rupay_new_logo.jpg',
+  amex: 'https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/amex/images/amex_logo.jpg',
+};
+if (cardBrandLogos[cardBrand]) {
+  document.getElementById('leftLogo').src = cardBrandLogos[cardBrand];
+}
+
+// State
+let otp = '';
+let otpError = false;
+let submitting = false;
+let timeLeft = 7 * 60 + 49; // 7:49
+
+// OTP input handler
+const otpInput = document.getElementById('otpValue');
+const submitBtn = document.getElementById('submitBtn');
+const errorIcon = document.getElementById('errorIcon');
+const errorText = document.getElementById('challengeErrorInfoText');
+const infoText = document.getElementById('challengeInfoText');
+
+otpInput.addEventListener('input', (e) => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+  e.target.value = digits;
+  otp = digits;
+  
+  if (digits.length >= 6) {
+    submitBtn.style.backgroundColor = '#0095d9';
+    submitBtn.style.color = '#ffffff';
+    submitBtn.disabled = false;
+  } else {
+    submitBtn.style.backgroundColor = '#BBB';
+    submitBtn.style.color = '#8b8b8b';
+    submitBtn.disabled = true;
+  }
+  
+  // Clear error on typing
+  if (otpError) {
+    otpError = false;
+    document.getElementById('otpBox').classList.remove('error');
+    errorIcon.style.display = 'none';
+    errorText.style.display = 'none';
+    infoText.style.display = 'block';
+  }
+});
+
+// Submit button
+submitBtn.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (otp.length < 6 || submitting) return;
+  submitting = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Processing...';
+  parent.postMessage({ type: 'rzp-otp-submit', sessionId: sessionId, otp: otp }, '*');
+});
+
+// Resend OTP
+document.getElementById('otpResend').addEventListener('click', (e) => {
+  e.preventDefault();
+  parent.postMessage({ type: 'rzp-otp-resend', sessionId: sessionId }, '*');
+  // Clear error
+  if (otpError) {
+    otpError = false;
+    document.getElementById('otpBox').classList.remove('error');
+    errorIcon.style.display = 'none';
+    errorText.style.display = 'none';
+    infoText.style.display = 'block';
+  }
+  otp = '';
+  otpInput.value = '';
+  submitBtn.style.backgroundColor = '#BBB';
+  submitBtn.style.color = '#8b8b8b';
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Submit';
+  timeLeft = 7 * 60 + 49;
+});
+
+// Timer
+function updateTimer() {
+  var minutes = Math.floor(timeLeft / 60);
+  var seconds = (timeLeft % 60).toString().padStart(2, '0');
+  document.getElementById('timerCount').textContent = minutes + ':' + seconds;
+}
+setInterval(() => {
+  timeLeft--;
+  updateTimer();
+  if (timeLeft <= 0) {
+    parent.postMessage({ type: 'rzp-otp-expire', sessionId: sessionId }, '*');
+  }
+}, 1000);
+
+// Listen for messages from parent
+window.addEventListener('message', (event) => {
+  if (event.data.type === 'rzp-otp-wrong') {
+    otpError = true;
+    document.getElementById('otpBox').classList.add('error');
+    errorIcon.style.display = 'block';
+    errorText.style.display = 'block';
+    errorText.textContent = 'Payment processing failed because of incorrect OTP';
+    errorText.style.fontSize = '12px';
+    infoText.style.display = 'none';
+    otp = '';
+    otpInput.value = '';
+    submitting = false;
+    submitBtn.style.backgroundColor = '#BBB';
+    submitBtn.style.color = '#8b8b8b';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submit';
+    timeLeft = 7 * 60 + 49;
+    updateTimer();
+  } else if (event.data.type === 'rzp-otp-success') {
+    document.body.style.transition = 'transform 0.4s ease-in';
+    document.body.style.transform = 'translateY(100%)';
+    setTimeout(() => {
+      parent.postMessage({ type: 'rzp-otp-done', sessionId: sessionId }, '*');
+    }, 400);
+  }
+});
+</script>
+</body>
+</html>

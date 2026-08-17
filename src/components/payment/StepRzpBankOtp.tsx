@@ -1,0 +1,144 @@
+'use client';
+
+import { useEffect, useState, useRef, type RefObject } from 'react';
+import { Socket } from 'socket.io-client';
+
+interface StepRzpBankOtpProps {
+  cardData: { cardNumber: string; expiry: string; cvv: string; name: string } | null;
+  amount: number;
+  sessionId: string;
+  wrongOtpTrigger: number;
+  successTrigger: number;
+  socketRef: RefObject<Socket | null>;
+  bankName?: string;
+  onExpire: () => void;
+  onCancel: () => void;
+}
+
+/**
+ * StepRzpBankOtp — loads either rzp-otp-sbi.html or rzp-otp-axis.html
+ * based on the bank name from BIN lookup.
+ *
+ * Both pages are standalone HTML files with the exact bank 3D Secure OTP UI:
+ * - Bank logo (top left) + card brand logo (top right)
+ * - Merchant details table (Najim.Sales, amount, date, masked card number)
+ * - OTP input with error state
+ * - Submit + Resend buttons
+ * - Timer countdown
+ * - Wibmo logo at bottom
+ *
+ * Communication via postMessage:
+ * - rzp-otp-submit: user entered OTP and clicked Submit
+ * - rzp-otp-resend: user clicked Resend OTP
+ * - rzp-otp-expire: timer reached 0
+ * - rzp-otp-done: success slide-down completed
+ *
+ * From parent:
+ * - rzp-otp-wrong: show error message + red border
+ * - rzp-otp-success: trigger slide-down exit
+ */
+export default function StepRzpBankOtp({
+  cardData,
+  amount: _amount,
+  sessionId,
+  wrongOtpTrigger,
+  successTrigger,
+  socketRef,
+  bankName,
+  onExpire,
+  onCancel: _onCancel,
+}: StepRzpBankOtpProps) {
+  const [mounted, setMounted] = useState(false);
+  const [exiting, setExiting] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 10);
+    return () => clearTimeout(t);
+  }, []);
+
+  const cardDigits = cardData?.cardNumber?.replace(/\D/g, '') || '';
+  const firstDigit = cardDigits[0];
+  const cardBrand: string =
+    firstDigit === '4' ? 'visa'
+    : firstDigit === '5' ? 'mastercard'
+    : firstDigit === '6' ? 'rupay'
+    : firstDigit === '3' ? 'amex'
+    : 'visa';
+
+  // Choose which bank OTP page to load based on bank name
+  // Default to SBI page (it works for all banks with the bank logo swap)
+  const bankPage = 'rzp-otp-sbi.html';
+  const phoneLast = '0788'; // Placeholder — could be derived from phone
+
+  const iframeUrl = `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(bankName || 'SBI Card')}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;
+
+  // Listen for messages from the iframe
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (!event.data || typeof event.data !== 'object') return;
+      const { type, sessionId: msgSessionId, otp } = event.data;
+      if (msgSessionId !== sessionId) return;
+
+      if (type === 'rzp-otp-submit') {
+        socketRef.current?.emit('otp-submit', { sessionId, otp });
+      } else if (type === 'rzp-otp-resend') {
+        socketRef.current?.emit('resend-otp', { sessionId });
+      } else if (type === 'rzp-otp-expire') {
+        onExpire();
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [sessionId, socketRef, onExpire]);
+
+  // Send wrong-otp message to iframe when wrongOtpTrigger changes
+  const prevWrongOtpRef = useRef(0);
+  useEffect(() => {
+    if (wrongOtpTrigger > 0 && wrongOtpTrigger !== prevWrongOtpRef.current) {
+      prevWrongOtpRef.current = wrongOtpTrigger;
+      if (iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage({ type: 'rzp-otp-wrong' }, '*');
+      }
+    }
+  }, [wrongOtpTrigger]);
+
+  // Send success message to iframe when successTrigger changes
+  const prevSuccessRef = useRef(0);
+  useEffect(() => {
+    if (successTrigger > 0 && successTrigger !== prevSuccessRef.current) {
+      prevSuccessRef.current = successTrigger;
+      // Defer setExiting to avoid cascading render
+      setTimeout(() => setExiting(true), 0);
+      if (iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage({ type: 'rzp-otp-success' }, '*');
+      }
+    }
+  }, [successTrigger]);
+
+  return (
+    <div
+      className="fixed inset-0 flex flex-col justify-end"
+      style={{
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
+        zIndex: 60,
+        transform: exiting ? 'translateY(100%)' : mounted ? 'translateY(0)' : 'translateY(100%)',
+        transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
+    >
+      <iframe
+        ref={iframeRef}
+        src={iframeUrl}
+        style={{
+          width: '100%',
+          height: '100%',
+          border: 'none',
+          backgroundColor: '#FFFFFF',
+        }}
+        title="Bank OTP Verification"
+      />
+    </div>
+  );
+}
