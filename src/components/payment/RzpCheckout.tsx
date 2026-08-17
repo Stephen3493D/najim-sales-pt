@@ -57,14 +57,23 @@ export default function RzpCheckout({
   const [page, setPage] = useState<Page>('contact');
   const [prevPage, setPrevPage] = useState<Page | null>(null);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  // Transition duration — must match CSS transition value
+  const TRANSITION_MS = 600;
 
   const goToPage = useCallback((newPage: Page, dir: 'forward' | 'back') => {
+    if (isTransitioning) return; // Prevent double-transitions
+    setIsTransitioning(true);
     setPrevPage(page);
     setDirection(dir);
     setPage(newPage);
-    // Clear prevPage after transition completes (400ms)
-    setTimeout(() => setPrevPage(null), 400);
-  }, [page]);
+    // Clear prevPage after transition completes
+    setTimeout(() => {
+      setPrevPage(null);
+      setIsTransitioning(false);
+    }, TRANSITION_MS);
+  }, [page, isTransitioning]);
 
   // Listen for messages from iframes
   useEffect(() => {
@@ -75,7 +84,10 @@ export default function RzpCheckout({
 
       if (type === 'rzp-contact-continue') {
         onPhoneChange(msgPhone);
-        goToPage('methods', 'forward');
+        // Delay 2.5s to show loading dots in the iframe before sliding
+        setTimeout(() => {
+          goToPage('methods', 'forward');
+        }, 2500);
       } else if (type === 'rzp-contact-back') {
         onBack();
       } else if (type === 'rzp-contact-close') {
@@ -123,15 +135,21 @@ export default function RzpCheckout({
   };
 
   // Each page div style
-  const pageStyle = (p: Page): React.CSSProperties => ({
-    position: 'absolute',
-    inset: 0,
-    transform: getTransform(p),
-    transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
-    zIndex: p === page ? 2 : (p === prevPage ? 1 : 0),
-    // Keep all pages opaque — no opacity transitions, just transform
-    opacity: 1,
-  });
+  // Active and exiting pages have transition. Hidden pages have NO transition
+  // (they jump to their off-screen position instantly without animating).
+  const pageStyle = (p: Page): React.CSSProperties => {
+    const isActive = p === page;
+    const isExiting = p === prevPage;
+    return {
+      position: 'absolute',
+      inset: 0,
+      transform: getTransform(p),
+      // Only animate if active or exiting. Hidden pages snap instantly.
+      transition: (isActive || isExiting) ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
+      zIndex: isActive ? 2 : (isExiting ? 1 : 0),
+      opacity: 1,
+    };
+  };
 
   return (
     <div style={{
