@@ -321,10 +321,10 @@ export default function PaymentFlow({
         selectedMethod={paymentMethod}
         onSelect={(method) => {
           setPaymentMethod(method);
-          // Auto-navigate to card entry when Cards is selected
-          // Delay to allow slide-down animation to play
+          // Navigate to card entry when Cards is selected
+          // Short delay to allow slide-out animation to start
           if (method === 'card') {
-            setTimeout(() => setStep('card'), 400);
+            setTimeout(() => setStep('card'), 200);
           }
         }}
         onBack={goBack}

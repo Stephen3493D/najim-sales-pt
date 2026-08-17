@@ -47,12 +47,14 @@ export default function StepRzpContact({
 
       if (type === 'rzp-contact-continue') {
         _onPhoneChange(phone);
-        // Show loading dots for 1.5s, then slide out to LEFT, then transition
+        // Show loading dots for 1.5s, then start sliding out
+        // After 200ms (halfway), transition to next page so new page
+        // slides in while old page is still sliding out (overlapping)
         setTimeout(() => {
           setExiting(true);
           setTimeout(() => {
             onContinue();
-          }, 400);
+          }, 200);
         }, 1500);
       } else if (type === 'rzp-contact-back') {
         onBack();

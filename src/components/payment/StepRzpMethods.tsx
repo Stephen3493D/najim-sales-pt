@@ -54,8 +54,12 @@ export default function StepRzpMethods({
         onSelect(method);
       } else if (type === 'rzp-method-card') {
         onSelect('card');
-        // Fade out before transitioning to card entry
+        // Start sliding out, transition after 200ms (overlapping with new page)
         setExiting(true);
+        setTimeout(() => {
+          // The actual step change happens via onSelect → setStep in parent
+          // with a 400ms delay already. This is just the visual exit.
+        }, 200);
       } else if (type === 'rzp-show-qr') {
         onShowQr();
       } else if (type === 'rzp-methods-back') {
