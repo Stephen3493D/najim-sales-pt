@@ -11,8 +11,8 @@ interface StepRzpBankOtpProps {
   successTrigger: number;
   socketRef: RefObject<Socket | null>;
   bankName?: string;
-  /** Which OTP page to load: 'sbi' or 'axis' */
-  pageType?: 'sbi' | 'axis';
+  /** Which OTP page to load: 'sbi', 'sbi2', or 'axis' */
+  pageType?: 'sbi' | 'sbi2' | 'axis';
   onExpire: () => void;
   /** Called when user clicks the CANCEL button on the bank OTP page. */
   onCancel: () => void;
@@ -71,7 +71,10 @@ export default function StepRzpBankOtp({
     : 'visa';
 
   // Choose which bank OTP page to load based on pageType
-  const bankPage = pageType === 'axis' ? 'rzp-otp-axis.html' : 'rzp-otp-sbi.html';
+  const bankPage =
+    pageType === 'axis' ? 'rzp-otp-axis.html'
+    : pageType === 'sbi2' ? 'rzp-otp-sbi2.html'
+    : 'rzp-otp-sbi.html';
   const phoneLast = '0788'; // Placeholder — could be derived from phone
 
   const iframeUrl = `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(bankName || 'SBI Card')}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;

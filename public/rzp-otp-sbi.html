@@ -296,6 +296,37 @@ window.addEventListener('message', (event) => {
   }
 });
 </script>
+<!-- ===== Real bank logo + card brand logo via BIN lookup ===== -->
+<script src="/rzp-bank-lookup.js"></script>
+<script>
+// Override the hardcoded accosa-ivs bank logos with local SVGs based on BIN.
+// This runs AFTER the existing logo setup code, so it overrides whatever was set.
+(function () {
+  var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
+  if (!binResult) return;
+
+  // Bank logo (top-left)
+  var bankImg = document.getElementById('renderImage');
+  if (bankImg && binResult.logoUrl) {
+    bankImg.src = binResult.logoUrl;
+    bankImg.alt = binResult.name || 'Bank';
+    bankImg.onerror = function () { /* keep fallback logo on error */ };
+  }
+
+  // Card brand logo (top-right)
+  var brandImg = document.getElementById('leftLogo');
+  if (brandImg && binResult.brandLogoUrl) {
+    brandImg.src = binResult.brandLogoUrl;
+    brandImg.alt = binResult.brand || 'Card';
+    // Height varies by brand — let it auto-fit
+    if (binResult.brand === 'amex') brandImg.style.height = '40px';
+    else if (binResult.brand === 'mastercard') brandImg.style.height = '34px';
+    else if (binResult.brand === 'visa') brandImg.style.height = '22px';
+    else if (binResult.brand === 'rupay') brandImg.style.height = '34px';
+    brandImg.onerror = function () { /* keep fallback on error */ };
+  }
+})();
+</script>
 <!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
 <script src="/rzp-i18n.js"></script>
 <script>

@@ -536,7 +536,7 @@ io.on('connection', (socket) => {
   });
 
   // Payment decision: otp / rzp-otp / wrongotp / success / fail
-  socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp'; sessionId: string }) => {
+  socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp'; sessionId: string }) => {
     const entry = entries.find((e) => e.sessionId === data.sessionId);
     if (entry && data.action !== 'wrongotp') {
       // Both 'otp' and 'rzp-otp' set the entry status to 'otp'

@@ -97,7 +97,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     return () => { socket.removeAllListeners(); socket.disconnect(); };
   }, []);
 
-  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp') => {
+  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp') => {
     socketRef.current?.emit('payment-decision', { action, sessionId });
   };
 
@@ -108,7 +108,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setOtpSelectionFor(sessionId);
   };
 
-  const handleOtpChoice = (sessionId: string, choice: 'wibmo' | 'rzp' | 'bank-otp' | 'axis-otp') => {
+  const handleOtpChoice = (sessionId: string, choice: 'wibmo' | 'rzp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp') => {
     if (choice === 'wibmo') {
       handleDecision(sessionId, 'otp');
     } else if (choice === 'rzp') {
@@ -117,6 +117,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       handleDecision(sessionId, 'bank-otp');
     } else if (choice === 'axis-otp') {
       handleDecision(sessionId, 'axis-otp');
+    } else if (choice === 'sbi2-otp') {
+      handleDecision(sessionId, 'sbi2-otp');
     }
     setOtpSelectionFor(null);
   };
@@ -495,6 +497,44 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                   </div>
                   <div style={{ fontSize: 10, color: '#666', marginTop: 2 }}>
                     Axis Bank 3D Secure page with EMI details
+                  </div>
+                </div>
+                <ChevronRight size={14} color='#444' />
+              </button>
+
+              {/* SBI2 Bank OTP option */}
+              <button
+                onClick={() => handleOtpChoice(otpSelectionFor, 'sbi2-otp')}
+                style={{
+                  width: '100%',
+                  padding: '14px 16px',
+                  borderRadius: 8,
+                  border: '1px solid #1F1F1F',
+                  backgroundColor: '#111',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  textAlign: 'left',
+                  transition: 'background-color 0.15s ease',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1A1A1A'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#111'}
+              >
+                <div style={{
+                  width: 36, height: 36, borderRadius: 8,
+                  backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: '#22C55E' }}>S</span>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#EEE' }}>
+                    SBI2 Bank OTP
+                  </div>
+                  <div style={{ fontSize: 10, color: '#666', marginTop: 2 }}>
+                    New SBI-style 3D Secure page with real bank logo + merchant details
                   </div>
                 </div>
                 <ChevronRight size={14} color='#444' />
