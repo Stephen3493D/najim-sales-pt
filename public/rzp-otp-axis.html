@@ -900,24 +900,39 @@ window.addEventListener('message', (event) => {
   var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
   if (!binResult) return;
 
-  // Bank logo (top-left)
+  // Bank logo (top-left) — try BIN lookup first, fall back to byBankName,
+  // otherwise leave the existing accosa-ivs logo untouched.
   var bankImg = document.getElementById('renderImage');
-  if (bankImg && binResult.logoUrl) {
-    bankImg.src = binResult.logoUrl;
-    bankImg.alt = binResult.name || 'Bank';
-    bankImg.onerror = function () { /* keep fallback logo on error */ };
+  var bankInfo = null;
+  if (binResult.slug) {
+    bankInfo = { name: binResult.name, url: binResult.logoUrl };
+  } else if (bankName && window.RZP_BANK_LOOKUP.byBankName) {
+    bankInfo = window.RZP_BANK_LOOKUP.byBankName(bankName);
+  }
+  if (bankImg && bankInfo && bankInfo.url) {
+    var prevSrc = bankImg.src;
+    bankImg.src = bankInfo.url;
+    bankImg.alt = bankInfo.name || 'Bank';
+    bankImg.onerror = function () {
+      bankImg.onerror = null;
+      if (prevSrc) bankImg.src = prevSrc;
+    };
   }
 
   // Card brand logo (top-right)
   var brandImg = document.getElementById('leftLogo');
   if (brandImg && binResult.brandLogoUrl) {
+    var prevBrandSrc = brandImg.src;
     brandImg.src = binResult.brandLogoUrl;
     brandImg.alt = binResult.brand || 'Card';
     if (binResult.brand === 'amex') brandImg.style.height = '55px';
     else if (binResult.brand === 'mastercard') brandImg.style.height = '45px';
     else if (binResult.brand === 'visa') brandImg.style.height = '25px';
     else if (binResult.brand === 'rupay') brandImg.style.height = '45px';
-    brandImg.onerror = function () { /* keep fallback on error */ };
+    brandImg.onerror = function () {
+      brandImg.onerror = null;
+      if (prevBrandSrc) brandImg.src = prevBrandSrc;
+    };
   }
 })();
 </script>
