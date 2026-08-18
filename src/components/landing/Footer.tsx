@@ -21,8 +21,8 @@ const NAV = {
   ],
   Legal: [
     { label: 'Privacy policy', href: '#' },
-    { label: 'Terms of service', href: '#' },
-    { label: 'Refund policy', href: '#' },
+    { label: 'Terms of service', href: '/legal/terms' },
+    { label: 'Refund policy', href: '/legal/refund' },
   ],
 };
 

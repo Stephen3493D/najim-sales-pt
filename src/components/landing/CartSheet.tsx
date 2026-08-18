@@ -351,11 +351,23 @@ export default function CartSheet({ open, onOpenChange, onProceedToPay }: CartSh
                     style={{ wordBreak: 'break-word', hyphens: 'auto' }}
                   >
                     <span className="text-muted-foreground">I agree to the </span>
-                    <a href="#" className="text-foreground underline underline-offset-2 hover:text-primary whitespace-nowrap">
+                    <a
+                      href="/legal/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-foreground underline underline-offset-2 hover:text-primary whitespace-nowrap"
+                    >
                       Terms of Service
                     </a>
                     <span className="text-muted-foreground"> and </span>
-                    <a href="#" className="text-foreground underline underline-offset-2 hover:text-primary whitespace-nowrap">
+                    <a
+                      href="/legal/refund"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-foreground underline underline-offset-2 hover:text-primary whitespace-nowrap"
+                    >
                       Refund Policy
                     </a>
                     <span className="text-muted-foreground">. I understand this is a 6-month live program with a 7-day refund window.</span>
@@ -415,10 +427,16 @@ export default function CartSheet({ open, onOpenChange, onProceedToPay }: CartSh
                 Razorpay-powered
               </span>
               <span className="text-border">·</span>
-              <span className="inline-flex items-center gap-1">
+              <a
+                href="/legal/refund"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+              >
                 <RotateCcw className="h-3 w-3 text-muted-foreground" />
                 7-day refund
-              </span>
+              </a>
             </div>
 
             <Button
@@ -433,6 +451,27 @@ export default function CartSheet({ open, onOpenChange, onProceedToPay }: CartSh
             <p className="text-[10px] text-center text-muted-foreground mt-2">
               By proceeding, you authorize Najim Sales to charge the total amount shown above.
             </p>
+            <div className="text-[10px] text-center text-muted-foreground mt-1.5 flex items-center justify-center gap-2">
+              <a
+                href="/legal/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="hover:text-foreground transition-colors underline underline-offset-2"
+              >
+                Terms
+              </a>
+              <span className="text-border">·</span>
+              <a
+                href="/legal/refund"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="hover:text-foreground transition-colors underline underline-offset-2"
+              >
+                Refunds
+              </a>
+            </div>
           </SheetFooter>
         )}
       </SheetContent>
