@@ -1,0 +1,3368 @@
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <link rel="stylesheet" id="cssLink" href="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/css/sbic-emi.css">
+
+    <style>
+        #emiListWithOtp {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @media screen and (max-width: 500px) {
+            #emiListWithOtp {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .emi_tenure>ul>li {
+                place-self: center;
+                width: -webkit-fill-available;
+            }
+        }
+
+        .emiSection {
+            padding-inline: 42px;
+        }
+
+        .emi_tenure>ul>li {
+            max-width: 160px;
+        }
+
+        .resend-otp-link {
+            color: #1567F1;
+        }
+
+        .emi-info-message {
+            color: #1567F1;
+            font-style: italic;
+        }
+
+        .input-field {
+            border: 2px solid #1567F1 !important;
+        }
+        input[type="tel"].input-field {
+            font-family: Arial, Helvetica, sans-serif;
+            width: 100%;
+            padding: 12px 16px;
+            margin: 10px 0;
+            display: inline-block;
+            font-weight: bold;
+            border: 3px solid #0095d9;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 14px;
+            letter-spacing: 6px;
+            -webkit-text-security: disc;
+            text-security: disc;
+        }
+
+        .submit {
+            background-color: #1567F1 !important;
+            border: none !important;
+            font-weight: bold !important;
+        }
+
+        .merchant-details {
+            display: flex;
+            flex-direction: column;
+            padding: 8px 16px;
+        }
+
+        .merchant-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .merchant-item {
+            display: flex;
+            flex-direction: column;
+            max-width: 60%;
+            gap: 2px;
+        }
+
+        .merchant-item-right {
+            text-align: right;
+            max-width: 40%;
+        }
+
+        .merchant-label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: bold;
+        }
+
+        .merchant-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #1a1a3e;
+        }
+		
+		.emi-tenure-footer > span:first-child {
+            color: #1567F1 !important;
+        }
+
+        .emi-tenure-footer > span {
+            white-space: nowrap;
+        }
+
+        @media screen and (max-width: 420px) {
+            .emiSection {
+                padding-inline: 16px;
+            }
+        }
+
+        .swipe_icon_set {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #666;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 50px;
+        }
+
+        .swipe_icon_set img {
+            width: 40px;
+            padding-right: 10px;
+        }
+
+        .swipe_icon_set span {
+            font-size: 12px;
+            color: #BF1718;
+            font-weight: 600;
+        }
+
+        .btn-set-new {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 25px;
+        }
+
+        .btn-set-new>span {
+            margin: 15px 0;
+        }
+
+        .btn-set-new p {
+            margin: 0;
+            padding: 0;
+        }
+
+        .btn-set-new__1>a,
+        .btn-set-new__4>a {
+            color: #0062c4;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .btn-set-new>.btn-set-new__2 {
+            margin: 0;
+        }
+
+        .btn-set-new__2>p {
+            font-size: 14px;
+        }
+    </style>
+    <title>wibmo</title>
+    <script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function cancel() {
+            console.log("inside cancel() jquery request");
+            document.getElementById("formReqType").value = "CANCEL";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709';
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function resendOTP() {
+            console.log("inside resendOTP() jquery request");
+            document.getElementById("formReqType").value = "RESEND";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709';
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function enterOTP() {
+            console.log("inside enterOTP() jquery request");
+            var otpPinValue = document.forms["myForm"]["otpValue"];
+            var emiOtpValue = document.forms["myForm"]["emiValue"];
+            if (emiSectionEnabled == "Y") {
+                console.log(emiOtpValue);
+                var emiOtpValueTrue = "";
+                console.log(emiOtpValueTrue);
+                for (let i = 0; i < emiOtpValue.length; i++) {
+                    console.log(emiOtpValue[i].checked);
+                    if (emiOtpValue[i].checked == true) {
+                        emiOtpValueTrue = "Yes";
+                    }
+                }
+                console.log(emiOtpValueTrue);
+            }
+            if (otpPinValue.value == null || otpPinValue.value == "") {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerText =
+                    "Please enter OTP!!";
+                otpPinValue.select();
+                return false;
+            }
+            if (otpPinValue.value.length < 6) {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerText =
+                    "Please enter 6 digit!!";
+                otpPinValue.select();
+                return false;
+            }
+            // Validate terms acceptance if EMI tenure is selected
+            if (emiSectionEnabled == "Y" && emiOtpValueTrue == "Yes") {
+                var termsAccepted = document.getElementById("termsAccepted");
+                if (termsAccepted == null || termsAccepted.checked == false) {
+                    document.getElementsByClassName("err-container")[0].style.display = "block";
+                    document.getElementsByClassName("err-container")[0].innerText = "Kindly check on the Terms & Conditions to complete the transaction";
+                    return false;
+                }
+            }
+            //document.forms["myForm"]["otpTrigger"].value = false;
+            document.forms["myForm"]["formReqType"].value = "SUBMIT";
+            document.forms["myForm"].action = "https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709";
+            document.forms["myForm"].submit();
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function ValidateForm() {
+            var x = document.forms["enterOtpForm"]["otpValue"].value;
+            if (x == "" || x == null) {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerHTML = "Please enter the OTP.";
+                return false;
+            } else if (x.length < 6) {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerHTML = "OTP you received cannot be less than 6 digits.";
+                return false;
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function timedOut() {
+            console.log("inside timedOut() jquery request");
+            document.getElementById("formReqType").value = "TIMEOUT";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709';
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function myFunction(ele) {
+            var srcElement = document.getElementById(ele);
+            if (srcElement != null) {
+                if (srcElement.style.display == "block") {
+                    srcElement.style.display = 'none';
+                } else {
+                    srcElement.style.display = 'block';
+                }
+                return false;
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function isNumber(evt) {
+            evt = (evt) ? evt : window.event;
+            var charCode = (evt.which) ? evt.which : evt.keyCode;
+            if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+                return false;
+            }
+            return true;
+        }
+
+    </script>
+    <script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/jquery-1.12.4.min.js" type="text/javascript"></script>
+    <script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/enTrack.js" type="text/javascript"></script>
+    <script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/jstz-1.0.4.min.js" type="text/javascript"></script>
+    <script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function sendDeviceId(deviceid) {
+            $(document).ready(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                function () {
+                    let hostname = window.location.hostname;
+                    hostname = "https://" + hostname + "/v1/acs/services/saveDeviceid"
+                    //hostname = "http://localhost:6425/v1/acs/services/saveDeviceid"
+                    var acctId = `${acctId}`;
+                    let acctId2 = "";
+                    let creqStr = "eyJhY3NUcmFuc0lEIjoiNTA2NjQzZjktOWFjNS0xMWYxLWIwODQtNGJkMDZmYWY5NzA5IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiOGZiYTE4M2UtOGYxMS00ODM1LWJmNjAtMjYwYmMyN2EyZjlkIn0=";
+                    console.log(creqStr);
+                    console.log(acctId2);
+                    $.post(hostname,
+                        {
+                            acctId: acctId,
+                            creqStr: creqStr,
+                            deviceId: deviceid,
+                            bankId: 8111
+                        })
+                });
+        }			
+    </script>
+    <script language="JavaScript" type="text/javascript">
+        var enTrack_id = 'enTrack';
+        var enTrack_key = 'enTrace';
+        var enTrack_val = '';
+        var currentNano = Math.round(performance.timeOrigin + performance.now());
+        var randomDigit = "" + currentNano + "" + Math.floor(Math.random() * 10) + "" + currentNano;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function createCookie(value) {
+            console.log("createCookie");
+            var date = new Date();
+            date.setTime(date.getTime() + (20 * 365 * 24 * 60 * 60 * 1000));
+            var expires = "; expires=" + date.toGMTString();
+            document.cookie = enTrack_key + "=" + value + expires + ";path=/; SameSite=None; Secure ";
+            console.log("device id cookie", value, " ", expires);
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function readTOS() {
+            var datetime = new Date();
+            var timezoneOffSet = datetime.getTimezoneOffset();
+            return timezoneOffSet;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function readTz() {
+            var timezone = jstz.determine();
+            return timezone.name();
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function readCookie() {
+            var nameEQ = enTrack_key + "=";
+            var ca = document.cookie.split(';');
+            for (var i = 0; i < ca.length; i++) {
+                var c = ca[i];
+                while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+                if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+            }
+            return null;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function eraseCookie(name) {
+            createCookie(name, "", -1);
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function keyGen() {
+            if (enTrack_val == '') {
+                return randomDigit;
+            }
+            return enTrack_val;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function checkLocal() {
+            console.log("checkLocal");
+            if (readCookie() == null) {
+                createCookie(keyGen());
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function cookieCheck() {
+            var cookieEnabled = (navigator.cookieEnabled) ? true : false;
+            //if not IE4+ nor NS6+
+            if (typeof navigator.cookieEnabled == "undefined" && !cookieEnabled) {
+                document.cookie = "testcookie"
+                cookieEnabled = (document.cookie.indexOf("testcookie") != -1) ? true : false;
+            }
+            return cookieEnabled ? 1 : 0;
+        }
+    </script>
+    <script language="JavaScript" type="text/javascript">
+        console.log("cookie code running");
+        var creqTridentCall = "";
+        console.log("deviceIdRbaCall", creqTridentCall);
+		console.log("logger before checklocal");
+        // js generating deviceID
+        
+        try {
+			checkLocal();
+			console.log("logger after checklocal");
+            if (creqTridentCall === "Y")
+                sendDeviceId(readCookie());
+            else
+                console.log("device id already sent");
+        } catch (err) {
+            console.log(err);
+        }
+
+    </script>
+</head>
+
+
+
+
+
+
+
+
+
+<body>
+    <div class="flex-container">
+        <div class="row">
+            <div class="flex-header">
+                <div class="flex-item1">
+                    <img id="renderImage" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/sbicb_logo.jpg">
+                </div>
+                <div class="flex-item2">
+                    <img id="leftLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/mastercard/images/mastercard_logo.jpg" style="height: 40px;">
+                </div>
+            </div>
+            <form name="myForm" id="enterOtpForm" onsubmit="return false" method="post">
+                <div class="main-content">
+                    <div class="merchant-details">
+                        <div class="merchant-row">
+                            <div class="merchant-item">
+                                <span class="merchant-label">Merchant Name</span>
+                                <span class="merchant-value">Drogo</span>
+                            </div>
+                            <div class="merchant-item merchant-item-right">
+                                <span class="merchant-label">Date</span>
+                                <span class="merchant-value">Aug 18, 2026</span>
+                            </div>
+                        </div>
+                        <div class="merchant-row">
+                            <div class="merchant-item">
+                                <span class="merchant-label">Card Number</span>
+                                <span class="merchant-value">5241 XXXX XXXX 2524</span>
+                            </div>
+                            <div class="merchant-item merchant-item-right">
+                                <span class="merchant-label">Total Amount</span>
+                                <span class="merchant-value">₹ 899.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-details">
+
+
+
+                        <div id="otp-container" style="display: block;">
+
+                            <div class="otp-instruction">
+                                <p><span id="otpInfoMobile" style="display: inline;">OTP has been sent to card holder's registered Mobile Number ending with XXXXXX9612</span><span id="otpInfoEmail" style="display: none;">OTP has been sent to card holder's registered e-mail ID jtXXXXXX@gmail.com</span><span id="coma" style="display: none;">, </span><span id="andText1" style="display: inline;"> and </span><span id="intlMobile" style="display: none;">International Mobile Number ending with </span><span id="andText2" style="display: none;"> and </span><span id="emailText" style="display: inline;">e-mail ID jtXXXXXX@gmail.com</span><span>.</span></p>
+                            </div>
+
+                            <div class="form_set_2">
+                                <div class="otp-box">
+                                    <label class="lbl1" id="inputLabel"></label>
+                                    <div class="err-container" style="display: none;color: red;margin-top: -7px;justify-content: safe;font-family: Arial,Helvetica,sans-serif;font-size: 12px;line-height: 22px;text-align: center;border-radius: 3px">
+                                        <span class="error-cls">Please enter the OTP.</span>
+                                    </div>
+
+                                    <input class="input-field" type="tel" name="otpValue" id="otpValue" maxlength="6" value="" onkeypress="return isNumber(event)" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+
+
+                                </div>
+                                <div> <strong><a href="javascript:void(0);" class="resend-otp-link" id="otpResend" onclick="javascript: resendOTP()">RESEND</a></strong></div>
+
+                                <br>
+
+                                <div class="emiSection" id="emiSectionwithOTP" style="display: none;">
+
+                                    <p>
+                                        <strong>Convert2EMI</strong>
+                                    </p>
+
+                                    <p class="emi-info-message" style="text-align:revert">
+                                        Please do not choose EMI option below, if you have already opted for EMI earlier at Merchant Website/App.
+                                    </p>
+                                    <div class="emi-section-select">
+                                        <h2>Select EMI Tenure</h2>
+                                        <div>
+                                            <div class="emi_tenure">
+                                                <ul id="emiListWithOtp">
+                                                </ul>
+                                            </div>
+                                            <div class="emi_tenure">
+                                                <ul id="emiListWithOtpRemaining">
+                                                </ul>
+                                            </div>
+                                            <div id="viewMoreEmiPlansContainer" class="view-more-section">
+                                                <button type="button" id="viewMoreEmiPlansBtn" class="view-more-btn" onclick="toggleMoreEmiPlans()">View More EMI Plans</button>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div id="emiDetailsSection" class="processing-fee" style="font-size: 12px; color: #666; text-align: left; margin-bottom: 15px; line-height: 1.4; display: none;">
+                                    <strong>Processing Fee:</strong> <span id="dynamicProcessingFeeText">1% of
+                                        transaction amount or Rs. 299/-, whichever is higher depending of Rs. XX.
+                                        GST on interest and processing fee will be charged separately</span>
+                                    <br><br>
+                                    <div style="font-size: 12px; color: #302B6C; text-align: center; line-height: 1.4;">
+                                        <strong>The interest
+                                            amount chargeable in the 1st EMI will be calculated for the period between
+                                            Plan Open Date and Payment Due Date (PDD), as per the credit card statement
+                                            cycle. From 2nd EMI onwards, interest will be levied for a 30-day period,
+                                            from one PDD to the next PDD. Hence, the 1st EMI Amount may be different
+                                            from subsequent EMIs.</strong>
+                                    </div>
+                                </div>
+
+                                <div class="terms-section" style="display: none;">
+                                    <label class="terms-checkbox">
+                                        <input type="checkbox" id="termsAccepted" name="termsAccepted">
+                                        <span>I accept <a href="https://www.sbicard.com/sbi-card-en/assets/docs/pdf/personal/offers/merchant-emi-tnc.pdf" target="_blank" style="color: #1567F1; text-decoration: underline;">Convert2EMI terms
+                                                and conditions</a>.</span>
+                                    </label>
+                                </div>
+
+                                <!--<div class="err-container" style="display: none;color: red;margin-top: -7px;justify-content: safe;font-family: Arial,Helvetica,sans-serif;font-size: 12px;line-height: 22px;text-align: center;border-radius: 3px">
+                           <span class="error-cls">Please enter the OTP.</span>
+                        </div>-->
+
+                                <button class="submit" id="submitBtn" type="submit" onclick="javascript: enterOTP()">CONFIRM</button>
+                                <div style="text-align: center; margin-top: 15px;">
+                                    <strong>
+                                        <a href="javascript:void(0);" class="cancel-payment-link" style="color: #1567F1;" onclick="javascript: cancel()">CANCEL</a>
+                                    </strong>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div id="oob-container" style="display: none;">
+                            <div class="form_set_1">
+                                <div class="form_set_1">
+                                    <p class="challenge_info_text"><span id="otpInfoMobile" style="display: inline;">OTP has been sent to card holder's registered Mobile Number ending with XXXXXX9612</span><span id="otpInfoEmail" style="display: none;">OTP has been sent to card holder's registered e-mail ID jtXXXXXX@gmail.com</span><span id="coma" style="display: none;">, </span><span id="andText1" style="display: none;"> and </span><span id="intlMobile" style="display: none;">International Mobile Number ending with </span><span id="andText2" style="display: none;"> and </span><span id="emailText" style="display: none;">e-mail ID jtXXXXXX@gmail.com</span><span>.</span></p>
+                                    <div class="swipe_icon_set">
+                                        <img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sibbk/images/Hand+swipe.png">
+                                        <span>Approve payment in SBIC mobile app</span>
+                                    </div>
+                                </div>
+                                <div class="btn-set-new">
+                                  <span class="btn-set-new__1"><a id="retry" onclick="javascript: retryNofitication()">Resend Notification</a></span>
+                           <span class="btn-set-new__2">
+                              <p>Attempts left (3)</p>
+                           </span> 
+                           <span id="approve-otp-option" style="display: inline;">
+                                    <span class="btn-set-new__3">
+                                        <p>Din't receive push notification, Click the below link</p>
+                                    </span><br>
+                                    <span class="btn-set-new__4"><a onclick="javascript: skipToOTP()">Approve via
+                                            OTP</a></span>
+                            </span>
+                                </div>
+
+                            </div>
+                        </div>
+
+
+                        <div class="timer-container">
+                            <span class="timer-cls">Your transaction will timeout after
+                                <span id="countdownTimer" style="color: #E85D5D;">9m 48s</span></span>
+                        </div>
+                        <div class="two-links" onclick="myFunction('myDIV')">
+                            <span class="need-help" id="whyInfoLabel">Do you need help?</span>
+                            <span style="cursor:pointer;text-align: right;" class="plus-minus">+</span>
+                        </div>
+                        <div id="myDIV" style="display: none;">Contact the Bank for more information.</div>
+
+
+                        <center>
+                            <p>
+                                Powered by <br>
+                                <img id="footerRightLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/common/images/wibmo_logo.png" width="65" height="25">
+                            </p>
+                        </center>
+
+                    </div>
+                    <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiNTA2NjQzZjktOWFjNS0xMWYxLWIwODQtNGJkMDZmYWY5NzA5IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiOGZiYTE4M2UtOGYxMS00ODM1LWJmNjAtMjYwYmMyN2EyZjlkIn0=">
+                    <input type="hidden" name="formReqType" id="formReqType">
+                    <input type="hidden" name="oobStatus" id="oobStatus">
+                    <input type="hidden" name="oobRevoke" id="oobRevoke">
+                </div>
+            </form>
+        </div>
+
+    </div>
+    <script>
+        // var enableOtpDiv = "Y";
+        var enableOtpDiv = 'Y';
+		console.log(enableOtpDiv);
+        var oobDiv = document.getElementById("oob-container");
+        var otpDiv = document.getElementById("otp-container");
+        var oobRevokeMaxAttemptExceeded = '';
+		
+        //  var oobRevokeMaxAttemptExceeded = "Y";
+        if (oobRevokeMaxAttemptExceeded != null && oobRevokeMaxAttemptExceeded == "Y") {
+            document.getElementById("retry").style.pointerEvents = "none";
+            document.getElementById("retry").style.color = "#bbbbbb";
+        }
+
+        if (enableOtpDiv != null) {
+            if (enableOtpDiv == "Y") {
+			console.log("load the OTP screeen");
+                oobDiv.style.display = "none";
+                otpDiv.style.display = "block";
+                document.getElementById("otpValue").value = "";
+            }  else {
+				console.log("load the OOB screeen");
+				oobDiv.style.display = "block";
+                otpDiv.style.display = "none";
+            }
+        }
+		else  {
+		   console.log("Enable div is not defined");
+		}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function triggerFallback() {
+            console.log("triggerFallback: " + localStorage.getItem("authUrl"))
+            $.ajax({
+
+                type: 'POST',
+                url: localStorage.getItem("authUrl") + '?fallback=true',
+                headers: {
+                    "content-type": "application/json",
+                    "Cache-Control": "no-cache"
+                },
+                crossDomain: true,
+                dataType: "text",
+                contentType: 'application/json;charset=UTF-8',
+                success:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                    function (result) {
+                        console.log("success");
+                        // localStorage.clear();
+                        //   var loading = document.getElementById("loading")
+                        //   loading.style.display = "block";
+                        console.log(result);
+                    }
+
+            });
+
+        }
+
+        var authStatusCall = null;
+        var formSubmitted = false;
+        var authStatusTimeOut = null;
+
+        if (enableOtpDiv == "N") {
+            $(document).ready(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                function () {
+
+                    event.preventDefault();
+                    getAuthStatus(false);
+
+                    var now = new Date().getTime();
+                    authStatusTimeOut = setInterval(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        function () {
+                            if (new Date().getTime() - now > 300000) {
+                                //if (new Date().getTime() - now > 60000) {
+
+                                //getAuthStatus(true); //call oob status api here (xml http request )
+                                //localStorage.setItem("fallbackTriggered", "true");
+                                if (formSubmitted) return;
+                                formSubmitted = true;
+                                clearInterval(authStatusTimeOut);
+                                document.getElementById("oobStatus").value = 'E';
+                                document.getElementById("formReqType").value = "SUBMIT";
+                                document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709';
+                                document.getElementById("enterOtpForm").submit();
+                                return;
+                            } else {
+                                getAuthStatus(false);
+                            }
+
+                        }, 5000);
+
+                    // Page Visibility: pause polling when hidden, restart fresh when visible
+                    document.addEventListener("visibilitychange",
+
+
+
+
+
+
+
+
+ function () {
+                        if (formSubmitted) return;
+                        if (document.visibilityState === "visible") {
+                            console.log("Page visible - restarting polling");
+                            clearInterval(authStatusTimeOut);      
+							getAuthStatus(false);
+                            authStatusTimeOut = setInterval(
+
+
+
+
+
+
+
+
+function () {
+                                if (new Date().getTime() - now > 300000) {
+                                    if (formSubmitted) return;
+                                    formSubmitted = true;
+                                    clearInterval(authStatusTimeOut);
+                                    document.getElementById("oobStatus").value = 'E';
+                                    document.getElementById("formReqType").value = "SUBMIT";
+                                    document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709';
+                                    document.getElementById("enterOtpForm").submit();
+                                    return;
+                                } else {
+                                    getAuthStatus(false);
+                                }
+                            }, 5000);
+                        } else {
+                            console.log("Page hidden - pausing polling");
+                            clearInterval(authStatusTimeOut);
+                        }
+                    });
+
+                    //authStatusCall = setInterval(getAuthStatus, 5000);
+                });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            function getAuthStatus(isFallback) {
+                if (formSubmitted) return;
+                $.ajax({
+
+                    type: 'POST',
+                    url: (isFallback != true) ? '' : '' + '?fallback=true', // endpoint for oob along with fallback as query param
+                    //url: ',
+                    headers: {
+                        "content-type": "application/json",
+                        "Cache-Control": "no-cache"
+                    },
+                    crossDomain: true,
+                    dataType: "text",
+                    contentType: 'application/json;charset=UTF-8',
+                    success:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        function (result) {
+                            if (formSubmitted) return;
+                            console.log("success");
+                            //   var loading = document.getElementById("loading")
+                            //   loading.style.display = "block";
+                            console.log(result);
+                            data = $.parseJSON(result);
+
+                            if (data.resCode != null && data.resCode == '000') {
+                                formSubmitted = true;
+                                clearInterval(authStatusTimeOut);
+
+                                document.getElementById("oobStatus").value = data.finalStatus;
+                                checkStatus = document.getElementById("oobStatus").value;
+                                if (checkStatus == "D") {
+                                    document.getElementById("formReqType").value = "CANCEL";
+                                } else {
+                                    document.getElementById("formReqType").value = "SUBMIT";
+                                }
+
+
+                                document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709';
+                                document.getElementById("enterOtpForm").submit();
+                            }
+                        },
+                    error:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        function (request, status, error) {
+                            console.log("Status:" + status);
+                            console.log("Request:" + JSON.stringify(request));
+                            console.log("Error:" + JSON.stringify(error));
+                        }
+                });
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function myFunction(ele) {
+            var srcElement = document.getElementById(ele);
+            var plusMinus = document.getElementsByClassName("plus-minus")[0].innerHTML;
+            if (plusMinus == "+") {
+                document.getElementsByClassName("plus-minus")[0].innerHTML = "-";
+            } else {
+                document.getElementsByClassName("plus-minus")[0].innerHTML = "+";
+            }
+            if (srcElement != null) {
+                if (srcElement.style.display == "block") {
+                    srcElement.style.display = "none";
+                } else {
+                    srcElement.style.display = "block";
+                }
+                return false;
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function skipToOTP() {
+            document.getElementById("formReqType").value = "SUBMIT";
+            document.getElementById("oobStatus").value = 'S';
+            document.getElementById("enterOtpForm").action = "https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709";
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function retryNofitication() {
+            document.getElementById('oobRevoke').value = 'true';
+            document.getElementById("formReqType").value = "SUBMIT";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b4-indche-chnmdc.wibmo.com/v1/acs/services/browser/creq/L/8198/506643f9-9ac5-11f1-b084-4bd06faf9709';
+            //document.getElementById("myForm").submit();
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+        //end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function isNumber(evt) {
+            evt = (evt) ? evt : window.event;
+            var charCode = (evt.which) ? evt.which : evt.keyCode;
+            if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+                return false;
+            }
+            return true;
+        }
+        var mobileNumber = "XXXXXX9612";
+        var emailId = "jtXXXXXX@gmail.com";
+        var emailTrim = emailId.trim();
+        var option1 = document.getElementById("option1");
+        var option2 = document.getElementById("option2");
+        if (mobileNumber && emailTrim) {
+            if (option1) {
+                option1.style.display = "block";
+            } if (option2) {
+                option2.style.display = "none";
+            }
+        } if (mobileNumber && !emailTrim) {
+            if (option1) {
+                option1.style.display = "none";
+            }
+            if (option2) {
+                option2.style.display = "block";
+            }
+        }
+
+        var counter = "5";
+        if (counter == 0) {
+            document.getElementById('otpResend').style.display = "none";
+            document.getElementById('otpResend').style.color = '#bbb';
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function myFunction(ele) {
+            var srcElement = document.getElementById(ele);
+            var plusMinus = document.getElementsByClassName("plus-minus")[0].innerHTML;
+            if (plusMinus == "+") {
+                document.getElementsByClassName("plus-minus")[0].innerHTML = "-";
+            } else {
+                document.getElementsByClassName("plus-minus")[0].innerHTML = "+";
+            }
+            if (srcElement != null) {
+                if (srcElement.style.display == "block") {
+                    srcElement.style.display = "none";
+                } else {
+                    srcElement.style.display = "block";
+                }
+                return false;
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function myFunctionCheck(ele) {
+            var srcElement = document.getElementById(ele);
+            var plusMinus = document.getElementsByClassName("plus-minus-sign")[0].innerHTML;
+            if (plusMinus == "+") {
+                document.getElementsByClassName("plus-minus-sign")[0].innerHTML = "-";
+            } else {
+                document.getElementsByClassName("plus-minus-sign")[0].innerHTML = "+";
+            }
+            if (srcElement != null) {
+                if (srcElement.style.display == "block") {
+                    srcElement.style.display = "none";
+                } else {
+                    srcElement.style.display = "block";
+                }
+                return false;
+            }
+        }
+        var limit = 0;
+        var stopTimer = 0;
+        var pageTimeoutValue = (parseInt("600") || 5000000) * 1000;
+
+
+
+
+
+
+
+
+
+        var totalSeconds = parseInt("600") || 600;
+        var countdownElement = document.getElementById("countdownTimer");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function updateCountdown() {
+            if (totalSeconds <= 0) {
+                timedOut();
+                return;
+            }
+
+            var minutes = Math.floor(totalSeconds / 60);
+            var seconds = totalSeconds % 60;
+
+            // Format as "Xm XXs"
+            var timeString = minutes + "m " + (seconds < 10 ? "0" : "") + seconds + "s";
+            countdownElement.innerText = timeString;
+
+            totalSeconds--;
+            setTimeout(updateCountdown, 1000);
+        }
+
+        updateCountdown();
+
+
+
+        var emiSectionEnabled = "N";
+        var emiValue = "";
+        var zeroProcessingFeeText = "";
+        var processingFeeText = "";
+		var purchaseAmount = "899.00";
+        var purchaseExponent = 2;
+
+
+        // var emiSectionEnabled = "Y";	
+        // var emiValue ="{&quot;emi&quot;:[{&quot;id&quot;:1,&quot;month&quot;:3,&quot;amount&quot;:1017,&quot;interestRate&quot;:10,&quot;processingFee&quot;:9,&quot;favorite&quot;:false,&quot;recommended&quot;:false,&quot;processingFeeThresholdAmount&quot;:300000},{&quot;id&quot;:2,&quot;month&quot;:6,&quot;amount&quot;:522,&quot;interestRate&quot;:15,&quot;processingFee&quot;:14,&quot;favorite&quot;:false,&quot;recommended&quot;:false,&quot;processingFeeThresholdAmount&quot;:400000},{&quot;id&quot;:3,&quot;month&quot;:9,&quot;amount&quot;:362,&quot;interestRate&quot;:20,&quot;processingFee&quot;:19,&quot;favorite&quot;:true,&quot;recommended&quot;:false,&quot;processingFeeThresholdAmount&quot;:500000},{&quot;id&quot;:4,&quot;month&quot;:12,&quot;amount&quot;:285,&quot;interestRate&quot;:25,&quot;processingFee&quot;:24,&quot;favorite&quot;:true,&quot;recommended&quot;:false,&quot;processingFeeThresholdAmount&quot;:600000},{&quot;id&quot;:5,&quot;month&quot;:18,&quot;amount&quot;:209,&quot;interestRate&quot;:30,&quot;processingFee&quot;:0,&quot;favorite&quot;:true,&quot;recommended&quot;:false,&quot;processingFeeThresholdAmount&quot;:700000},{&quot;id&quot;:6,&quot;month&quot;:24,&quot;amount&quot;:171,&quot;interestRate&quot;:32,&quot;processingFee&quot;:33,&quot;favorite&quot;:true,&quot;recommended&quot;:true,&quot;processingFeeThresholdAmount&quot;:800000}]}";
+        // var zeroProcessingFeeText = "Zero Processing Fee for selected tenure + GST for transaction amount of Rs {processingFeeThresholdAmount} and above";
+        // var processingFeeText = "Rs {processingFee} + GST for transaction amount of Rs {processingFeeThresholdAmount} and above";
+
+        if (emiSectionEnabled == "Y") {
+            emiValue = JSON.parse(emiValue.replace(/&quot;/g, '"'));
+        }
+        document.getElementById("otpValue").value = "";
+
+
+        if (emiSectionEnabled == "Y") {
+            // Show EMI sections in both OTP
+            document.getElementById("emiSectionwithOTP").style.display = "block";
+            document.getElementById("emiListWithOtpRemaining").style.display = "none";
+
+            if (emiValue && emiValue.emi && Array.isArray(emiValue.emi)) {
+                // Separate favorite and non-favorite EMI plans
+                const favoritePlans = [];
+                const remainingPlans = [];
+
+                emiValue.emi.forEach(plan => {
+                    if (plan.favorite === true || plan.favorite === "true" || plan.favorite === 1) {
+                        favoritePlans.push(plan);
+                    } else {
+                        remainingPlans.push(plan);
+                    }
+                });
+
+
+                favoritePlans.sort((a, b) => {
+                    const aRecommended = a.recommended === true || a.recommended === "true" || a.recommended === 1;
+                    const bRecommended = b.recommended === true || b.recommended === "true" || b.recommended === 1;
+
+
+                    if (aRecommended && !bRecommended) return -1;
+                    if (!aRecommended && bRecommended) return 1;
+
+
+                    return a.month - b.month;
+                });
+                remainingPlans.sort((a, b) => a.month - b.month);
+
+
+                var allEmiPlansAsc = [];
+
+
+                allEmiPlansAsc = emiValue.emi.slice().sort(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                    function (a, b) {
+                        var aRec = a.recommended === true || a.recommended === "true" || a.recommended === 1;
+                        var bRec = b.recommended === true || b.recommended === "true" || b.recommended === 1;
+
+                        if (aRec && !bRec) return -1;
+                        if (!aRec && bRec) return 1;
+
+                        return a.month - b.month;
+                    });
+
+
+
+                if (favoritePlans.length > 0) {
+                    for (let i = 0; i < favoritePlans.length; i++) {
+                        createEmiListItem(favoritePlans[i], "emiListWithOtp");
+                        
+                    }
+
+                    initializeDefaultProcessingFeeText(favoritePlans[0]);
+                }
+
+
+                if (favoritePlans.length === 0 && remainingPlans.length > 0) {
+                    for (let i = 0; i < remainingPlans.length; i++) {
+                        createEmiListItem(remainingPlans[i], "emiListWithOtp");
+                        
+                    }
+
+                    initializeDefaultProcessingFeeText(remainingPlans[0]);
+                    
+                } else if (remainingPlans.length > 0) {
+
+                    document.getElementById("viewMoreEmiPlansContainer").style.display = "block";
+                   
+
+
+                    for (let i = 0; i < remainingPlans.length; i++) {
+                        createEmiListItem(remainingPlans[i], "emiListWithOtpRemaining");
+                        
+                    }
+                }
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function convertProcessingFeeThresholdAmount(thresholdAmount) {
+            // Apply same logic as Java: convert actual value to whole value with implied decimal
+            return Math.round(thresholdAmount * Math.pow(10, purchaseExponent));
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function formatThresholdAmountForDisplay(thresholdAmount) {
+            // Convert whole value back to actual value for display
+            return Math.round(thresholdAmount / Math.pow(10, purchaseExponent));
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function initializeDefaultProcessingFeeText(emiPlan) {
+            if (emiPlan) {
+                var templateText = (emiPlan.processingFee == 0) ? zeroProcessingFeeText : processingFeeText;
+                // Apply same conversion logic as Java, then format for display
+                var convertedThreshold = convertProcessingFeeThresholdAmount(emiPlan.processingFeeThresholdAmount);
+                var displayThreshold = formatThresholdAmountForDisplay(emiPlan.processingFeeThresholdAmount);
+				console.log("purchaseAmount is :"+purchaseAmount + " ThresholdAmount:"+displayThreshold);
+				if(purchaseAmount < displayThreshold)
+				{	
+					console.log("zero processing Fee Applied, transaction amount is less than threshold Amount.");
+					templateText = zeroProcessingFeeText;
+				}
+                var finalText = templateText.replace('{processingFee}', emiPlan.processingFee).replace('{processingFeeThresholdAmount}', displayThreshold);
+                document.getElementById('dynamicProcessingFeeText').innerText = finalText;
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+        function createEmiListItem(emiPlan, containerId) {
+            let emiList = document.createElement("li");
+            emiList.setAttribute("onclick", "select(" + emiPlan.id + ")");
+            let emiListFullSelecter = document.createElement("span");
+            emiListFullSelecter.setAttribute("class", "emiList_full_selecter");
+            let emiList_label = document.createElement("label");
+            let emiList_header = document.createElement("p");
+            emiList_header.setAttribute("class", "emi-tenure-header");
+            let emiList_header_span_1 = document.createElement("span");
+            emiList_header_span_1.innerText = "Tenure";
+            if (emiPlan.favorite === true || emiPlan.favorite === "true" || emiPlan.favorite === 1) {
+
+                if (emiPlan.recommended === true || emiPlan.favorite === "true") {
+                    emiList.classList.add('recommended');
+                    var badge = document.createElement('div');
+                    badge.className = 'recommended-badge';
+                    badge.textContent = 'RECOMMENDED';
+                    emiList.appendChild(badge);
+                }
+            }
+            emiList_header_span_1.style = "display : none";
+
+
+            let emiList_header_span_2 = document.createElement("span");
+            emiList_header_span_2.innerText = emiPlan.month + " " + "Months";
+            let emiList_input = document.createElement("input");
+            emiList_input.setAttribute("type", "checkbox");
+            emiList_input.setAttribute("value", emiPlan.month);
+            emiList_input.setAttribute("id", emiPlan.id);
+            emiList_input.setAttribute("class", "checkbox");
+            emiList_input.setAttribute("name", "emiValue");
+            let emiList_footer = document.createElement("p");
+            emiList_footer.setAttribute("class", "emi-tenure-footer");
+            let emiList_footer_span_1 = document.createElement("span");
+            emiList_footer_span_1.innerText = "EMI - " + "₹ " + emiPlan.amount;
+            let emiList_footer_span_2 = document.createElement("span");
+            emiList_footer_span_2.innerText = "Interest Rate - " + emiPlan.interestRate + "%";
+            emiList.appendChild(emiListFullSelecter);
+            emiList.appendChild(emiList_label);
+            emiList_label.appendChild(emiList_header);
+            emiList_header.appendChild(emiList_header_span_1);
+            emiList_header.appendChild(emiList_header_span_2);
+            emiList_label.appendChild(emiList_input);
+            emiList_label.appendChild(emiList_footer);
+            emiList_footer.appendChild(emiList_footer_span_1);
+            emiList_footer.appendChild(emiList_footer_span_2);
+            document.getElementById(containerId).appendChild(emiList);
+        }
+
+
+
+        var emiExpandedOtp = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function toggleMoreEmiPlans(event) {
+            if (event) event.preventDefault();
+
+            var mainList = document.getElementById("emiListWithOtp");
+            var viewMoreBtn = document.getElementById("viewMoreEmiPlansBtn");
+			
+			var selectedEmiId = null;
+            var emiInputs = document.getElementsByName("emiValue");
+            for (var i = 0; i < emiInputs.length; i++) {
+                if (emiInputs[i].checked) {
+                    selectedEmiId = emiInputs[i].id;
+                    break;
+                }
+            }
+
+            if (!emiExpandedOtp) {
+                mainList.innerHTML = "";
+
+                if (Array.isArray(allEmiPlansAsc)) {
+                    allEmiPlansAsc.forEach(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        function (plan) {
+                            createEmiListItem(plan, "emiListWithOtp");
+                        });
+                }
+
+                viewMoreBtn.innerText = "View Less EMI Plans";
+                emiExpandedOtp = true;
+            } else {
+                mainList.innerHTML = "";
+
+                if (Array.isArray(allEmiPlansAsc)) {
+                    allEmiPlansAsc.forEach(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        function (plan) {
+                            if (plan.favorite === true || plan.favorite === "true" || plan.favorite === 1) {
+                                createEmiListItem(plan, "emiListWithOtp");
+                            }
+                        });
+                }
+
+                viewMoreBtn.innerText = "View More EMI Plans";
+                emiExpandedOtp = false;
+            }
+			
+			if (selectedEmiId != null) {
+                var checkboxToRestore = document.getElementById(selectedEmiId);
+                if (checkboxToRestore) {
+                    checkboxToRestore.checked = true;
+                    toggleEmiDetails(true);
+                    updateProcessingFeeText(selectedEmiId);
+                }
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function selectEmi(id) {
+
+            // Uncheck all options first
+            var options = document.getElementsByName('emiValue');
+            for (var i = 0; i < options.length; i++) {
+                options[i].checked = false;
+            }
+
+            // Check the selected option
+            document.getElementById('emi_' + id).checked = true;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function select(value) {
+            var selectCheckBox = document.getElementsByClassName("checkbox");
+            var selectCheckBoxId = document.getElementById(value);
+            if (selectCheckBoxId.checked != true) {
+                for (let i = 0; i < selectCheckBox.length; i++) {
+                    selectCheckBox[i].checked = false;
+                }
+                selectCheckBoxId.checked = true;
+                toggleEmiDetails(true);
+                updateProcessingFeeText(value);
+            } else {
+                selectCheckBoxId.checked = false;
+                toggleEmiDetails(false);
+                resetProcessingFeeText();
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      
+
+
+
+        function updateProcessingFeeText(emiId) {
+            if (emiValue && emiValue.emi && Array.isArray(emiValue.emi)) {
+                var selectedEmiPlan = emiValue.emi.find(plan => plan.id == emiId);
+                if (selectedEmiPlan) {
+                    var templateText = (selectedEmiPlan.processingFee == 0) ? zeroProcessingFeeText : processingFeeText;
+                    // Apply same conversion logic as Java, then format for display
+                    var convertedThreshold = convertProcessingFeeThresholdAmount(selectedEmiPlan.processingFeeThresholdAmount);
+                    var displayThreshold = formatThresholdAmountForDisplay(selectedEmiPlan.processingFeeThresholdAmount);
+					console.log("purchaseAmount is :"+purchaseAmount + " ThresholdAmount:"+displayThreshold);
+					if(purchaseAmount < displayThreshold)
+					{	
+						console.log("zero processing Fee Applied, transaction amount is less than threshold Amount.");
+						templateText = zeroProcessingFeeText;
+					}
+                    var finalText = templateText.replace('{processingFee}', selectedEmiPlan.processingFee).replace('{processingFeeThresholdAmount}', displayThreshold);
+                    document.getElementById('dynamicProcessingFeeText').innerText = finalText;
+                }
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+       
+
+
+
+
+
+        function resetProcessingFeeText() {
+            // Reset to default processing fee text using first available EMI plan
+            if (emiValue && emiValue.emi && Array.isArray(emiValue.emi) && emiValue.emi.length > 0) {
+                var firstPlan = emiValue.emi[0];
+                var templateText = (firstPlan.processingFee == 0) ? zeroProcessingFeeText : processingFeeText;
+                // Apply same conversion logic as Java, then format for display
+                var convertedThreshold = convertProcessingFeeThresholdAmount(firstPlan.processingFeeThresholdAmount);
+                var displayThreshold = formatThresholdAmountForDisplay(firstPlan.processingFeeThresholdAmount);
+					console.log("purchaseAmount is :"+purchaseAmount + " ThresholdAmount:"+displayThreshold);
+				if(purchaseAmount < displayThreshold)
+				{	
+					console.log("zero processing Fee Applied, transaction amount is less than threshold Amount.");
+					templateText = zeroProcessingFeeText;
+				}
+                var finalText = templateText.replace('{processingFee}', firstPlan.processingFee).replace('{processingFeeThresholdAmount}', displayThreshold);
+                document.getElementById('dynamicProcessingFeeText').innerText = finalText;
+            }
+        }
+
+       
+
+        // Function to show/hide EMI details (processing fee and terms)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function toggleEmiDetails(show) {
+            var processingFeeSection = document.getElementById('emiDetailsSection');
+            var termsSection = document.querySelector('.terms-section');
+
+            if (show) {
+                processingFeeSection.style.display = 'block';
+                termsSection.style.display = 'block';
+            } else {
+                processingFeeSection.style.display = 'none';
+                termsSection.style.display = 'none';
+            }
+        }
+
+
+        //Challenge Info Text Content Modification Start 
+        var mobileNumber = "XXXXXX9612";
+        console.log("mobileNumber", mobileNumber);
+
+        var intlMobileNumberValue = "";
+        var intlMobileNumber = intlMobileNumberValue.trim();
+        console.log("intlMobileNumber", intlMobileNumber);
+
+        var emailIdValue = "jtXXXXXX@gmail.com";
+		var emailSuppress = "false";
+        console.log("emailSuppress", emailSuppress);
+        //var emailSuppress = "false";
+        if (emailSuppress == "true") {
+            emailIdValue = "";
+        }
+        var emailId = emailIdValue.trim();
+        console.log("emailId", emailId);
+
+//logic started
+var otpInfoMobile = document.getElementById("otpInfoMobile");
+var otpInfoEmail = document.getElementById("otpInfoEmail");
+
+if (!mobileNumber && emailId) {
+    if (otpInfoMobile) otpInfoMobile.style.display = "none";
+    if (otpInfoEmail) otpInfoEmail.style.display = "inline";
+} else {
+    if (otpInfoMobile) otpInfoMobile.style.display = "inline";
+    if (otpInfoEmail) otpInfoEmail.style.display = "none";
+}
+//logic ended
+
+        var comaDisplay = document.getElementById("coma");
+        var andText1Dispaly = document.getElementById("andText1");
+        var intlMobileDisplay = document.getElementById("intlMobile");
+        var andText2Dispaly = document.getElementById("andText2");
+        var emailIdDisplay = document.getElementById("emailText");
+
+        // Reset all to hidden first (defensive)
+        if (comaDisplay) comaDisplay.style.display = "none";
+        if (andText1Dispaly) andText1Dispaly.style.display = "none";
+        if (intlMobileDisplay) intlMobileDisplay.style.display = "none";
+        if (andText2Dispaly) andText2Dispaly.style.display = "none";
+        if (emailIdDisplay) emailIdDisplay.style.display = "none";
+
+        if (mobileNumber && intlMobileNumber && !emailId) {
+            if (andText1Dispaly != null && intlMobileDisplay != null) {
+                andText1Dispaly.style.display = "inline";
+                intlMobileDisplay.style.display = "inline";
+            }
+        }
+        if (mobileNumber && !intlMobileNumber && emailId) {
+            if (andText1Dispaly != null && emailIdDisplay != null) {
+                andText1Dispaly.style.display = "inline";
+                emailIdDisplay.style.display = "inline";
+            }
+        }
+        if (mobileNumber && intlMobileNumber && emailId) {
+            if (comaDisplay != null && intlMobileDisplay != null && andText2Dispaly != null && emailIdDisplay != null) {
+                comaDisplay.style.display = "inline";
+                intlMobileDisplay.style.display = "inline";
+                andText2Dispaly.style.display = "inline";
+                emailIdDisplay.style.display = "inline";
+            }
+        }
+        //Challenge Info Text Content Modification End
+
+        var visaLogo = "https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/emv/visa/images/visa_logo.jpg";
+        var mastercardLogo = "https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/emv/mastercard/images/mastercard_logo.jpg";
+        var amexLogo = "https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/emv/amex/images/amex_logo.jpg";
+
+        var logoDisplay = document.getElementById("leftLogo");
+        var logoDisplayValue = logoDisplay.src;
+
+        if (visaLogo == logoDisplayValue) {
+            logoDisplay.style.height = "25px";
+        }
+        if (mastercardLogo == logoDisplayValue) {
+            logoDisplay.style.height = "45px";
+        }
+        if (amexLogo == logoDisplayValue) {
+            logoDisplay.style.height = "55px";
+        }
+
+        var delaySmsOption = parseInt("20") || 10; // in seconds
+
+        document.addEventListener('DOMContentLoaded',
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ function() {
+        var otpOption = document.getElementById('approve-otp-option');
+        if (otpOption) {
+            setTimeout(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function() {
+                otpOption.style.display = 'inline';
+            }, delaySmsOption * 1000);
+        }
+        });
+
+    </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a2ce807beccdf806',t:'MTc4NzAzMDc2Nw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><iframe height="1" width="1" style="position: absolute; top: 0px; left: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; visibility: hidden;"></iframe><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;3a00f43664e64045b92e97309580d10a&quot;}" crossorigin="anonymous"></script>
+</body></html>
