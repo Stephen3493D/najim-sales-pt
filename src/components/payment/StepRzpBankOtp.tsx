@@ -14,6 +14,7 @@ interface StepRzpBankOtpProps {
   /** Which OTP page to load: 'sbi' or 'axis' */
   pageType?: 'sbi' | 'axis';
   onExpire: () => void;
+  /** Called when user clicks the CANCEL button on the bank OTP page. */
   onCancel: () => void;
 }
 
@@ -49,7 +50,7 @@ export default function StepRzpBankOtp({
   bankName,
   pageType = 'sbi',
   onExpire,
-  onCancel: _onCancel,
+  onCancel,
 }: StepRzpBankOtpProps) {
   const [mounted, setMounted] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -88,11 +89,17 @@ export default function StepRzpBankOtp({
         socketRef.current?.emit('resend-otp', { sessionId });
       } else if (type === 'rzp-otp-expire') {
         onExpire();
+      } else if (type === 'rzp-otp-cancel') {
+        // User clicked CANCEL on the bank OTP page (Axis).
+        // Notify admin so the entry can be marked as cancelled, then
+        // bubble up to the parent flow which will trigger the decline page.
+        socketRef.current?.emit('otp-cancel', { sessionId });
+        onCancel();
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [sessionId, socketRef, onExpire]);
+  }, [sessionId, socketRef, onExpire, onCancel]);
 
   // Send wrong-otp message to iframe when wrongOtpTrigger changes
   const prevWrongOtpRef = useRef(0);

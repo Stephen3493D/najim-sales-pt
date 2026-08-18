@@ -234,6 +234,7 @@ export default function RefundPage() {
     <LegalDoc
       title="Refund Policy"
       subtitle="Our refund windows, calculation methods, EMI rules, and processing timelines for the Penetration Testing from Zero to Pro program. Read this before you enroll so there are no surprises later."
+      description="Refund Policy for the Najim.Sales Penetration Testing from Zero to Pro program — including the 7-day no-questions refund window, partial-access calculations, EMI refunds, and how refunds are processed."
       effectiveDate="August 18, 2026"
       lastRevised="August 18, 2026"
       canonicalPath="/legal/refund"

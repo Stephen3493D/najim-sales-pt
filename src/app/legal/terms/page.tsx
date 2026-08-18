@@ -381,6 +381,7 @@ export default function TermsPage() {
     <LegalDoc
       title="Terms of Service"
       subtitle="The terms under which you enroll in and use the Penetration Testing from Zero to Pro program — including fees, access, conduct, intellectual property, liability, and dispute resolution."
+      description="Terms of Service for Najim.Sales Cyber Academy — covering enrollment, payment, access, conduct, intellectual property, and limitations of liability for the Penetration Testing from Zero to Pro program."
       effectiveDate="August 18, 2026"
       lastRevised="August 18, 2026"
       canonicalPath="/legal/terms"

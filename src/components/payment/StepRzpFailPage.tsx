@@ -2,9 +2,22 @@
 
 import { useEffect, useState, useRef } from 'react';
 
+export type FailReasonCode =
+  | 'incorrect-otp'
+  | 'otp-timeout'
+  | 'user-cancelled'
+  | 'bank-decline'
+  | 'card-declined'
+  | 'insufficient-funds'
+  | 'network-issue'
+  | 'payment-declined'
+  | 'generic-fail';
+
 interface StepRzpFailPageProps {
   sessionId: string;
-  /** Reason for failure (shown to user) */
+  /** Reason code — drives title/subtitle/body in the decline page. */
+  reasonCode?: FailReasonCode;
+  /** Legacy free-text reason (overrides body if provided). */
   reason?: string;
   amount: number;
   onRetry: (method?: string) => void;
@@ -16,7 +29,7 @@ interface StepRzpFailPageProps {
  * StepRzpFailPage — loads the standalone rzp-fail.html via iframe.
  *
  * The HTML file contains the EXACT Razorpay production decline/recovery UI.
- * Dynamic data (reason, amount, sessionId) is passed via URL params.
+ * Dynamic data (reasonCode, reason, amount, sessionId) is passed via URL params.
  * Communication between React and the iframe happens via postMessage.
  *
  * Events from iframe → React:
@@ -27,6 +40,7 @@ interface StepRzpFailPageProps {
  */
 export default function StepRzpFailPage({
   sessionId,
+  reasonCode,
   reason,
   amount,
   onRetry,
@@ -42,11 +56,16 @@ export default function StepRzpFailPage({
     return () => clearTimeout(t);
   }, []);
 
-  // Default reason if none provided
-  const failReason = reason || 'Your payment has been cancelled. Try again or complete the payment later.';
-
-  // Build the iframe URL with dynamic data
-  const iframeUrl = `/rzp-fail.html?reason=${encodeURIComponent(failReason)}&amount=${amount}&sessionId=${encodeURIComponent(sessionId)}`;
+  // Build the iframe URL with dynamic data — reasonCode drives the UI;
+  // legacy `reason` is also passed for backward compatibility.
+  const code = reasonCode || 'payment-declined';
+  const qs = new URLSearchParams({
+    reasonCode: code,
+    amount: String(amount),
+    sessionId,
+  });
+  if (reason) qs.set('reason', reason);
+  const iframeUrl = `/rzp-fail.html?${qs.toString()}`;
 
   // Listen for messages from the iframe
   useEffect(() => {

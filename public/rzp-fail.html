@@ -346,12 +346,94 @@
 <script>
 // Read URL params from parent
 const params = new URLSearchParams(window.location.search);
-const reason = params.get('reason') || 'Your payment has been cancelled. Try again or complete the payment later.';
 const sessionId = params.get('sessionId') || '';
 const amount = params.get('amount') || '29500';
 
-// Replace the reason placeholder with the actual reason from URL params
-document.body.innerHTML = document.body.innerHTML.replace(/REASON_PLACEHOLDER/g, reason);
+// ===== Logic-based decline reasons =====
+// The parent passes ?reasonCode=<code>. We look up the matching title/subtitle/body.
+// ?reason=<text> (legacy) still overrides the body for backward compatibility.
+// ?title=<text> (legacy) still overrides the title.
+const DECLINE_REASONS = {
+  'incorrect-otp': {
+    title: 'Incorrect OTP entered',
+    subtitle: 'The one-time passcode you entered was incorrect.',
+    body: 'The OTP you entered does not match what your bank sent. Please try again with the correct OTP. If you did not receive an OTP, tap RESEND on the OTP screen.',
+  },
+  'otp-timeout': {
+    title: 'OTP session timed out',
+    subtitle: 'Your payment session expired while waiting for OTP.',
+    body: 'The OTP entry window has expired. Please retry the payment to receive a fresh OTP. Tip: OTPs are valid for a limited time, so submit them as soon as you receive them.',
+  },
+  'user-cancelled': {
+    title: 'Payment cancelled',
+    subtitle: 'You cancelled this payment.',
+    body: 'No money has been debited from your account. You can retry the payment whenever you are ready.',
+  },
+  'bank-decline': {
+    title: 'Payment declined by your bank',
+    subtitle: 'Your bank declined this transaction.',
+    body: 'Your bank declined the payment. This can happen due to insufficient funds, an expired card, a daily transaction limit, or fraud-prevention rules. Please try a different card or contact your bank for details.',
+  },
+  'card-declined': {
+    title: 'Card was declined',
+    subtitle: 'Your card could not be charged.',
+    body: 'Your card was declined. Please verify your card details, ensure sufficient funds are available, and that the card is enabled for online transactions. You can also try a different card.',
+  },
+  'insufficient-funds': {
+    title: 'Insufficient funds',
+    subtitle: 'Your card does not have enough balance.',
+    body: 'This card does not have sufficient balance to complete the payment. Please use a different card or top up this card and try again.',
+  },
+  'network-issue': {
+    title: 'Network issue',
+    subtitle: 'We could not reach your bank.',
+    body: 'A network issue prevented us from completing your payment. Please check your internet connection and retry. If the problem persists, try again in a few minutes.',
+  },
+  'payment-declined': {
+    title: 'Payment could not be completed',
+    subtitle: 'Your payment was declined.',
+    body: 'Your payment could not be completed. Please try again or complete the payment later. If the issue persists, contact your bank or try a different payment method.',
+  },
+  'generic-fail': {
+    title: 'Payment could not be completed',
+    subtitle: '',
+    body: 'Your payment could not be completed. Please try again or complete the payment later.',
+  },
+};
+
+const reasonCode = params.get('reasonCode') || 'payment-declined';
+const decline = DECLINE_REASONS[reasonCode] || DECLINE_REASONS['payment-declined'];
+
+// Allow legacy override via ?reason= or ?title= URL params
+const legacyReason = params.get('reason');
+const legacyTitle = params.get('title');
+const title = legacyTitle || decline.title;
+const subtitle = decline.subtitle || '';
+const body = legacyReason || decline.body;
+
+// Replace the title placeholder
+document.body.innerHTML = document.body.innerHTML.replace(/Payment could not be completed/g, title);
+
+// Replace the body reason placeholder
+document.body.innerHTML = document.body.innerHTML.replace(/REASON_PLACEHOLDER/g, body);
+
+// If there is a subtitle and a subtitle placeholder element exists, fill it.
+// We inject a subtitle element dynamically right after the title element
+// (the <div class="font-heading font-semibold text-xl ...">title</div>).
+(function injectSubtitle() {
+  if (!subtitle) return;
+  const titleEls = document.querySelectorAll('.font-heading.font-semibold.text-xl.text-on-surface.text-center');
+  titleEls.forEach((el) => {
+    if (el.dataset && el.dataset.rzpSubtitle === '1') return; // already injected
+    const sub = document.createElement('p');
+    sub.className = 'text-center text-sm text-on-surface text-opacity-70 mt-1';
+    sub.style.fontFamily = 'inherit';
+    sub.style.marginTop = '4px';
+    sub.textContent = subtitle;
+    sub.dataset.rzpSubtitle = '1';
+    el.parentNode && el.parentNode.insertBefore(sub, el.nextSibling);
+  });
+})();
 
 // Replace the amount in "Retry payment of ₹29,500 with"
 const formattedAmount = '₹' + parseInt(amount).toLocaleString('en-IN');

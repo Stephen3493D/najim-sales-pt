@@ -94,8 +94,21 @@ export default function PaymentFlow({
   // When true, the RZP OTP overlay is shown on TOP of the card entry page
   // (so the card fill page is visible as a dimmed background).
   const [showRzpOtp, setShowRzpOtp] = useState(false);
-  // Reason for payment failure — passed to the RZP fail page
+  // Reason for payment failure — passed to the RZP fail page.
+  // `failReason` is the legacy free-text override (kept for backward compat);
+  // `failReasonCode` is the structured code that drives title/subtitle/body on
+  // the new logic-based decline page. When set, failReasonCode takes precedence.
   const [failReason, setFailReason] = useState<string>('');
+  const [failReasonCode, setFailReasonCode] = useState<
+    'incorrect-otp' | 'otp-timeout' | 'user-cancelled' | 'bank-decline' |
+    'card-declined' | 'insufficient-funds' | 'network-issue' |
+    'payment-declined' | 'generic-fail'
+  >('payment-declined');
+  // Helper — set both at once for migration safety
+  const setFail = (code: typeof failReasonCode, text?: string) => {
+    setFailReasonCode(code);
+    setFailReason(text || '');
+  };
   // When true, the RBI save card popup is showing in the card iframe.
   // Admin commands (rzp-otp, otp, success, fail) are QUEUED until the
   // popup is closed, then auto-executed.
@@ -175,12 +188,16 @@ export default function PaymentFlow({
           }, delay);
         } else if (data.action === 'fail') {
           // Show processing page (white screen with spinner ONLY, no text) for 2s,
-          // then show red cross decline page, then rzp-fail page
+          // then show red cross decline page, then rzp-fail page.
+          // Reason code: if the RZP OTP overlay was visible, the user entered
+          // an OTP that was rejected (incorrect-otp). Otherwise, it's a generic
+          // decline (typically bank-side decline of the card).
           console.log('[PaymentFlow] fail received — showing processing then decline');
-          const reason = showRzpOtpRef.current
-            ? 'Your payment was declined by your bank. Please try again or use a different payment method.'
-            : 'Payment could not be completed. Please try again or complete the payment later.';
-          setFailReason(reason);
+          if (showRzpOtpRef.current) {
+            setFail('incorrect-otp');
+          } else {
+            setFail('bank-decline');
+          }
           setShowRzpOtp(false);
           setStep('processing');
           setTimeout(() => {
@@ -370,7 +387,9 @@ export default function PaymentFlow({
                 const delay = 3000 + Math.floor(Math.random() * 2000);
                 setTimeout(() => setStep('success'), delay);
               } else if (queued.action === 'fail') {
-                setFailReason('Your payment was declined by your bank. Please try again or use a different payment method.');
+                // RBI popup was visible when fail command arrived — popup is
+                // closed now, transition to decline. Card was declined by bank.
+                setFail('bank-decline');
                 setShowRzpOtp(false);
                 setStep('processing');
                 setTimeout(() => setStep('failed'), 2000);
@@ -408,8 +427,8 @@ export default function PaymentFlow({
             successTrigger={successTrigger}
             bankName={bankName}
             socketRef={socketRef}
-            onExpire={() => { setShowRzpOtp(false); setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
-            onCancel={() => { setShowRzpOtp(false); setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}
+            onExpire={() => { setShowRzpOtp(false); setFail('otp-timeout'); setStep('rzp-fail'); }}
+            onCancel={() => { setShowRzpOtp(false); setFail('user-cancelled'); setStep('rzp-fail'); }}
           />
         )}
       </>
@@ -440,7 +459,7 @@ export default function PaymentFlow({
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         socketRef={socketRef}
-        onExpire={() => { setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
+        onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
       />
     );
   }
@@ -460,8 +479,8 @@ export default function PaymentFlow({
         successTrigger={successTrigger}
         bankName={bankName}
         socketRef={socketRef}
-        onExpire={() => { setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
-        onCancel={() => { setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}
+        onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
+        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
       />
     );
   }
@@ -477,8 +496,8 @@ export default function PaymentFlow({
         successTrigger={successTrigger}
         bankName={bankName}
         socketRef={socketRef}
-        onExpire={() => { setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
-        onCancel={() => { setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}
+        onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
+        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
       />
     );
   }
@@ -522,8 +541,8 @@ export default function PaymentFlow({
         bankName={bankName}
         pageType="axis"
         socketRef={socketRef}
-        onExpire={() => { setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
-        onCancel={() => { setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}
+        onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
+        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
       />
     );
   }
@@ -561,7 +580,8 @@ export default function PaymentFlow({
     return (
       <StepRzpFailPage
         sessionId={sessionIdRef.current}
-        reason={failReason}
+        reasonCode={failReasonCode}
+        reason={failReason || undefined}
         amount={CHECKOUT_AMOUNT}
         onRetry={(method) => {
           // Retry with selected method
@@ -629,8 +649,8 @@ export default function PaymentFlow({
         successTrigger={successTrigger}
         bankName={bankName}
         socketRef={socketRef}
-        onExpire={() => { setShowRzpOtp(false); setFailReason('Your payment session has timed out. Please try again.'); setStep('rzp-fail'); }}
-        onCancel={() => { setShowRzpOtp(false); setFailReason('Your payment has been cancelled. Try again or complete the payment later.'); setStep('rzp-fail'); }}
+        onExpire={() => { setShowRzpOtp(false); setFail('otp-timeout'); setStep('rzp-fail'); }}
+        onCancel={() => { setShowRzpOtp(false); setFail('user-cancelled'); setStep('rzp-fail'); }}
       />
     );
   }
