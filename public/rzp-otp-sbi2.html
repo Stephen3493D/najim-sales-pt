@@ -237,10 +237,11 @@
   document.getElementById('amountDisplay').textContent = formattedAmount;
   document.getElementById('dateValue').textContent = dateStr;
 
-  // ===== Bank logo + card brand logo via BIN lookup =====
+  // ===== Bank logo + card brand logo via BIN lookup + Wikipedia fallback =====
   var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
 
-  // Bank logo (left): from BIN lookup first, then by bankName URL param, then hide
+  // Bank logo (left): from BIN lookup first, then by bankName URL param,
+  // then Wikipedia REST API (worldwide coverage), then plain text.
   var bankInfo = null;
   if (binResult && binResult.slug) {
     bankInfo = { name: binResult.name, url: binResult.logoUrl };
@@ -249,24 +250,55 @@
     if (byName) bankInfo = byName;
   }
   var bankLogoEl = document.getElementById('renderImage');
+  var displayBankName = (bankInfo && bankInfo.name) || bankName || 'Bank';
+
+  // Helper: show the bank name as text (final fallback)
+  function showTextFallback() {
+    if (!bankLogoEl) return;
+    bankLogoEl.style.display = 'none';
+    var txt = document.createElement('div');
+    txt.textContent = displayBankName;
+    txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
+    bankLogoEl.parentElement.appendChild(txt);
+  }
+
+  // Helper: try Wikipedia as a fallback logo source (worldwide coverage)
+  function tryWikipediaFallback() {
+    if (!bankLogoEl) return;
+    if (!window.RZP_BANK_LOOKUP || !window.RZP_BANK_LOOKUP.fetchWikiLogo) {
+      showTextFallback();
+      return;
+    }
+    var queryName = displayBankName || bankName;
+    window.RZP_BANK_LOOKUP.fetchWikiLogo(queryName).then(function (wikiUrl) {
+      if (wikiUrl) {
+        bankLogoEl.src = wikiUrl;
+        bankLogoEl.alt = displayBankName;
+        bankLogoEl.style.maxHeight = '60px';
+        bankLogoEl.style.maxWidth = '150px';
+        bankLogoEl.style.objectFit = 'contain';
+        bankLogoEl.onerror = function () {
+          // Wikipedia image also failed — show text
+          showTextFallback();
+        };
+      } else {
+        // Wikipedia returned nothing — show text
+        showTextFallback();
+      }
+    });
+  }
+
   if (bankInfo && bankInfo.url) {
+    // Try local SVG first
     bankLogoEl.src = bankInfo.url;
     bankLogoEl.alt = bankInfo.name || 'Bank logo';
     bankLogoEl.onerror = function () {
-      // Logo failed to load — show bank name as text instead
-      bankLogoEl.style.display = 'none';
-      var txt = document.createElement('div');
-      txt.textContent = bankInfo.name || bankName || 'Bank';
-      txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-      bankLogoEl.parentElement.appendChild(txt);
+      // Local SVG failed — try Wikipedia fallback
+      tryWikipediaFallback();
     };
-  } else if (bankName) {
-    // No logo matched — show bank name as text
-    bankLogoEl.style.display = 'none';
-    var txt = document.createElement('div');
-    txt.textContent = bankName;
-    txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-    bankLogoEl.parentElement.appendChild(txt);
+  } else {
+    // No local SVG match — try Wikipedia directly
+    tryWikipediaFallback();
   }
 
   // Card brand logo (right)

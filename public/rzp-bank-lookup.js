@@ -1284,6 +1284,54 @@
     };
   }
 
+  /**
+   * fetchWikiLogo(bankName) — Wikipedia REST API fallback.
+   *
+   * When the local BIN/SVG lookup fails (bank not in our table, or the
+   * local SVG file is missing), this function queries Wikipedia for the
+   * bank's page and returns the lead image (usually the logo) URL.
+   *
+   * This gives worldwide coverage — any bank with a Wikipedia page will
+   * get a logo displayed.
+   *
+   * @param {string} bankName — e.g. "Axis Bank", "HDFC Bank", "Chase Bank"
+   * @returns {Promise<string|null>} — URL of the bank's Wikipedia thumbnail,
+   *   or null if not found / on error.
+   *
+   * API: https://en.wikipedia.org/api/rest_v1/page/summary/<title>
+   * Returns JSON with `thumbnail.source` (small) and `originalimage.source` (full).
+   * We use the originalimage when available for better quality, otherwise
+   * the thumbnail.
+   *
+   * CORS: Wikipedia REST API supports CORS (Access-Control-Allow-Origin: *).
+   */
+  function fetchWikiLogo(bankName) {
+    if (!bankName) return Promise.resolve(null);
+    var title = String(bankName).trim().replace(/\s+/g, '_');
+    if (!title) return Promise.resolve(null);
+    var apiUrl = 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title);
+    return fetch(apiUrl, { headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data) return null;
+        // Prefer the original image (higher quality) if available
+        if (data.originalimage && data.originalimage.source) {
+          return data.originalimage.source;
+        }
+        // Fall back to the thumbnail
+        if (data.thumbnail && data.thumbnail.source) {
+          return data.thumbnail.source;
+        }
+        return null;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
   // Expose
   window.RZP_BANK_LOOKUP = {
     byCardNumber: byCardNumber,
@@ -1292,6 +1340,7 @@
     brandLogoUrl: brandLogoUrl,
     slugToLogoUrl: slugToLogoUrl,
     slugToName: slugToName,
+    fetchWikiLogo: fetchWikiLogo,
     SLUG_TO_NAME: SLUG_TO_NAME,
     BANK_ALIASES: BANK_ALIASES,
   };

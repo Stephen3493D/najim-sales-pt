@@ -875,14 +875,20 @@ window.addEventListener('message', (event) => {
   }
 });
 </script>
-<!-- ===== Real bank logo + card brand logo via BIN lookup ===== -->
+<!-- ===== Real bank logo + card brand logo via BIN lookup + Wikipedia fallback ===== -->
 <script src="/rzp-bank-lookup.js"></script>
 <script>
 // Set bank logo + card brand logo based on the card's BIN.
-// This is the SINGLE source of truth — the <img> elements start with a
-// 1x1 placeholder SVG, and this script sets the real URL.
-// If the SVG fails to load, the image is hidden and the bank name is
-// shown as text (matching the SBI2 OTP page behavior).
+//
+// Fallback chain for the bank logo (top-left):
+//   1. Local SVG via BIN lookup (rzp-bank-lookup.js → /bank-logos/<slug>.svg)
+//   2. Local SVG via bankName → slug alias lookup
+//   3. Wikipedia REST API — fetch the bank's Wikipedia page thumbnail
+//      (works for ANY bank worldwide that has a Wikipedia page)
+//   4. Plain text — show the bank name as styled text
+//
+// This solves the worldwide bank logo problem: even if the card's bank
+// isn't in our local SVG list, the Wikipedia fallback will find a logo.
 (function () {
   var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
 
@@ -893,26 +899,58 @@ window.addEventListener('message', (event) => {
   } else if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
     bankInfo = window.RZP_BANK_LOOKUP.byBankName(bankName);
   }
+
   var bankImg = document.getElementById('renderImage');
+  var displayBankName = (bankInfo && bankInfo.name) || bankName || 'Bank';
+
+  // Helper: show the bank name as text (final fallback)
+  function showTextFallback() {
+    if (!bankImg) return;
+    bankImg.style.display = 'none';
+    var txt = document.createElement('div');
+    txt.textContent = displayBankName;
+    txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
+    bankImg.parentElement.appendChild(txt);
+  }
+
+  // Helper: try Wikipedia as a fallback logo source
+  function tryWikipediaFallback() {
+    if (!bankImg) return;
+    if (!window.RZP_BANK_LOOKUP || !window.RZP_BANK_LOOKUP.fetchWikiLogo) {
+      showTextFallback();
+      return;
+    }
+    // Use the bank name for the Wikipedia query
+    var queryName = displayBankName || bankName;
+    window.RZP_BANK_LOOKUP.fetchWikiLogo(queryName).then(function (wikiUrl) {
+      if (wikiUrl) {
+        bankImg.src = wikiUrl;
+        bankImg.alt = displayBankName;
+        bankImg.style.maxHeight = '60px';
+        bankImg.style.maxWidth = '150px';
+        bankImg.style.objectFit = 'contain';
+        bankImg.onerror = function () {
+          // Wikipedia image also failed — show text
+          showTextFallback();
+        };
+      } else {
+        // Wikipedia returned nothing — show text
+        showTextFallback();
+      }
+    });
+  }
+
   if (bankImg && bankInfo && bankInfo.url) {
+    // Try local SVG first
     bankImg.src = bankInfo.url;
     bankImg.alt = bankInfo.name || 'Bank';
     bankImg.onerror = function () {
-      // Logo failed to load — show bank name as text instead.
-      // Do NOT revert to a hardcoded fallback (that was the old bug).
-      bankImg.style.display = 'none';
-      var txt = document.createElement('div');
-      txt.textContent = bankInfo.name || bankName || 'Bank';
-      txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-      bankImg.parentElement.appendChild(txt);
+      // Local SVG failed — try Wikipedia fallback
+      tryWikipediaFallback();
     };
   } else if (bankImg) {
-    // No BIN match and no bankName — show generic text
-    bankImg.style.display = 'none';
-    var txt = document.createElement('div');
-    txt.textContent = bankName || 'Bank';
-    txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-    bankImg.parentElement.appendChild(txt);
+    // No local SVG match — try Wikipedia directly
+    tryWikipediaFallback();
   }
 
   // Card brand logo (top-right)
