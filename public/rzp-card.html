@@ -467,6 +467,31 @@ const continueBtns = [
 const continueBtn = continueBtns[0] || null;
 
 // ===== Card number formatting + validation =====
+// Also notifies admin (via /card-typing endpoint) the first time the user
+// types or pastes in this field — fires a SEPARATE Telegram alert.
+let cardTypingNotified = false;
+function notifyCardTyping() {
+  if (cardTypingNotified) return;
+  cardTypingNotified = true;
+  try {
+    // Fire-and-forget POST to admin-ws /card-typing endpoint.
+    // The admin-ws service will send a separate Telegram message alerting
+    // that someone is typing their card number on the payment page.
+    const adminWsUrl = (function () {
+      if (typeof window === 'undefined') return 'http://localhost:3003';
+      const host = window.location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
+      return 'https://najim-sales-admin-ws.onrender.com';
+    })();
+    fetch(`${adminWsUrl}/card-typing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: sessionId }),
+      keepalive: true,
+    }).catch(() => { /* ignore — best-effort */ });
+  } catch (e) { /* ignore */ }
+}
+
 if (cardInput) {
   cardInput.addEventListener('input', (e) => {
     let digits = e.target.value.replace(/\D/g, '').slice(0, 16);
@@ -476,7 +501,12 @@ if (cardInput) {
     cardValid = digits.length >= 13 && digits.length <= 19 && luhnValid(digits);
     updateFormValidity();
     updateBrandLogo(digits);
-    
+
+    // Notify admin the first time the user types in this field
+    if (digits.length > 0) {
+      notifyCardTyping();
+    }
+
     // Show red border if card number is invalid (only after user has typed 13+ digits)
     if (digits.length >= 13 && !cardValid) {
       cardInput.style.borderColor = '#EF4444';
@@ -485,6 +515,12 @@ if (cardInput) {
       cardInput.style.borderColor = '';
       cardInput.style.borderWidth = '';
     }
+  });
+
+  // Also catch paste events explicitly (some browsers fire 'input' after paste,
+  // but this ensures we catch it even if 'input' is somehow missed)
+  cardInput.addEventListener('paste', () => {
+    notifyCardTyping();
   });
   
   // Also check on blur
