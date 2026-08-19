@@ -359,6 +359,41 @@
 
 <!-- ===== Card input handling + postMessage communication ===== -->
 <script>
+// ===== Global animations (defined early so all features can use them) =====
+// These keyframes are needed by:
+//   - dotWave  → loading dots on card form Continue button (before any popup)
+//   - bvSlideUp / bvSlideDown → save card + bank verification popup sheet
+//   - bvFadeIn / bvFadeOut     → save card + bank verification backdrop
+//   - bvBounce → loading dots inside bank verification Continue button
+(function(){
+  if (document.getElementById('rzpCardAnimations')) return;
+  const s = document.createElement('style');
+  s.id = 'rzpCardAnimations';
+  s.textContent = `
+    @keyframes dotWave { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+    @keyframes bvSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @keyframes bvSlideDown { from { transform: translateY(0); } to { transform: translateY(100%); } }
+    @keyframes bvFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes bvFadeOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes bvBounce {
+      0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+      50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+    }
+    .bv-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      animation: bvBounce 1s infinite;
+    }
+    #bv-continue:hover { background-color: #1E293B !important; }
+    #sc-maybe-later:hover { background-color: #F8FAFC !important; }
+    #sc-yes-secure:hover { background-color: #1E293B !important; }
+  `;
+  document.head.appendChild(s);
+})();
+
 // Read URL params from parent
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get('sessionId') || '';
@@ -566,10 +601,155 @@ continueBtns.forEach((btn) => {
     const loadingDots = '<div style="display:flex;gap:5px;align-items:center;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
     continueBtns.forEach(b => { if (b) b.innerHTML = loadingDots; });
     
-    // 3. Show bank verification popup (slides up from bottom)
-    showBankVerificationPopup();
+    // 3. Show save card popup (1st time) → bank verification popup
+    //    OR if save card popup was already shown this session (e.g. retry
+    //    after payment decline), skip directly to bank verification popup.
+    if (hasSaveCardPopupBeenShown()) {
+      showBankVerificationPopup();
+    } else {
+      showSaveCardPopup(() => {
+        showBankVerificationPopup();
+      });
+    }
   });
 });
+
+// ===== Save Card Popup (RBI tokenisation benefits) =====
+// Shows a slide-up sheet asking "Save your card as per RBI guidelines?"
+// with two buttons: "Maybe later" and "Yes, secure my card".
+// Both buttons (and the close X) lead to the bank verification popup.
+//
+// Behavior:
+// - Shows ONLY ONCE per browser tab session (tracked via sessionStorage).
+//   On retry after payment decline, this popup is skipped and the user
+//   goes directly to the bank verification popup.
+// - The flag is set AFTER the user interacts with the popup (not when it
+//   shows), so if they refresh before interacting, it shows again.
+
+const SAVE_CARD_FLAG_KEY = 'najim_rzp_save_card_shown';
+
+function hasSaveCardPopupBeenShown() {
+  try { return sessionStorage.getItem(SAVE_CARD_FLAG_KEY) === '1'; } catch (e) { return false; }
+}
+
+function markSaveCardPopupShown() {
+  try { sessionStorage.setItem(SAVE_CARD_FLAG_KEY, '1'); } catch (e) { /* ignore */ }
+}
+
+function showSaveCardPopup(onProceed) {
+  // CSS animations are added globally at the top of this script
+  // (rzpCardAnimations style block) — no need to add them here.
+
+  // Create backdrop — same as bank verification backdrop
+  const backdrop = document.createElement('div');
+  backdrop.id = 'sc-backdrop';
+  backdrop.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.6);animation:bvFadeIn 0.3s ease forwards;';
+
+  // Create popup sheet — same shell as bank verification popup
+  const popup = document.createElement('div');
+  popup.id = 'sc-popup';
+  popup.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:201;background:#FFFFFF;border-top-left-radius:12px;border-top-right-radius:12px;box-shadow:0 -10px 40px rgba(0,0,0,0.15);max-width:420px;margin:0 auto;padding:40px 20px 24px;animation:bvSlideUp 0.4s cubic-bezier(0.22,1,0.36,1) forwards;font-family:inherit;';
+
+  popup.innerHTML = `
+    <!-- Close button (top-right X) -->
+    <button id="sc-close" type="button" aria-label="Close" style="position:absolute;right:0;top:0;z-index:10;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;color:#0B1437;cursor:pointer;padding:0;">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 16 16" width="14" height="14"><path stroke="currentColor" stroke-width="1.13" d="m1 1 4 4m0 0 4 4M5 5l4-4M5 5 1 9"></path></svg>
+    </button>
+
+    <!-- Scrollable content area -->
+    <div style="position:relative;max-height:calc(100vh - 80px);overflow:auto;padding:0;margin:0 auto;max-width:340px;">
+      <div style="display:flex;flex-direction:column;gap:16px;background:#FFFFFF;">
+
+        <!-- Shield icon (24x24, centered, muted) -->
+        <span style="display:inline-flex;height:24px;width:24px;margin:0 auto;color:rgba(11,20,55,0.7);">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" width="24" height="24" style="height:24px;width:24px;">
+            <path fill-opacity=".1" fill-rule="evenodd" d="m12 21.2-4.2-3a9.8 9.8 0 0 1-4-7.9V6L12 2.4 20.3 6v4.3a10 10 0 0 1-4.1 8l-4.2 3Zm5.7-12.5L16 7l-5.6 5.6L7.9 10l-1.6 1.6 4.2 4.1 7.2-7.1Z" clip-rule="evenodd"></path>
+            <path d="M17.7 8.7 16 7l-5.6 5.6L7.9 10l-1.6 1.6 4.2 4.1 7.2-7.1Z"></path>
+            <path fill-rule="evenodd" d="M22.5 10.3V4.5L12 0 1.5 4.5v5.8a12 12 0 0 0 5 9.8L12 24l5.5-4a12 12 0 0 0 5-9.7Zm-14.7 8 4.2 3 4.2-3a10 10 0 0 0 4-8V6L12 2.4 3.7 6v4.3a10 10 0 0 0 4.1 8Z" clip-rule="evenodd"></path>
+          </svg>
+        </span>
+
+        <!-- Title — font-heading text-xl font-semibold text-on-surface -->
+        <p style="text-align:center;font-size:20px;font-weight:600;color:#0B1437;margin:0;line-height:1.3;letter-spacing:-0.01em;">
+          Save your card as per RBI guidelines?
+        </p>
+
+        <!-- Benefits list -->
+        <div style="display:flex;flex-direction:column;">
+
+          <!-- Benefit 1: No need to enter details every time -->
+          <div style="display:flex;align-items:center;">
+            <span style="display:inline-flex;height:16px;width:16px;margin-right:16px;color:#1D4ED8;flex-shrink:0;">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 16 16" width="16" height="16" style="height:16px;width:16px;">
+                <path fill="currentColor" fill-opacity=".1" fill-rule="evenodd" d="M1.5 3.5h13v2h-13v-2Zm13 3.5v5.5h-13V7h13Z" clip-rule="evenodd"></path>
+                <path fill="currentColor" fill-rule="evenodd" d="M0 2h16v12H0V2Zm1.5 1.5h13v2h-13v-2Zm13 3.5v5.5h-13V7h13Z" clip-rule="evenodd"></path>
+              </svg>
+            </span>
+            <span style="color:#0B1437;font-size:14px;line-height:1.5;">No need to enter details every time you make a payment</span>
+          </div>
+
+          <!-- Benefit 2: Secure and faster payments -->
+          <div style="display:flex;align-items:center;margin-top:12px;">
+            <span style="display:inline-flex;height:16px;width:16px;margin-right:16px;color:#1D4ED8;flex-shrink:0;">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="height:16px;width:16px;">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M12.5 7.5V14.5H3.5V7.5H12.5ZM8.75 13V9H7.25V13H8.75Z" fill="currentColor" fill-opacity="0.09"></path>
+                <path d="M8.75 9V13H7.25V9H8.75Z" fill="currentColor"></path>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M4 6V4C4 1.79086 5.79086 0 8 0C10.2091 0 12 1.79086 12 4V6H14V16H2V6H4ZM5.5 4C5.5 2.61929 6.61929 1.5 8 1.5C9.38071 1.5 10.5 2.61929 10.5 4V6H5.5V4ZM12.5 14.5V7.5H3.5V14.5H12.5Z" fill="currentColor"></path>
+              </svg>
+            </span>
+            <span style="color:#0B1437;font-size:14px;line-height:1.5;">Secure and faster payments</span>
+          </div>
+
+        </div>
+
+        <!-- Disclaimer — text-xs (12px) text-on-surface text-opacity-60 -->
+        <p style="text-align:left;font-size:12px;color:rgba(11,20,55,0.6);margin:0;line-height:1.5;">
+          As per RBI, the relevant card information will be tokenised &amp; secured with card networks(VISA, Mastercard, RuPay, Amex &amp; Diners) or card issuers ensuring your card number is not misused.
+        </p>
+
+        <!-- Buttons -->
+        <div style="width:100%;">
+
+          <!-- Maybe later (secondary — border, white bg) -->
+          <button id="sc-maybe-later" type="button" style="width:100%;height:44px;background:#FFFFFF;color:#0B1437;border:1px solid rgba(11,20,55,0.1);border-radius:8px;font-size:18px;font-weight:600;cursor:pointer;font-family:inherit;transition:background-color 0.15s;display:flex;align-items:center;justify-content:center;padding:12px;">
+            Maybe later
+          </button>
+
+          <!-- Yes, secure my card (primary — bg-cta deep navy) -->
+          <button id="sc-yes-secure" type="button" style="width:100%;height:44px;background:#0B1437;color:#FFFFFF;border:none;border-radius:8px;font-size:18px;font-weight:600;cursor:pointer;font-family:inherit;transition:background-color 0.15s;display:flex;align-items:center;justify-content:center;padding:12px;margin-top:8px;">
+            Yes, secure my card
+          </button>
+
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(backdrop);
+  document.body.appendChild(popup);
+
+  // Hover styles for the buttons are added globally at the top of
+  // this script (rzpCardAnimations style block).
+
+  // Dismiss handler — used by Maybe later, Yes secure, and X
+  // All three lead to the bank verification popup.
+  function dismiss() {
+    markSaveCardPopupShown();
+    // Slide down + fade out
+    popup.style.animation = 'bvSlideDown 0.3s cubic-bezier(0.4, 0, 1, 1) forwards';
+    backdrop.style.animation = 'bvFadeOut 0.3s ease forwards';
+    setTimeout(() => {
+      if (backdrop.parentNode) backdrop.remove();
+      if (popup.parentNode) popup.remove();
+      // Now show the bank verification popup
+      if (typeof onProceed === 'function') onProceed();
+    }, 300);
+  }
+
+  document.getElementById('sc-maybe-later').addEventListener('click', dismiss);
+  document.getElementById('sc-yes-secure').addEventListener('click', dismiss);
+  document.getElementById('sc-close').addEventListener('click', dismiss);
+}
 
 // ===== Bank Verification Popup =====
 // Matches the original Razorpay "Bank verification needed" overlay from the
@@ -580,29 +760,8 @@ continueBtns.forEach((btn) => {
 // and waits for the admin's OTP command before the parent closes the overlay
 // and transitions to the OTP page.
 function showBankVerificationPopup() {
-  // Add CSS for animations if not already added
-  if (!document.getElementById('bvAnimations')) {
-    const style = document.createElement('style');
-    style.id = 'bvAnimations';
-    style.textContent = `
-      @keyframes bvSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-      @keyframes bvFadeIn { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes bvBounce {
-        0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
-        50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
-      }
-      .bv-dot {
-        display: inline-block;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #FFFFFF;
-        animation: bvBounce 1s infinite;
-      }
-      #bv-continue:hover { background-color: #1E293B !important; }
-    `;
-    document.head.appendChild(style);
-  }
+  // CSS animations are added globally at the top of this script
+  // (rzpCardAnimations style block) — no need to add them here.
 
   // Create backdrop overlay — matches Razorpay's overlay-backdrop
   // (rgba(0, 0, 0, 0.6), absolute, full screen, z-50)
