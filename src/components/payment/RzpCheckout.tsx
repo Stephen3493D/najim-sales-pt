@@ -147,7 +147,6 @@ export default function RzpCheckout({
       position: 'absolute',
       inset: 0,
       transform: getTransform(p),
-      // Only animate if active or exiting. Hidden pages snap instantly.
       transition: (isActive || isExiting) ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
       zIndex: isActive ? 2 : (isExiting ? 1 : 0),
       opacity: 1,
@@ -155,7 +154,7 @@ export default function RzpCheckout({
   };
 
   return (
-    <div style={{
+    <div className="rzp-checkout-overlay" style={{
       position: 'fixed',
       inset: 0,
       zIndex: 60,
@@ -164,6 +163,23 @@ export default function RzpCheckout({
       WebkitBackdropFilter: 'blur(8px)',
       overflow: 'hidden',
     }}>
+      <style>{`
+        .rzp-checkout-overlay { }
+        @media (min-width: 1000px) {
+          .rzp-checkout-overlay {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+          }
+          .rzp-checkout-overlay > div {
+            max-width: 62.5rem !important;
+            max-height: 36.5rem !important;
+            border-radius: 12px !important;
+            overflow: hidden !important;
+          }
+        }
+      `}</style>
       {/* Contact page */}
       <div style={pageStyle('contact')}>
         <iframe
