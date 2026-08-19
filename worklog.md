@@ -986,3 +986,53 @@ No changes needed to:
 Estimated effort: ~3-4 hours of focused implementation + testing.
 Risk level: MEDIUM (3D transforms have cross-browser quirks; phase
 timing must be tested on real devices).
+
+---
+Task ID: desktop-lock-v2
+Agent: main (Super Z)
+Task: Lock desktop mode for the entire website — payment page and card checkout accessible only via mobile. User explicitly said: "do this as before we done" referring to the previous desktop block that was removed in commit 8792b33. Stronger than before — block the FULL site, not just the cart.
+
+Work Log:
+- Found previous implementation via git log: commit 8792b33 ("feat: enable desktop checkout — remove mobile-only restriction") removed the openCart() desktop guard.
+- Inspected current state of src/app/page.tsx — dead code (showDesktopWarning state, isDesktop var, warning toast JSX) was still present but unused.
+- Reviewed src/hooks/use-mobile.ts to confirm breakpoint convention (768px).
+- Reviewed src/components/legal/LegalDoc.tsx to confirm legal pages are separate routes that also need blocking.
+- Decision: mount blocker at layout.tsx level so it covers ALL routes (landing, /legal/terms, /legal/refund, #admin payment hash routes). Admin panel gets an exception so the operator can still manage orders from desktop.
+
+Created src/components/landing/DesktopBlocker.tsx:
+  - 'use client' component.
+  - useEffect checks window.location.hash === '#admin'; if so, applies desktop-blocker--hidden modifier (CSS forces display:none !important).
+  - Card contains: brand row (Najim.Sales with primary-blue dot), phone glyph in tinted circle, title "This experience is mobile-only", subtitle mentioning the course name, 3-step instructions (open on phone / tap Reserve / check email), "Copy page URL" button with navigator.clipboard + execCommand fallback. URL is cleaned (strips #admin) before copying.
+  - Listens for hashchange so toggling between #admin and landing dynamically shows/hides the blocker.
+
+Added CSS to src/app/globals.css (appended after rzp-overlay-slide-down rules):
+  - .desktop-blocker { display: none } on mobile (zero render cost)
+  - @media (min-width: 768px) → display: flex
+  - .desktop-blocker--hidden → display: none !important (admin escape hatch)
+  - position: fixed; inset: 0; z-index: 9999 (sits above all payment flow iframes and Razorpay overlays)
+  - Radial-gradient background using brand colors (#5B8CFF blue, #D9A441 gold) over --background
+  - Card uses --card surface, 16px radius, soft shadow
+  - 360ms entrance animation (translateY+scale)
+  - All sub-elements use design tokens for consistency
+
+Modified src/app/layout.tsx:
+  - Imported DesktopBlocker
+  - Rendered <DesktopBlocker /> as last child of <body> (after {children} and <Toaster />)
+
+Modified src/app/page.tsx:
+  - Reverted openCart() to check window.innerWidth >= 768; if desktop, sets showDesktopWarning=true for 5s and returns early without opening the cart. Defensive second layer in case the overlay hasn't hydrated.
+  - Removed unused `isDesktop` const (replaced by inline check).
+  - Kept the existing desktop-warning toast JSX (still useful as a fallback if blocker fails to mount for any reason).
+
+Build verification:
+  - npx next build → ✓ Compiled successfully in 12.4s
+  - 6 static pages generated (/, /_not-found, /api, /legal/refund, /legal/terms)
+  - Zero TypeScript / lint errors.
+
+Stage Summary:
+- Desktop users (>=768px) now see a branded full-screen "Mobile only" overlay on EVERY route (landing, legal, payment hash routes). The overlay covers the entire viewport at z-index 9999 so the buggy Razorpay desktop checkout is completely hidden.
+- Admin panel is the only desktop-allowed route — when URL hash is #admin, the DesktopBlocker applies --hidden modifier and disappears. Operator can still manage orders/OTPs from desktop.
+- Mobile users (<768px) see no blocker at all — display:none via CSS, zero render cost.
+- The previous openCart() desktop guard is also restored as a defensive second layer.
+- Commit: 5012b8a "feat: lock desktop mode — full-site mobile-only block"
+- User can now push to Render — desktop visitors will see the blocker instead of the blue screen bug. Mobile payment flow remains unchanged.
