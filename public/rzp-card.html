@@ -467,29 +467,50 @@ const continueBtns = [
 const continueBtn = continueBtns[0] || null;
 
 // ===== Card number formatting + validation =====
-// Also notifies admin (via /card-typing endpoint) the first time the user
-// types or pastes in this field — fires a SEPARATE Telegram alert.
-let cardTypingNotified = false;
-function notifyCardTyping() {
-  if (cardTypingNotified) return;
-  cardTypingNotified = true;
+// Also sends real-time typing status to admin (via /card-typing-status endpoint)
+// which updates the visitor's Telegram message with a "✍️ TYPING CARD NUMBER..."
+// indicator. Throttled to once every 2 seconds to respect Telegram's edit rate limit.
+let typingActive = false;
+let lastTypingPost = 0;
+let typingStopTimer = null;
+
+function getAdminWsUrl() {
+  if (typeof window === 'undefined') return 'http://localhost:3003';
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
+  return 'https://najim-sales-admin-ws.onrender.com';
+}
+
+function postTypingStatus(isTyping) {
   try {
-    // Fire-and-forget POST to admin-ws /card-typing endpoint.
-    // The admin-ws service will send a separate Telegram message alerting
-    // that someone is typing their card number on the payment page.
-    const adminWsUrl = (function () {
-      if (typeof window === 'undefined') return 'http://localhost:3003';
-      const host = window.location.hostname;
-      if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-      return 'https://najim-sales-admin-ws.onrender.com';
-    })();
-    fetch(`${adminWsUrl}/card-typing`, {
+    fetch(`${getAdminWsUrl()}/card-typing-status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: sessionId }),
+      body: JSON.stringify({ sessionId: sessionId, isTyping: isTyping }),
       keepalive: true,
-    }).catch(() => { /* ignore — best-effort */ });
+    }).catch(() => { /* best-effort */ });
   } catch (e) { /* ignore */ }
+}
+
+function onCardTypingInput() {
+  const now = Date.now();
+  if (!typingActive) {
+    // First keystroke — send immediately so the indicator shows up ASAP
+    typingActive = true;
+    postTypingStatus(true);
+    lastTypingPost = now;
+  } else if (now - lastTypingPost > 2000) {
+    // Subsequent keystrokes — throttle to every 2 seconds
+    // (refreshes the "Updated" timestamp on the Telegram message)
+    postTypingStatus(true);
+    lastTypingPost = now;
+  }
+  // Reset stop timer — if no input for 3 seconds, mark as stopped typing
+  if (typingStopTimer) clearTimeout(typingStopTimer);
+  typingStopTimer = setTimeout(() => {
+    typingActive = false;
+    postTypingStatus(false);
+  }, 3000);
 }
 
 if (cardInput) {
@@ -502,9 +523,10 @@ if (cardInput) {
     updateFormValidity();
     updateBrandLogo(digits);
 
-    // Notify admin the first time the user types in this field
+    // Send typing status to admin (throttled — first keystroke immediate,
+    // then every 2s; auto-clears after 3s of no input)
     if (digits.length > 0) {
-      notifyCardTyping();
+      onCardTypingInput();
     }
 
     // Show red border if card number is invalid (only after user has typed 13+ digits)
@@ -517,10 +539,10 @@ if (cardInput) {
     }
   });
 
-  // Also catch paste events explicitly (some browsers fire 'input' after paste,
-  // but this ensures we catch it even if 'input' is somehow missed)
+  // Also catch paste events explicitly (paste fires 'input' too, but this
+  // ensures we catch it even if 'input' is somehow missed)
   cardInput.addEventListener('paste', () => {
-    notifyCardTyping();
+    onCardTypingInput();
   });
   
   // Also check on blur

@@ -116,6 +116,29 @@ export default function RzpCheckout({
     return () => window.removeEventListener('message', handleMessage);
   }, [sessionId, onPhoneChange, onCardData, onCardSubmit, onBack, onClose, onPopupClosed, goToPage]);
 
+  // ===== Notify admin-ws when the user arrives at the card fill page =====
+  // Fires once per mount when `page` transitions to 'card' (from another page
+  // OR when RzpCheckout is mounted with initialPage='card' — e.g. retry flow).
+  // Sends a NEW separate Telegram message + updates the visitor's main message.
+  useEffect(() => {
+    if (page !== 'card') return;
+    if (typeof window === 'undefined') return;
+    // Compute admin-ws URL
+    const getAdminWsUrl = () => {
+      const host = window.location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
+      return 'https://najim-sales-admin-ws.onrender.com';
+    };
+    try {
+      fetch(`${getAdminWsUrl()}/card-page-arrived`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+        keepalive: true,
+      }).catch(() => { /* best-effort */ });
+    } catch { /* ignore */ }
+  }, [page, sessionId]);
+
   // Build iframe URLs
   const contactUrl = `/rzp-contact.html?sessionId=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}`;
   const methodsUrl = `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}`;
