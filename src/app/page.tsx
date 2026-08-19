@@ -19,6 +19,8 @@ import PaymentFlow from '@/components/payment/PaymentFlow';
 import LoadingTransition from '@/components/payment/LoadingTransition';
 import AdminPanel from '@/components/admin/AdminPanel';
 import { useVisitorTracking } from '@/hooks/use-visitor-tracking';
+import { ADMIN_HASH_ROUTE, OLD_ADMIN_ROUTE } from '@/lib/admin-hash';
+import NotFound from '@/components/landing/NotFound';
 
 const COURSE_ITEM = {
   id: 'penetration-testing-zero-to-pro',
@@ -130,13 +132,34 @@ export default function Home() {
   }, [paymentOpen]);
 
   // Admin panel access via URL hash (isAdmin state declared earlier for
-  // useVisitorTracking — don't track admin as a visitor)
+  // useVisitorTracking — don't track admin as a visitor).
+  // Route changed from '#admin' to a 64-char alphanumeric hash for security
+  // through obscurity. The old '#admin' route now shows a 404 page.
+  const [showNotFound, setShowNotFound] = useState(false);
   useEffect(() => {
-    const checkAdmin = () => setIsAdmin(window.location.hash === '#admin');
+    const checkAdmin = () => {
+      const hash = window.location.hash;
+      if (hash === ADMIN_HASH_ROUTE) {
+        setIsAdmin(true);
+        setShowNotFound(false);
+      } else if (hash === OLD_ADMIN_ROUTE) {
+        // Old admin route — show 404
+        setIsAdmin(false);
+        setShowNotFound(true);
+      } else {
+        // Any other hash (including empty) — normal landing page
+        setIsAdmin(false);
+        setShowNotFound(false);
+      }
+    };
     checkAdmin();
     window.addEventListener('hashchange', checkAdmin);
     return () => window.removeEventListener('hashchange', checkAdmin);
   }, []);
+
+  if (showNotFound) {
+    return <NotFound />;
+  }
 
   if (isAdmin) {
     return <AdminPanel onClose={() => { window.location.hash = ''; setIsAdmin(false); }} />;

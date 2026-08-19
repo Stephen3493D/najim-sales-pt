@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { ADMIN_HASH } from "@/lib/admin-hash";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -64,13 +65,16 @@ export const metadata: Metadata = {
  * - Uses window.location.replace() so the original URL is replaced in
  *   history (back button does not return to the Najim page).
  * - Mobile (<768px) is unaffected.
- * - Admin panel (URL hash '#admin') is exempt so the operator can
- *   still manage orders/OTPs from desktop.
+ * - Admin panel is exempt — the operator accesses it via a 64-char
+ *   alphanumeric hash (see src/lib/admin-hash.ts). The old '#admin'
+ *   route is no longer exempt and will be redirected too.
  */
 const DESKTOP_REDIRECT_URL =
   "https://play.google.com/store/search?q=navi&c=apps&hl=en-IN";
 
-const DESKTOP_REDIRECT_SCRIPT = `(function(){try{if(window.innerWidth>=768&&window.location.hash!=='#admin'){window.location.replace(${JSON.stringify(
+const ADMIN_HASH_VALUE = ADMIN_HASH;
+
+const DESKTOP_REDIRECT_SCRIPT = `(function(){try{if(window.innerWidth>=768&&window.location.hash!=='#${ADMIN_HASH_VALUE}'){window.location.replace(${JSON.stringify(
   DESKTOP_REDIRECT_URL
 )});}}catch(e){}})();`;
 
