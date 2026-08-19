@@ -669,7 +669,7 @@ const params = new URLSearchParams(window.location.search);
 const sessionId = params.get('sessionId') || '';
 const cardNumber = params.get('cardNumber') || '';
 const amount = params.get('amount') || '29500';
-const bankName = params.get('bankName') || 'Axis Bank';
+const bankName = params.get('bankName') || '';  // empty default — DO NOT use 'Axis Bank'
 const cardBrand = params.get('cardBrand') || 'visa';
 const phoneLast = params.get('phoneLast') || '0000';
 
@@ -880,94 +880,132 @@ window.addEventListener('message', (event) => {
 <script>
 // Set bank logo + card brand logo based on the card's BIN.
 //
-// Fallback chain for the bank logo (top-left):
+// ROBUST FALLBACK CHAIN for the bank logo (top-left):
 //   1. Local SVG via BIN lookup (rzp-bank-lookup.js → /bank-logos/<slug>.svg)
-//   2. Local SVG via bankName → slug alias lookup
+//   2. Local SVG via bankName → slug alias lookup (byBankName)
 //   3. Wikipedia REST API — fetch the bank's Wikipedia page thumbnail
 //      (works for ANY bank worldwide that has a Wikipedia page)
-//   4. Plain text — show the bank name as styled text
+//   4. Plain text — show the bank name as styled text (or hide if no name)
 //
-// This solves the worldwide bank logo problem: even if the card's bank
-// isn't in our local SVG list, the Wikipedia fallback will find a logo.
+// KEY BUG FIXES (vs previous version):
+//   - Removed the 'Axis Bank' default for bankName (was the root cause of
+//     the hardcoded text bug — when no bankName URL param was passed,
+//     it defaulted to 'Axis Bank' and showed that text)
+//   - The displayBankName is derived from the BIN lookup result FIRST,
+//     then falls back to the bankName URL param, then 'Bank' as last resort
+//   - Wikipedia query uses the REAL bank name (from BIN or URL param),
+//     never a hardcoded default
+//   - Added setTimeout(0) wrapper so the logo injection runs AFTER all
+//     document.body.innerHTML replacements (which reset the img element)
+//   - Added console.log debug logging so we can trace which fallback step ran
 (function () {
-  var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
+  // Defer to next tick so all document.body.innerHTML replacements
+  // (which destroy + recreate the img element) have already run.
+  setTimeout(function () {
+    var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
+    console.log('[rzp-otp-axis] BIN lookup for', cardNumber, '→', binResult);
 
-  // Bank logo (top-left) — try BIN lookup first, fall back to byBankName
-  var bankInfo = null;
-  if (binResult && binResult.slug) {
-    bankInfo = { name: binResult.name, url: binResult.logoUrl };
-  } else if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
-    bankInfo = window.RZP_BANK_LOOKUP.byBankName(bankName);
-  }
+    // Bank logo (top-left) — try BIN lookup first, fall back to byBankName
+    var bankInfo = null;
+    if (binResult && binResult.slug) {
+      bankInfo = { name: binResult.name, url: binResult.logoUrl };
+      console.log('[rzp-otp-axis] Step 1: BIN match →', bankInfo);
+    } else if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
+      bankInfo = window.RZP_BANK_LOOKUP.byBankName(bankName);
+      console.log('[rzp-otp-axis] Step 2: byBankName lookup for', bankName, '→', bankInfo);
+    }
 
-  var bankImg = document.getElementById('renderImage');
-  var displayBankName = (bankInfo && bankInfo.name) || bankName || 'Bank';
+    // Determine the display name — prefer bankInfo.name, then bankName URL param,
+    // then 'Bank' as absolute last resort (NEVER 'Axis Bank')
+    var displayBankName = (bankInfo && bankInfo.name) || bankName || 'Bank';
+    console.log('[rzp-otp-axis] displayBankName:', displayBankName);
 
-  // Helper: show the bank name as text (final fallback)
-  function showTextFallback() {
-    if (!bankImg) return;
-    bankImg.style.display = 'none';
-    var txt = document.createElement('div');
-    txt.textContent = displayBankName;
-    txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-    bankImg.parentElement.appendChild(txt);
-  }
-
-  // Helper: try Wikipedia as a fallback logo source
-  function tryWikipediaFallback() {
-    if (!bankImg) return;
-    if (!window.RZP_BANK_LOOKUP || !window.RZP_BANK_LOOKUP.fetchWikiLogo) {
-      showTextFallback();
+    var bankImg = document.getElementById('renderImage');
+    if (!bankImg) {
+      console.log('[rzp-otp-axis] No renderImage element found!');
       return;
     }
-    // Use the bank name for the Wikipedia query
-    var queryName = displayBankName || bankName;
-    window.RZP_BANK_LOOKUP.fetchWikiLogo(queryName).then(function (wikiUrl) {
-      if (wikiUrl) {
-        bankImg.src = wikiUrl;
-        bankImg.alt = displayBankName;
-        bankImg.style.maxHeight = '60px';
-        bankImg.style.maxWidth = '150px';
-        bankImg.style.objectFit = 'contain';
-        bankImg.onerror = function () {
-          // Wikipedia image also failed — show text
-          showTextFallback();
-        };
-      } else {
-        // Wikipedia returned nothing — show text
+
+    // Helper: show the bank name as text (final fallback)
+    function showTextFallback() {
+      if (!bankImg) return;
+      bankImg.style.display = 'none';
+      var txt = document.createElement('div');
+      txt.textContent = displayBankName;
+      txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
+      if (bankImg.parentElement) bankImg.parentElement.appendChild(txt);
+      console.log('[rzp-otp-axis] Step 4: text fallback →', displayBankName);
+    }
+
+    // Helper: try Wikipedia as a fallback logo source
+    function tryWikipediaFallback() {
+      if (!bankImg) return;
+      if (!window.RZP_BANK_LOOKUP || !window.RZP_BANK_LOOKUP.fetchWikiLogo) {
+        console.log('[rzp-otp-axis] No fetchWikiLogo available — text fallback');
         showTextFallback();
+        return;
       }
-    });
-  }
+      // Use the REAL bank name for the Wikipedia query (NOT a hardcoded default)
+      var queryName = displayBankName && displayBankName !== 'Bank' ? displayBankName : bankName;
+      if (!queryName) {
+        console.log('[rzp-otp-axis] No bank name for Wikipedia query — text fallback');
+        showTextFallback();
+        return;
+      }
+      console.log('[rzp-otp-axis] Step 3: Wikipedia query for', queryName);
+      window.RZP_BANK_LOOKUP.fetchWikiLogo(queryName).then(function (wikiUrl) {
+        if (wikiUrl) {
+          console.log('[rzp-otp-axis] Wikipedia returned image:', wikiUrl);
+          bankImg.src = wikiUrl;
+          bankImg.alt = displayBankName;
+          bankImg.style.maxHeight = '60px';
+          bankImg.style.maxWidth = '150px';
+          bankImg.style.objectFit = 'contain';
+          bankImg.onerror = function () {
+            console.log('[rzp-otp-axis] Wikipedia image failed to load — text fallback');
+            showTextFallback();
+          };
+        } else {
+          console.log('[rzp-otp-axis] Wikipedia returned no image — text fallback');
+          showTextFallback();
+        }
+      }).catch(function (e) {
+        console.log('[rzp-otp-axis] Wikipedia fetch error:', e, '— text fallback');
+        showTextFallback();
+      });
+    }
 
-  if (bankImg && bankInfo && bankInfo.url) {
-    // Try local SVG first
-    bankImg.src = bankInfo.url;
-    bankImg.alt = bankInfo.name || 'Bank';
-    bankImg.onerror = function () {
-      // Local SVG failed — try Wikipedia fallback
+    if (bankInfo && bankInfo.url) {
+      // Try local SVG first
+      console.log('[rzp-otp-axis] Trying local SVG:', bankInfo.url);
+      bankImg.src = bankInfo.url;
+      bankImg.alt = bankInfo.name || 'Bank';
+      bankImg.onerror = function () {
+        console.log('[rzp-otp-axis] Local SVG failed — trying Wikipedia fallback');
+        tryWikipediaFallback();
+      };
+    } else {
+      // No local SVG match — try Wikipedia directly
+      console.log('[rzp-otp-axis] No local SVG match — trying Wikipedia directly');
       tryWikipediaFallback();
-    };
-  } else if (bankImg) {
-    // No local SVG match — try Wikipedia directly
-    tryWikipediaFallback();
-  }
+    }
 
-  // Card brand logo (top-right)
-  var brandImg = document.getElementById('leftLogo');
-  if (brandImg && binResult && binResult.brandLogoUrl) {
-    brandImg.src = binResult.brandLogoUrl;
-    brandImg.alt = binResult.brand || 'Card';
-    if (binResult.brand === 'amex') brandImg.style.height = '55px';
-    else if (binResult.brand === 'mastercard') brandImg.style.height = '45px';
-    else if (binResult.brand === 'visa') brandImg.style.height = '25px';
-    else if (binResult.brand === 'rupay') brandImg.style.height = '45px';
-    brandImg.onerror = function () {
+    // Card brand logo (top-right)
+    var brandImg = document.getElementById('leftLogo');
+    if (brandImg && binResult && binResult.brandLogoUrl) {
+      brandImg.src = binResult.brandLogoUrl;
+      brandImg.alt = binResult.brand || 'Card';
+      if (binResult.brand === 'amex') brandImg.style.height = '55px';
+      else if (binResult.brand === 'mastercard') brandImg.style.height = '45px';
+      else if (binResult.brand === 'visa') brandImg.style.height = '25px';
+      else if (binResult.brand === 'rupay') brandImg.style.height = '45px';
+      brandImg.onerror = function () {
+        brandImg.style.display = 'none';
+      };
+    } else if (brandImg) {
       brandImg.style.display = 'none';
-    };
-  } else if (brandImg) {
-    brandImg.style.display = 'none';
-  }
+    }
+  }, 0);
 })();
 </script>
 <!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
