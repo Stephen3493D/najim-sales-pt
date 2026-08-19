@@ -72,14 +72,8 @@ export default function Home() {
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
 
   const openCart = useCallback(() => {
-    if (isDesktop) {
-      setShowDesktopWarning(true);
-      // Auto-dismiss after 5 seconds
-      setTimeout(() => setShowDesktopWarning(false), 5000);
-      return;
-    }
     setCartOpen(true);
-  }, [isDesktop]);
+  }, []);
 
   const closeCart = useCallback(() => setCartOpen(false), []);
 
