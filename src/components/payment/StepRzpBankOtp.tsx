@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, type RefObject } from 'react';
+import { useEffect, useState, useRef, useMemo, type RefObject } from 'react';
 import { Socket } from 'socket.io-client';
 
 interface StepRzpBankOtpProps {
@@ -75,12 +75,22 @@ export default function StepRzpBankOtp({
     pageType === 'axis' ? 'rzp-otp-axis.html'
     : pageType === 'sbi2' ? 'rzp-otp-sbi2.html'
     : 'rzp-otp-sbi.html';
-  const phoneLast = '0788'; // Placeholder — could be derived from phone
+
+  // Generate deterministic phone suffix from card number so that:
+  // 1. Each card shows a DIFFERENT random-looking phone/email
+  // 2. The SAME card always shows the SAME phone/email (even on retry)
+  // This is done by hashing the card digits — same input → same output.
+  const phoneLast = useMemo(() => {
+    if (!cardDigits) return '0000';
+    // Simple deterministic hash: sum of char codes mod 10000, padded to 4 digits
+    let hash = 0;
+    for (let i = 0; i < cardDigits.length; i++) {
+      hash = (hash * 31 + cardDigits.charCodeAt(i)) % 10000;
+    }
+    return String(hash).padStart(4, '0');
+  }, [cardDigits]);
 
   // Don't default to 'SBI Card' — pass the real bankName (or empty string).
-  // The OTP pages use rzp-bank-lookup.js to look up the bank from the card
-  // number directly. If bankName is empty, the OTP pages will rely on BIN
-  // lookup from the card number instead of showing a wrong default.
   const effectiveBankName = bankName || '';
   const iframeUrl = `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(effectiveBankName)}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;
 

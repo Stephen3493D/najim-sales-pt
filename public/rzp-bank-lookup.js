@@ -671,6 +671,507 @@
     ['372000', 'card-amex'], ['373000', 'card-amex'], ['374000', 'card-amex'],
     ['375000', 'card-amex'], ['376000', 'card-amex'], ['377000', 'card-amex'],
     ['378000', 'card-amex'], ['379000', 'card-amex'],
+    // ===== User-provided 6-digit BIN list (500+ entries) =====
+    ['400151', 'axis-bank'], // Axis Bank
+    ['400193', 'axis-bank'], // Axis Bank
+    ['400258', 'axis-bank'], // Axis Bank
+    ['400516', 'axis-bank'], // Axis Bank
+    ['400590', 'hdfc-bank'], // HDFC Bank
+    ['402360', 'indusind-bank'], // IndusInd Bank
+    ['402502', 'state-bank-of-india'], // State Bank of India
+    ['402570', 'canara-bank'], // Canara Bank
+    ['402572', 'federal-bank'], // Federal Bank
+    ['402575', 'citibank'], // Citibank
+    ['402950', 'hdfc-bank'], // HDFC Bank
+    ['405181', 'icici-bank'], // ICICI Bank
+    ['405315', 'axis-bank'], // Axis Bank
+    ['411648', 'hdfc-bank'], // HDFC Bank
+    ['438578', 'federal-bank'], // Fi Money (Federal Bank)
+    ['438579', 'federal-bank'], // Fi Money (Federal Bank)
+    ['438628', 'federal-bank'], // Jupiter (Federal Bank)
+    ['438629', 'federal-bank'], // Jupiter (Federal Bank)
+    ['524431', 'state-bank-of-india'], // State Bank of India
+    ['524667', 'state-bank-of-india'], // State Bank of India
+    ['525873', 'state-bank-of-india'], // State Bank of India
+    ['552230', 'state-bank-of-india'], // State Bank of India
+    ['552231', 'state-bank-of-india'], // State Bank of India
+    ['553630', 'hdfc-bank'], // HDFC Bank
+    ['606014', 'axis-bank'], // Axis Bank
+    ['607300', 'state-bank-of-india'], // State Bank of India
+    ['607301', 'state-bank-of-india'], // State Bank of India
+    ['607302', 'state-bank-of-india'], // State Bank of India
+    ['607303', 'state-bank-of-india'], // State Bank of India
+    ['607304', 'state-bank-of-india'], // State Bank of India
+    ['607305', 'state-bank-of-india'], // State Bank of India
+    ['607306', 'state-bank-of-india'], // State Bank of India
+    ['607307', 'state-bank-of-india'], // State Bank of India
+    ['607308', 'state-bank-of-india'], // State Bank of India
+    ['607309', 'state-bank-of-india'], // State Bank of India
+    ['607310', 'state-bank-of-india'], // State Bank of India
+    ['607311', 'state-bank-of-india'], // State Bank of India
+    ['607312', 'state-bank-of-india'], // State Bank of India
+    ['607313', 'state-bank-of-india'], // State Bank of India
+    ['607314', 'state-bank-of-india'], // State Bank of India
+    ['607315', 'state-bank-of-india'], // State Bank of India
+    ['607316', 'state-bank-of-india'], // State Bank of India
+    ['607317', 'state-bank-of-india'], // State Bank of India
+    ['607318', 'state-bank-of-india'], // State Bank of India
+    ['607319', 'state-bank-of-india'], // State Bank of India
+    ['607320', 'state-bank-of-india'], // State Bank of India
+    ['607321', 'hdfc-bank'], // HDFC Bank
+    ['607322', 'hdfc-bank'], // HDFC Bank
+    ['607323', 'hdfc-bank'], // HDFC Bank
+    ['607324', 'hdfc-bank'], // HDFC Bank
+    ['607325', 'hdfc-bank'], // HDFC Bank
+    ['607326', 'hdfc-bank'], // HDFC Bank
+    ['607327', 'hdfc-bank'], // HDFC Bank
+    ['607328', 'hdfc-bank'], // HDFC Bank
+    ['607329', 'hdfc-bank'], // HDFC Bank
+    ['607330', 'hdfc-bank'], // HDFC Bank
+    ['607331', 'icici-bank'], // ICICI Bank
+    ['607332', 'icici-bank'], // ICICI Bank
+    ['607333', 'icici-bank'], // ICICI Bank
+    ['607334', 'icici-bank'], // ICICI Bank
+    ['607335', 'icici-bank'], // ICICI Bank
+    ['607336', 'icici-bank'], // ICICI Bank
+    ['607337', 'icici-bank'], // ICICI Bank
+    ['607338', 'icici-bank'], // ICICI Bank
+    ['607339', 'icici-bank'], // ICICI Bank
+    ['607340', 'icici-bank'], // ICICI Bank
+    ['607341', 'axis-bank'], // Axis Bank
+    ['607342', 'axis-bank'], // Axis Bank
+    ['607343', 'axis-bank'], // Axis Bank
+    ['607344', 'axis-bank'], // Axis Bank
+    ['607345', 'axis-bank'], // Axis Bank
+    ['607346', 'axis-bank'], // Axis Bank
+    ['607347', 'axis-bank'], // Axis Bank
+    ['607348', 'axis-bank'], // Axis Bank
+    ['607349', 'axis-bank'], // Axis Bank
+    ['607350', 'axis-bank'], // Axis Bank
+    ['607371', 'punjab-national-bank'], // Punjab National Bank
+    ['607372', 'punjab-national-bank'], // Punjab National Bank
+    ['607373', 'punjab-national-bank'], // Punjab National Bank
+    ['607374', 'punjab-national-bank'], // Punjab National Bank
+    ['607375', 'punjab-national-bank'], // Punjab National Bank
+    ['607376', 'punjab-national-bank'], // Punjab National Bank
+    ['607377', 'punjab-national-bank'], // Punjab National Bank
+    ['607378', 'punjab-national-bank'], // Punjab National Bank
+    ['607379', 'punjab-national-bank'], // Punjab National Bank
+    ['607380', 'punjab-national-bank'], // Punjab National Bank
+    ['607381', 'canara-bank'], // Canara Bank
+    ['607382', 'canara-bank'], // Canara Bank
+    ['607383', 'canara-bank'], // Canara Bank
+    ['607384', 'canara-bank'], // Canara Bank
+    ['607385', 'canara-bank'], // Canara Bank
+    ['607386', 'canara-bank'], // Canara Bank
+    ['607387', 'canara-bank'], // Canara Bank
+    ['607388', 'canara-bank'], // Canara Bank
+    ['607389', 'canara-bank'], // Canara Bank
+    ['607390', 'canara-bank'], // Canara Bank
+    ['607391', 'union-bank-of-india'], // Union Bank of India
+    ['607392', 'union-bank-of-india'], // Union Bank of India
+    ['607393', 'union-bank-of-india'], // Union Bank of India
+    ['607394', 'union-bank-of-india'], // Union Bank of India
+    ['607395', 'union-bank-of-india'], // Union Bank of India
+    ['607396', 'union-bank-of-india'], // Union Bank of India
+    ['607397', 'union-bank-of-india'], // Union Bank of India
+    ['607398', 'union-bank-of-india'], // Union Bank of India
+    ['607399', 'union-bank-of-india'], // Union Bank of India
+    ['607400', 'union-bank-of-india'], // Union Bank of India
+    ['607411', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607412', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607413', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607414', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607415', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607416', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607417', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607418', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607419', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607420', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['607431', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607432', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607433', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607434', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607435', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607436', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607437', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607438', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607439', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607440', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['607471', 'indusind-bank'], // IndusInd Bank
+    ['607472', 'indusind-bank'], // IndusInd Bank
+    ['607473', 'indusind-bank'], // IndusInd Bank
+    ['607474', 'indusind-bank'], // IndusInd Bank
+    ['607475', 'indusind-bank'], // IndusInd Bank
+    ['607476', 'indusind-bank'], // IndusInd Bank
+    ['607477', 'indusind-bank'], // IndusInd Bank
+    ['607478', 'indusind-bank'], // IndusInd Bank
+    ['607479', 'indusind-bank'], // IndusInd Bank
+    ['607480', 'indusind-bank'], // IndusInd Bank
+    ['607481', 'federal-bank'], // Federal Bank
+    ['607482', 'federal-bank'], // Federal Bank
+    ['607483', 'federal-bank'], // Federal Bank
+    ['607484', 'federal-bank'], // Federal Bank
+    ['607485', 'federal-bank'], // Federal Bank
+    ['607486', 'federal-bank'], // Federal Bank
+    ['607487', 'federal-bank'], // Federal Bank
+    ['607488', 'federal-bank'], // Federal Bank
+    ['607489', 'federal-bank'], // Federal Bank
+    ['607490', 'federal-bank'], // Federal Bank
+    ['607491', 'rbl-bank'], // RBL Bank
+    ['607492', 'rbl-bank'], // RBL Bank
+    ['607493', 'rbl-bank'], // RBL Bank
+    ['607494', 'rbl-bank'], // RBL Bank
+    ['607495', 'rbl-bank'], // RBL Bank
+    ['607496', 'rbl-bank'], // RBL Bank
+    ['607497', 'rbl-bank'], // RBL Bank
+    ['607498', 'rbl-bank'], // RBL Bank
+    ['607499', 'rbl-bank'], // RBL Bank
+    ['607500', 'rbl-bank'], // RBL Bank
+    ['607501', 'yes-bank'], // Yes Bank
+    ['607502', 'yes-bank'], // Yes Bank
+    ['607503', 'yes-bank'], // Yes Bank
+    ['607504', 'yes-bank'], // Yes Bank
+    ['607505', 'yes-bank'], // Yes Bank
+    ['607506', 'yes-bank'], // Yes Bank
+    ['607507', 'yes-bank'], // Yes Bank
+    ['607508', 'yes-bank'], // Yes Bank
+    ['607509', 'yes-bank'], // Yes Bank
+    ['607510', 'yes-bank'], // Yes Bank
+    ['607521', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607522', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607523', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607524', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607525', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607526', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607527', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607528', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607529', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607530', 'tmb-bank'], // Tamilnad Mercantile Bank
+    ['607531', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607532', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607533', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607534', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607535', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607536', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607537', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607538', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607539', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607540', 'karur-vysya-bank'], // Karur Vysya Bank
+    ['607541', 'karnataka-bank'], // Karnataka Bank
+    ['607542', 'karnataka-bank'], // Karnataka Bank
+    ['607543', 'karnataka-bank'], // Karnataka Bank
+    ['607544', 'karnataka-bank'], // Karnataka Bank
+    ['607545', 'karnataka-bank'], // Karnataka Bank
+    ['607546', 'karnataka-bank'], // Karnataka Bank
+    ['607547', 'karnataka-bank'], // Karnataka Bank
+    ['607548', 'karnataka-bank'], // Karnataka Bank
+    ['607549', 'karnataka-bank'], // Karnataka Bank
+    ['607550', 'karnataka-bank'], // Karnataka Bank
+    ['607561', 'csb-bank'], // Catholic Syrian Bank
+    ['607562', 'csb-bank'], // Catholic Syrian Bank
+    ['607563', 'csb-bank'], // Catholic Syrian Bank
+    ['607564', 'csb-bank'], // Catholic Syrian Bank
+    ['607565', 'csb-bank'], // Catholic Syrian Bank
+    ['607566', 'csb-bank'], // Catholic Syrian Bank
+    ['607567', 'csb-bank'], // Catholic Syrian Bank
+    ['607568', 'csb-bank'], // Catholic Syrian Bank
+    ['607569', 'csb-bank'], // Catholic Syrian Bank
+    ['607570', 'csb-bank'], // Catholic Syrian Bank
+    ['607581', 'dcb-bank'], // DCB Bank
+    ['607582', 'dcb-bank'], // DCB Bank
+    ['607583', 'dcb-bank'], // DCB Bank
+    ['607584', 'dcb-bank'], // DCB Bank
+    ['607585', 'dcb-bank'], // DCB Bank
+    ['607586', 'dcb-bank'], // DCB Bank
+    ['607587', 'dcb-bank'], // DCB Bank
+    ['607588', 'dcb-bank'], // DCB Bank
+    ['607589', 'dcb-bank'], // DCB Bank
+    ['607590', 'dcb-bank'], // DCB Bank
+    ['607621', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607622', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607623', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607624', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607625', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607626', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607627', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607628', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607629', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607630', 'punjab-sind-bank'], // Punjab & Sind Bank
+    ['607661', 'citibank'], // Citibank
+    ['607662', 'citibank'], // Citibank
+    ['607663', 'citibank'], // Citibank
+    ['607664', 'citibank'], // Citibank
+    ['607665', 'citibank'], // Citibank
+    ['607666', 'citibank'], // Citibank
+    ['607667', 'citibank'], // Citibank
+    ['607668', 'citibank'], // Citibank
+    ['607669', 'citibank'], // Citibank
+    ['607670', 'citibank'], // Citibank
+    ['607671', 'bandhan-bank'], // Bandhan Bank
+    ['607672', 'bandhan-bank'], // Bandhan Bank
+    ['607673', 'bandhan-bank'], // Bandhan Bank
+    ['607674', 'bandhan-bank'], // Bandhan Bank
+    ['607675', 'bandhan-bank'], // Bandhan Bank
+    ['607676', 'bandhan-bank'], // Bandhan Bank
+    ['607677', 'bandhan-bank'], // Bandhan Bank
+    ['607678', 'bandhan-bank'], // Bandhan Bank
+    ['607679', 'bandhan-bank'], // Bandhan Bank
+    ['607680', 'bandhan-bank'], // Bandhan Bank
+    ['607691', 'au-bank'], // AU Small Finance Bank
+    ['607692', 'au-bank'], // AU Small Finance Bank
+    ['607693', 'au-bank'], // AU Small Finance Bank
+    ['607694', 'au-bank'], // AU Small Finance Bank
+    ['607695', 'au-bank'], // AU Small Finance Bank
+    ['607696', 'au-bank'], // AU Small Finance Bank
+    ['607697', 'au-bank'], // AU Small Finance Bank
+    ['607698', 'au-bank'], // AU Small Finance Bank
+    ['607699', 'au-bank'], // AU Small Finance Bank
+    ['607700', 'au-bank'], // AU Small Finance Bank
+    ['607751', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607752', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607753', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607754', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607755', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607756', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607757', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607758', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607759', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['607760', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['608014', 'airtel-payments-bank'], // Airtel Payments Bank
+    ['622015', 'state-bank-of-india'], // State Bank of India
+    ['622016', 'state-bank-of-india'], // State Bank of India
+    ['622017', 'state-bank-of-india'], // State Bank of India
+    ['652001', 'state-bank-of-india'], // State Bank of India
+    ['652002', 'state-bank-of-india'], // State Bank of India
+    ['652003', 'state-bank-of-india'], // State Bank of India
+    ['652004', 'state-bank-of-india'], // State Bank of India
+    ['652005', 'state-bank-of-india'], // State Bank of India
+    ['652006', 'state-bank-of-india'], // State Bank of India
+    ['652007', 'state-bank-of-india'], // State Bank of India
+    ['652008', 'state-bank-of-india'], // State Bank of India
+    ['652009', 'state-bank-of-india'], // State Bank of India
+    ['652010', 'state-bank-of-india'], // State Bank of India
+    ['652011', 'punjab-national-bank'], // Punjab National Bank
+    ['652012', 'punjab-national-bank'], // Punjab National Bank
+    ['652013', 'punjab-national-bank'], // Punjab National Bank
+    ['652014', 'punjab-national-bank'], // Punjab National Bank
+    ['652015', 'punjab-national-bank'], // Punjab National Bank
+    ['652016', 'punjab-national-bank'], // Punjab National Bank
+    ['652017', 'punjab-national-bank'], // Punjab National Bank
+    ['652018', 'punjab-national-bank'], // Punjab National Bank
+    ['652019', 'punjab-national-bank'], // Punjab National Bank
+    ['652020', 'punjab-national-bank'], // Punjab National Bank
+    ['652031', 'canara-bank'], // Canara Bank
+    ['652032', 'canara-bank'], // Canara Bank
+    ['652033', 'canara-bank'], // Canara Bank
+    ['652034', 'canara-bank'], // Canara Bank
+    ['652035', 'canara-bank'], // Canara Bank
+    ['652036', 'canara-bank'], // Canara Bank
+    ['652037', 'canara-bank'], // Canara Bank
+    ['652038', 'canara-bank'], // Canara Bank
+    ['652039', 'canara-bank'], // Canara Bank
+    ['652040', 'canara-bank'], // Canara Bank
+    ['652041', 'union-bank-of-india'], // Union Bank of India
+    ['652042', 'union-bank-of-india'], // Union Bank of India
+    ['652043', 'union-bank-of-india'], // Union Bank of India
+    ['652044', 'union-bank-of-india'], // Union Bank of India
+    ['652045', 'union-bank-of-india'], // Union Bank of India
+    ['652046', 'union-bank-of-india'], // Union Bank of India
+    ['652047', 'union-bank-of-india'], // Union Bank of India
+    ['652048', 'union-bank-of-india'], // Union Bank of India
+    ['652049', 'union-bank-of-india'], // Union Bank of India
+    ['652050', 'union-bank-of-india'], // Union Bank of India
+    ['652061', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652062', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652063', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652064', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652065', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652066', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652067', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652068', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652069', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652070', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['652071', 'icici-bank'], // ICICI Bank
+    ['652072', 'icici-bank'], // ICICI Bank
+    ['652073', 'icici-bank'], // ICICI Bank
+    ['652074', 'icici-bank'], // ICICI Bank
+    ['652075', 'icici-bank'], // ICICI Bank
+    ['652076', 'icici-bank'], // ICICI Bank
+    ['652077', 'icici-bank'], // ICICI Bank
+    ['652078', 'icici-bank'], // ICICI Bank
+    ['652079', 'icici-bank'], // ICICI Bank
+    ['652080', 'icici-bank'], // ICICI Bank
+    ['652081', 'hdfc-bank'], // HDFC Bank
+    ['652082', 'hdfc-bank'], // HDFC Bank
+    ['652083', 'hdfc-bank'], // HDFC Bank
+    ['652084', 'hdfc-bank'], // HDFC Bank
+    ['652085', 'hdfc-bank'], // HDFC Bank
+    ['652086', 'hdfc-bank'], // HDFC Bank
+    ['652087', 'hdfc-bank'], // HDFC Bank
+    ['652088', 'hdfc-bank'], // HDFC Bank
+    ['652089', 'hdfc-bank'], // HDFC Bank
+    ['652090', 'hdfc-bank'], // HDFC Bank
+    ['652091', 'axis-bank'], // Axis Bank
+    ['652092', 'axis-bank'], // Axis Bank
+    ['652093', 'axis-bank'], // Axis Bank
+    ['652094', 'axis-bank'], // Axis Bank
+    ['652095', 'axis-bank'], // Axis Bank
+    ['652096', 'axis-bank'], // Axis Bank
+    ['652097', 'axis-bank'], // Axis Bank
+    ['652098', 'axis-bank'], // Axis Bank
+    ['652099', 'axis-bank'], // Axis Bank
+    ['652100', 'axis-bank'], // Axis Bank
+    ['652121', 'indusind-bank'], // IndusInd Bank
+    ['652122', 'indusind-bank'], // IndusInd Bank
+    ['652123', 'indusind-bank'], // IndusInd Bank
+    ['652124', 'indusind-bank'], // IndusInd Bank
+    ['652125', 'indusind-bank'], // IndusInd Bank
+    ['652126', 'indusind-bank'], // IndusInd Bank
+    ['652127', 'indusind-bank'], // IndusInd Bank
+    ['652128', 'indusind-bank'], // IndusInd Bank
+    ['652129', 'indusind-bank'], // IndusInd Bank
+    ['652130', 'indusind-bank'], // IndusInd Bank
+    ['652131', 'federal-bank'], // Federal Bank
+    ['652132', 'federal-bank'], // Federal Bank
+    ['652133', 'federal-bank'], // Federal Bank
+    ['652134', 'federal-bank'], // Federal Bank
+    ['652135', 'federal-bank'], // Federal Bank
+    ['652136', 'federal-bank'], // Federal Bank
+    ['652137', 'federal-bank'], // Federal Bank
+    ['652138', 'federal-bank'], // Federal Bank
+    ['652139', 'federal-bank'], // Federal Bank
+    ['652140', 'federal-bank'], // Federal Bank
+    ['652161', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652162', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652163', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652164', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652165', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652166', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652167', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652168', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652169', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['652170', 'indian-overseas-bank'], // Indian Overseas Bank
+    ['810001', 'state-bank-of-india'], // State Bank of India
+    ['810002', 'state-bank-of-india'], // State Bank of India
+    ['810003', 'state-bank-of-india'], // State Bank of India
+    ['810004', 'state-bank-of-india'], // State Bank of India
+    ['810005', 'state-bank-of-india'], // State Bank of India
+    ['810006', 'state-bank-of-india'], // State Bank of India
+    ['810007', 'state-bank-of-india'], // State Bank of India
+    ['810008', 'state-bank-of-india'], // State Bank of India
+    ['810009', 'state-bank-of-india'], // State Bank of India
+    ['810010', 'state-bank-of-india'], // State Bank of India
+    ['810011', 'state-bank-of-india'], // State Bank of India
+    ['810012', 'state-bank-of-india'], // State Bank of India
+    ['810013', 'state-bank-of-india'], // State Bank of India
+    ['810014', 'state-bank-of-india'], // State Bank of India
+    ['810015', 'state-bank-of-india'], // State Bank of India
+    ['810016', 'state-bank-of-india'], // State Bank of India
+    ['810017', 'state-bank-of-india'], // State Bank of India
+    ['810018', 'state-bank-of-india'], // State Bank of India
+    ['810019', 'state-bank-of-india'], // State Bank of India
+    ['810020', 'state-bank-of-india'], // State Bank of India
+    ['810021', 'state-bank-of-india'], // State Bank of India
+    ['810022', 'state-bank-of-india'], // State Bank of India
+    ['810023', 'state-bank-of-india'], // State Bank of India
+    ['810024', 'state-bank-of-india'], // State Bank of India
+    ['810025', 'state-bank-of-india'], // State Bank of India
+    ['810026', 'state-bank-of-india'], // State Bank of India
+    ['810027', 'state-bank-of-india'], // State Bank of India
+    ['810028', 'state-bank-of-india'], // State Bank of India
+    ['810029', 'state-bank-of-india'], // State Bank of India
+    ['810030', 'state-bank-of-india'], // State Bank of India
+    ['810031', 'state-bank-of-india'], // State Bank of India
+    ['810032', 'state-bank-of-india'], // State Bank of India
+    ['810033', 'state-bank-of-india'], // State Bank of India
+    ['810034', 'state-bank-of-india'], // State Bank of India
+    ['810035', 'state-bank-of-india'], // State Bank of India
+    ['810036', 'state-bank-of-india'], // State Bank of India
+    ['810037', 'state-bank-of-india'], // State Bank of India
+    ['810038', 'state-bank-of-india'], // State Bank of India
+    ['810039', 'state-bank-of-india'], // State Bank of India
+    ['810040', 'state-bank-of-india'], // State Bank of India
+    ['810041', 'state-bank-of-india'], // State Bank of India
+    ['810042', 'state-bank-of-india'], // State Bank of India
+    ['810043', 'state-bank-of-india'], // State Bank of India
+    ['810044', 'state-bank-of-india'], // State Bank of India
+    ['810045', 'state-bank-of-india'], // State Bank of India
+    ['810046', 'state-bank-of-india'], // State Bank of India
+    ['810047', 'state-bank-of-india'], // State Bank of India
+    ['810048', 'state-bank-of-india'], // State Bank of India
+    ['810049', 'state-bank-of-india'], // State Bank of India
+    ['810050', 'state-bank-of-india'], // State Bank of India
+    ['810051', 'hdfc-bank'], // HDFC Bank
+    ['810052', 'hdfc-bank'], // HDFC Bank
+    ['810053', 'hdfc-bank'], // HDFC Bank
+    ['810054', 'hdfc-bank'], // HDFC Bank
+    ['810055', 'hdfc-bank'], // HDFC Bank
+    ['810056', 'hdfc-bank'], // HDFC Bank
+    ['810057', 'hdfc-bank'], // HDFC Bank
+    ['810058', 'hdfc-bank'], // HDFC Bank
+    ['810059', 'hdfc-bank'], // HDFC Bank
+    ['810060', 'hdfc-bank'], // HDFC Bank
+    ['810061', 'icici-bank'], // ICICI Bank
+    ['810062', 'icici-bank'], // ICICI Bank
+    ['810063', 'icici-bank'], // ICICI Bank
+    ['810064', 'icici-bank'], // ICICI Bank
+    ['810065', 'icici-bank'], // ICICI Bank
+    ['810066', 'icici-bank'], // ICICI Bank
+    ['810067', 'icici-bank'], // ICICI Bank
+    ['810068', 'icici-bank'], // ICICI Bank
+    ['810069', 'icici-bank'], // ICICI Bank
+    ['810070', 'icici-bank'], // ICICI Bank
+    ['810071', 'axis-bank'], // Axis Bank
+    ['810072', 'axis-bank'], // Axis Bank
+    ['810073', 'axis-bank'], // Axis Bank
+    ['810074', 'axis-bank'], // Axis Bank
+    ['810075', 'axis-bank'], // Axis Bank
+    ['810076', 'axis-bank'], // Axis Bank
+    ['810077', 'axis-bank'], // Axis Bank
+    ['810078', 'axis-bank'], // Axis Bank
+    ['810079', 'axis-bank'], // Axis Bank
+    ['810080', 'axis-bank'], // Axis Bank
+    ['810101', 'punjab-national-bank'], // Punjab National Bank
+    ['810102', 'punjab-national-bank'], // Punjab National Bank
+    ['810103', 'punjab-national-bank'], // Punjab National Bank
+    ['810104', 'punjab-national-bank'], // Punjab National Bank
+    ['810105', 'punjab-national-bank'], // Punjab National Bank
+    ['810106', 'punjab-national-bank'], // Punjab National Bank
+    ['810107', 'punjab-national-bank'], // Punjab National Bank
+    ['810108', 'punjab-national-bank'], // Punjab National Bank
+    ['810109', 'punjab-national-bank'], // Punjab National Bank
+    ['810110', 'punjab-national-bank'], // Punjab National Bank
+    ['810111', 'canara-bank'], // Canara Bank
+    ['810112', 'canara-bank'], // Canara Bank
+    ['810113', 'canara-bank'], // Canara Bank
+    ['810114', 'canara-bank'], // Canara Bank
+    ['810115', 'canara-bank'], // Canara Bank
+    ['810116', 'canara-bank'], // Canara Bank
+    ['810117', 'canara-bank'], // Canara Bank
+    ['810118', 'canara-bank'], // Canara Bank
+    ['810119', 'canara-bank'], // Canara Bank
+    ['810120', 'canara-bank'], // Canara Bank
+    ['810121', 'union-bank-of-india'], // Union Bank of India
+    ['810122', 'union-bank-of-india'], // Union Bank of India
+    ['810123', 'union-bank-of-india'], // Union Bank of India
+    ['810124', 'union-bank-of-india'], // Union Bank of India
+    ['810125', 'union-bank-of-india'], // Union Bank of India
+    ['810126', 'union-bank-of-india'], // Union Bank of India
+    ['810127', 'union-bank-of-india'], // Union Bank of India
+    ['810128', 'union-bank-of-india'], // Union Bank of India
+    ['810129', 'union-bank-of-india'], // Union Bank of India
+    ['810130', 'union-bank-of-india'], // Union Bank of India
+    ['810141', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810142', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810143', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810144', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810145', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810146', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810147', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810148', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810149', 'bank-of-maharashtra'], // Bank of Maharashtra
+    ['810150', 'bank-of-maharashtra'], // Bank of Maharashtra
   ];
 
   // First-6 to bank slug lookup map — built once at module load.
