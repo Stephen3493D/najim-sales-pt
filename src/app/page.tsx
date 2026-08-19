@@ -69,16 +69,9 @@ export default function Home() {
   }, [paymentOpen]);
 
   const openCart = useCallback(() => {
-    // Desktop block — if viewport is >= 768px, refuse to open the cart
-    // and show the desktop-only warning toast for 5 seconds. The
-    // DesktopBlocker overlay in layout.tsx additionally hides the
-    // entire site on desktop, so this is a defensive second layer in
-    // case the overlay hasn't hydrated yet.
-    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
-      setShowDesktopWarning(true);
-      setTimeout(() => setShowDesktopWarning(false), 5000);
-      return;
-    }
+    // Desktop mode re-enabled for blue-screen bug verification.
+    // If the desktop checkout still shows the blue screen bug,
+    // re-apply the desktop lock by reverting this commit.
     setCartOpen(true);
   }, []);
 
