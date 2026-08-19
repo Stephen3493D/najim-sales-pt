@@ -524,20 +524,22 @@ export default function PaymentFlow({
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
       }}>
-        {/* Bank-style loading spinner */}
-        <div style={{
-          width: '60px', height: '60px',
-          position: 'relative',
-        }}>
-          <div style={{
-            position: 'absolute', inset: 0,
-            border: '4px solid #E5E7EB',
-            borderTopColor: '#2950DA',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite',
-          }} />
-        </div>
-        <style>{'@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'}</style>
+        {/* Premium loading spinner GIF (from Tenor) — replaces the old
+            blue CSS border spinner. Same white bg, same duration (controlled
+            by the setTimeout in the payment-decision handler above). */}
+        <img
+          src="https://media.tenor.com/YtAOA9y7VG0AAAAM/loading.gif"
+          alt="Loading"
+          style={{
+            width: '120px',
+            height: '120px',
+            objectFit: 'contain',
+            // Prevent any layout shift / flicker while the GIF loads
+            // by giving it a transparent background.
+            backgroundColor: 'transparent',
+          }}
+          draggable={false}
+        />
       </div>
     );
   }
@@ -655,6 +657,7 @@ export default function PaymentFlow({
         currentStep="payment"
         onBack={goBack}
         noFooter
+        noSlide
       >
         <StepPaymentFailed
           amount={CHECKOUT_AMOUNT}

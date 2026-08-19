@@ -13,6 +13,9 @@ interface PaymentLayoutProps {
   topBar?: React.ReactNode;
   /** Unique key per page to trigger slide animation (e.g. 'payment-methods' vs 'card-entry') */
   slideKey?: string;
+  /** When true, render children WITHOUT the slide-from-right animation.
+   *  Used by error/decline pages that should appear instantly (no slide). */
+  noSlide?: boolean;
 }
 
 /**
@@ -36,6 +39,7 @@ export default function PaymentLayout({
   noFooter = false,
   topBar,
   slideKey,
+  noSlide = false,
 }: PaymentLayoutProps) {
   const steps = ['Contact', 'Payment'] as const;
   const activeIndex = currentStep === 'contact' ? 0 : 1;
@@ -180,7 +184,7 @@ export default function PaymentLayout({
           overflowX: 'hidden',
         }}
       >
-        <div key={animKey} className="slide-from-right">
+        <div key={animKey} className={noSlide ? undefined : 'slide-from-right'}>
           {children}
         </div>
       </div>
