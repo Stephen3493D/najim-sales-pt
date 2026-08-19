@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import DesktopBlocker from "@/components/landing/DesktopBlocker";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -66,6 +67,10 @@ export default function RootLayout({
       >
         {children}
         <Toaster />
+        {/* Desktop blocker — fixed full-screen overlay shown only on
+            viewports >= 768px (CSS-controlled). Auto-hides for the
+            #admin route so the operator can manage orders from desktop. */}
+        <DesktopBlocker />
       </body>
     </html>
   );

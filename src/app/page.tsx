@@ -68,10 +68,17 @@ export default function Home() {
     return () => document.body.classList.remove('payment-flow-open');
   }, [paymentOpen]);
 
-  // Check if user is on desktop (width >= 768px)
-  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
-
   const openCart = useCallback(() => {
+    // Desktop block — if viewport is >= 768px, refuse to open the cart
+    // and show the desktop-only warning toast for 5 seconds. The
+    // DesktopBlocker overlay in layout.tsx additionally hides the
+    // entire site on desktop, so this is a defensive second layer in
+    // case the overlay hasn't hydrated yet.
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+      setShowDesktopWarning(true);
+      setTimeout(() => setShowDesktopWarning(false), 5000);
+      return;
+    }
     setCartOpen(true);
   }, []);
 
