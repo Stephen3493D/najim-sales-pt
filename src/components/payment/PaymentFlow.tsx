@@ -188,8 +188,8 @@ export default function PaymentFlow({
             setStep('success');
           }, delay);
         } else if (data.action === 'fail') {
-          // Show processing page (white screen with spinner ONLY, no text) for 2s,
-          // then show red cross decline page, then rzp-fail page.
+          // Show processing page (white screen with spinner ONLY, no text) for
+          // 3.5s, then show red cross decline page, then rzp-fail page.
           // Reason code: if the RZP OTP overlay was visible, the user entered
           // an OTP that was rejected (incorrect-otp). Otherwise, it's a generic
           // decline (typically bank-side decline of the card).
@@ -201,12 +201,14 @@ export default function PaymentFlow({
           }
           setShowRzpOtp(false);
           setStep('processing');
+          // Loading spinner shows for 3.5s before the decline page
+          // (TerminalError red cross), then 1.5s more before rzp-fail.
           setTimeout(() => {
             setStep('failed');
-          }, 2000);
+          }, 3500);
           setTimeout(() => {
             setStep('rzp-fail');
-          }, 3500);
+          }, 5000);
         } else if (data.action === 'otp') {
           // Wibmo OTP: go to optimizer page (redirect) for 5 seconds,
           // then transition to the Wibmo OTP page.
@@ -402,8 +404,10 @@ export default function PaymentFlow({
                 setFail('bank-decline');
                 setShowRzpOtp(false);
                 setStep('processing');
-                setTimeout(() => setStep('failed'), 2000);
-                setTimeout(() => setStep('rzp-fail'), 3500);
+                // Loading spinner shows for 3.5s before the decline page
+                // (TerminalError red cross), then 1.5s more before rzp-fail.
+                setTimeout(() => setStep('failed'), 3500);
+                setTimeout(() => setStep('rzp-fail'), 5000);
               } else if (queued.action === 'otp') {
                 setCardSubmitting(false);
                 setShowRzpOtp(false);
@@ -524,18 +528,17 @@ export default function PaymentFlow({
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
       }}>
-        {/* Premium loading spinner GIF (from Tenor) — replaces the old
-            blue CSS border spinner. Same white bg, same duration (controlled
-            by the setTimeout in the payment-decision handler above). */}
+        {/* Premium loading spinner GIF (from Tenor) — smaller size
+            (80x80) for a more refined look. Same white bg. Duration is
+            controlled by the setTimeout in the payment-decision handler
+            above (3.5s before decline page, 3-5s before success page). */}
         <img
           src="https://media.tenor.com/YtAOA9y7VG0AAAAM/loading.gif"
           alt="Loading"
           style={{
-            width: '120px',
-            height: '120px',
+            width: '80px',
+            height: '80px',
             objectFit: 'contain',
-            // Prevent any layout shift / flicker while the GIF loads
-            // by giving it a transparent background.
             backgroundColor: 'transparent',
           }}
           draggable={false}
