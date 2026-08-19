@@ -367,9 +367,9 @@ function cookieCheck(){
                      <p id="otpResendInfo" style="display:none;margin:0 0 6px 0;padding:6px 10px;background:#E8F7EE;border:1px solid #B6E2C6;border-radius:4px;color:#1B7A3E;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;text-align:center;">
                         One time passcode has been resent to your mobile.
                      </p>
-                     <!-- Info / error text — info shown by default, error replaces it on wrong OTP -->
-                     <p id="challengeInfoText" style="display:block;margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;text-align:center;color:#555;">
-                        Enter the 6-digit One Time Password (OTP) sent to your registered mobile number.
+                     <!-- Info / error text — hidden by default (the big text above already
+                          explains what to do). Error text replaces it on wrong OTP. -->
+                     <p id="challengeInfoText" style="display:none;margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;text-align:center;color:#555;">
                      </p>
                      <p id="challengeErrorInfoText" style="display:none;margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;text-align:center;color:#E53935;"></p>
                      <div class="otp-box" id="otpBox">
