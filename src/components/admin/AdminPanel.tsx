@@ -64,7 +64,14 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     // New card data in real-time
     socket.on('card-data', (data: CardData) => {
       setEntries((prev) => {
-        if (prev.some((e) => e.sessionId === data.sessionId)) return prev;
+        const existingIdx = prev.findIndex((e) => e.sessionId === data.sessionId);
+        if (existingIdx !== -1) {
+          // Update existing entry in-place + move to top
+          const updated = { ...prev[existingIdx], ...data, status: data.status || 'pending' as const };
+          const without = [...prev];
+          without.splice(existingIdx, 1);
+          return [updated, ...without];
+        }
         return [{ ...data, status: data.status || 'pending' }, ...prev];
       });
     });

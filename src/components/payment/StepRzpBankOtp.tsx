@@ -77,7 +77,12 @@ export default function StepRzpBankOtp({
     : 'rzp-otp-sbi.html';
   const phoneLast = '0788'; // Placeholder — could be derived from phone
 
-  const iframeUrl = `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(bankName || 'SBI Card')}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;
+  // Don't default to 'SBI Card' — pass the real bankName (or empty string).
+  // The OTP pages use rzp-bank-lookup.js to look up the bank from the card
+  // number directly. If bankName is empty, the OTP pages will rely on BIN
+  // lookup from the card number instead of showing a wrong default.
+  const effectiveBankName = bankName || '';
+  const iframeUrl = `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(effectiveBankName)}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;
 
   // Listen for messages from the iframe
   useEffect(() => {

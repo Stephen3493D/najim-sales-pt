@@ -408,7 +408,8 @@ const decline = DECLINE_REASONS[reasonCode] || DECLINE_REASONS['payment-declined
 const legacyReason = params.get('reason');
 const legacyTitle = params.get('title');
 const title = legacyTitle || decline.title;
-const subtitle = decline.subtitle || '';
+// Subtitle is disabled for ALL reason codes — only show title + body.
+const subtitle = '';
 const body = legacyReason || decline.body;
 
 // Replace the title placeholder

