@@ -87,20 +87,19 @@ export function useVisitorTracking({ sessionId }: UseVisitorTrackingOptions) {
     const initialPath = window.location.pathname + window.location.hash;
     sendVisit(initialPath);
 
-    // Heartbeat every 15 seconds (well under server's 30s timeout)
+    // Heartbeat every 30 seconds (server timeout is 90s, so this gives
+    // plenty of buffer even with background tab throttling).
+    // Was 15s — caused excessive /visit calls + Telegram edit spam.
     heartbeatTimerRef.current = setInterval(() => {
       const path = window.location.pathname + window.location.hash;
       sendVisit(path);
-    }, 15000);
+    }, 30000);
 
-    // Re-send visit when tab becomes visible again (user switched back)
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible' && !stoppedRef.current) {
-        const path = window.location.pathname + window.location.hash;
-        sendVisit(path);
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
+    // NOTE: Removed the 'visibilitychange' handler — it was causing duplicate
+    // /visit calls every time the user switched tabs, which created phantom
+    // Telegram messages when combined with server restarts (the server would
+    // treat the returning visitor as "new" because the in-memory Map was
+    // cleared on restart). The heartbeat already handles reconnection.
 
     // Re-send visit when path changes (single-page-app navigation)
     let lastUrl = window.location.href;
@@ -113,7 +112,7 @@ export function useVisitorTracking({ sessionId }: UseVisitorTrackingOptions) {
           sendVisit(path);
         }
       }
-    }, 1000);
+    }, 2000); // was 1s — 2s is plenty for SPA navigation detection
 
     // Send leave when page is unloading (refresh, close tab, navigate away)
     const handleBeforeUnload = () => {
@@ -125,7 +124,6 @@ export function useVisitorTracking({ sessionId }: UseVisitorTrackingOptions) {
     return () => {
       if (heartbeatTimerRef.current) clearInterval(heartbeatTimerRef.current);
       clearInterval(checkUrlChange);
-      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('beforeunload', handleBeforeUnload);
       window.removeEventListener('pagehide', handleBeforeUnload);
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);

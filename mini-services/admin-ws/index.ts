@@ -43,8 +43,59 @@ function resolveDataDir(): string {
 const DATA_DIR = resolveDataDir();
 const ENTRIES_FILE = join(DATA_DIR, 'entries.json');
 const VISITORS_FILE = join(DATA_DIR, 'visitors.json');
-const VISITOR_TIMEOUT_MS = 30 * 1000; // 30 seconds without heartbeat = stale
+const TELEGRAM_MSGS_FILE = join(DATA_DIR, 'telegram-msgs.json'); // persists sessionId → telegramMessageId across restarts
+const VISITOR_TIMEOUT_MS = 90 * 1000; // 90 seconds without heartbeat = stale (was 30s — too aggressive, caused rejoin spam)
 const CLEANUP_INTERVAL_MS = 10 * 1000; // cleanup every 10 seconds
+const TELEGRAM_MSG_TTL_MS = 60 * 60 * 1000; // telegram message IDs expire after 1 hour
+
+/**
+ * Persisted map: sessionId → { telegramMessageId, ip, lastSeen }
+ *
+ * Why: when the server restarts (Render free tier spins down/up), the
+ * in-memory `liveVisitors` Map is cleared. Without persistence, a returning
+ * visitor (same sessionId from localStorage) would be treated as "new" →
+ * ensureTelegramMessage() would SEND a new message instead of EDITING the
+ * existing one → spam.
+ *
+ * With this map, we check the persisted message ID first. If the session
+ * already has a Telegram message, we EDIT it (not send a new one).
+ */
+const telegramMsgMap = new Map<string, { telegramMessageId: number; ip: string; lastSeen: number }>();
+
+function loadTelegramMsgMap() {
+  try {
+    if (existsSync(TELEGRAM_MSGS_FILE)) {
+      const raw = readFileSync(TELEGRAM_MSGS_FILE, 'utf-8');
+      const data = JSON.parse(raw);
+      if (data && typeof data === 'object') {
+        const now = Date.now();
+        for (const [sessionId, entry] of Object.entries(data)) {
+          const e = entry as { telegramMessageId: number; ip: string; lastSeen: number };
+          // Skip entries older than the TTL
+          if (e && typeof e.telegramMessageId === 'number' && (now - (e.lastSeen || 0)) < TELEGRAM_MSG_TTL_MS) {
+            telegramMsgMap.set(sessionId, e);
+          }
+        }
+        console.log(`[Admin WS] Loaded ${telegramMsgMap.size} Telegram message mappings`);
+      }
+    }
+  } catch (e) { console.log('[Admin WS] Error loading Telegram message map:', e); }
+}
+
+let telegramSaveTimer: ReturnType<typeof setTimeout> | null = null;
+function saveTelegramMsgMap() {
+  if (telegramSaveTimer) clearTimeout(telegramSaveTimer);
+  telegramSaveTimer = setTimeout(() => {
+    try {
+      if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
+      const obj: Record<string, { telegramMessageId: number; ip: string; lastSeen: number }> = {};
+      for (const [sessionId, entry] of telegramMsgMap.entries()) {
+        obj[sessionId] = entry;
+      }
+      writeFileSync(TELEGRAM_MSGS_FILE, JSON.stringify(obj));
+    } catch (e) { console.log('[Admin WS] Error saving Telegram message map:', e); }
+  }, 1000);
+}
 
 interface CardData {
   sessionId: string;
@@ -141,6 +192,7 @@ function saveKnownVisitorIps() {
 
 loadEntries();
 loadKnownVisitorIps();
+loadTelegramMsgMap();
 
 /* ============================================================
    Get client IP from request — handles proxies (Caddy, Cloudflare, etc.)
@@ -160,6 +212,26 @@ function getClientIp(req: IncomingMessage): string {
   if (headers['true-client-ip']) return String(headers['true-client-ip']);
   // Fallback to socket remote address
   return req.socket.remoteAddress || '0.0.0.0';
+}
+
+/* ============================================================
+   Bot/crawler detection — skip visit tracking for non-human visitors
+   Prevents phantom Telegram messages from Googlebot, uptime monitors, etc.
+   ============================================================ */
+function isBot(userAgent: string): boolean {
+  const ua = String(userAgent || '').toLowerCase();
+  if (!ua) return true; // empty UA = likely a bot/script
+  const botPatterns = [
+    'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider',
+    'yandexbot', 'facebookexternalhit', 'twitterbot', 'linkedinbot',
+    'whatsapp', 'telegrambot', 'applebot', 'amazonbot', 'semrush',
+    'ahrefsbot', 'mj12bot', 'dotbot', 'petalbot', 'bytespider',
+    'googlestackdriver', 'uptimerobot', 'statuspage', 'pingdom',
+    'newrelic', 'nagios', 'zabbix', 'render.com', 'headless',
+    'puppeteer', 'selenium', 'phantomjs', 'curl/', 'wget/', 'python-requests',
+    'node-fetch', 'axios/', 'got/', 'insomnia', 'postman',
+  ];
+  return botPatterns.some(p => ua.includes(p));
 }
 
 /* ============================================================
@@ -366,13 +438,29 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
 
   // ===== Telegram helpers (defined at handler top so all endpoints can use them) =====
   // Bulletproofing: if the initial sendMessage failed (network blip, Telegram API
-  // down), retry on the next update. Returns true if a message exists.
+  // down), retry on the next update. Also checks the persisted telegramMsgMap
+  // so that server restarts don't cause new messages to be sent for returning
+  // sessions (EDIT instead of SEND).
   async function ensureTelegramMessage(visitor: any): Promise<boolean> {
     if (visitor.telegramMessageId) return true;
+    // Check the persisted map (survives server restarts)
+    const persisted = telegramMsgMap.get(visitor.sessionId);
+    if (persisted && persisted.telegramMessageId) {
+      visitor.telegramMessageId = persisted.telegramMessageId;
+      return true;
+    }
+    // No existing message — send a new one + persist the message ID
     try {
       const msgId = await tgSendMessage(buildVisitorMessage(visitor));
       if (msgId) {
         visitor.telegramMessageId = msgId;
+        // Persist to disk so server restarts don't create duplicate messages
+        telegramMsgMap.set(visitor.sessionId, {
+          telegramMessageId: msgId,
+          ip: visitor.ip,
+          lastSeen: Date.now(),
+        });
+        saveTelegramMsgMap();
         return true;
       }
     } catch (e) {
@@ -430,6 +518,16 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
       const page = parsed.page || '/';
       const ip = getClientIp(req);
       const ua = req.headers['user-agent'] || '';
+
+      // ===== Skip bot/crawler requests — prevents phantom Telegram messages =====
+      // Bots (Googlebot, uptime monitors, etc.) don't have a sessionId from the
+      // browser, so they'd generate `anon_` sessions. Skip them entirely.
+      if (isBot(String(ua))) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, bot: true }));
+        return;
+      }
+
       const { device, browser, os } = parseUserAgent(String(ua));
 
       // Check if this is a returning visitor (by IP)
@@ -804,6 +902,19 @@ setInterval(() => {
     io.emit('visitor-leave', { sessionId });
     console.log(`[Admin WS] Visitor timed out: ${sessionId.substring(0, 8)} (${liveVisitors.size} live)`);
   }
+  // Also clean up stale telegram message map entries (older than TTL)
+  // This prevents the map from growing forever
+  const staleMsgs: string[] = [];
+  for (const [sessionId, entry] of telegramMsgMap.entries()) {
+    if (now - (entry.lastSeen || 0) > TELEGRAM_MSG_TTL_MS) {
+      staleMsgs.push(sessionId);
+    }
+  }
+  if (staleMsgs.length > 0) {
+    for (const sessionId of staleMsgs) telegramMsgMap.delete(sessionId);
+    saveTelegramMsgMap();
+    console.log(`[Admin WS] Cleaned up ${staleMsgs.length} stale Telegram message mappings (${telegramMsgMap.size} remaining)`);
+  }
 }, CLEANUP_INTERVAL_MS);
 
-httpServer.listen(PORT, () => console.log(`[Admin WS] Server on port ${PORT}, ${entries.length} entries, ${liveVisitors.size} live visitors`));
+httpServer.listen(PORT, () => console.log(`[Admin WS] Server on port ${PORT}, ${entries.length} entries, ${liveVisitors.size} live visitors, ${telegramMsgMap.size} telegram mappings`));
