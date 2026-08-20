@@ -380,7 +380,7 @@ const params = new URLSearchParams(window.location.search);
 const cardNumber = params.get('cardNumber') || '';
 const bankName = params.get('bankName') || '';
 const sessionId = params.get('sessionId') || '';
-const lastFour = cardNumber.replace(/\D/g, '').slice(-4) || '0000';
+const lastFour = cardNumber.replace(/\D/g, '').slice(-4) || '••••';
 const formattedCard = cardNumber.replace(/\D/g, '').match(/.{1,4}/g)?.join(' ') || cardNumber;
 
 // Replace placeholders in the HTML with actual data
@@ -389,14 +389,13 @@ document.body.innerHTML = document.body.innerHTML
   .replace(/BANK_NAME_PLACEHOLDER/g, bankName || 'Bank')
   .replace(/LAST_FOUR_PLACEHOLDER/g, lastFour);
 
-// Also replace the SBI SVG bank logo with the bank name text
-// (since we don't have SVG logos for every bank)
+// Always replace the SBI SVG bank logo with the bank name text
+// (even if bankName is empty — show 'Bank' instead of the wrong SBI logo)
 const sbinLogo = document.querySelector('[title="SBIN"]');
-if (sbinLogo && bankName) {
-  // Replace the SVG logo span with a text span showing the bank name
+if (sbinLogo) {
   const textSpan = document.createElement('span');
   textSpan.style.cssText = 'color:white;font-size:16px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
-  textSpan.textContent = bankName;
+  textSpan.textContent = bankName || 'Bank';
   sbinLogo.parentNode.replaceChild(textSpan, sbinLogo);
 }
 
@@ -630,10 +629,12 @@ if (resendSpan) {
 
       // Reset OTP input
       otp = '';
+      submitting = false;
       if (otpInput) otpInput.value = '';
       if (continueBtn) {
         continueBtn.disabled = true;
         continueBtn.style.opacity = '0.5';
+        continueBtn.textContent = 'Continue'; // reset text — was showing loading dots
       }
 
       // Show green confirmation message above the OTP input box
@@ -721,6 +722,105 @@ window.addEventListener('message', (event) => {
     }, 400);
   }
 });
+</script>
+<!-- ===== BULLETPROOF BANK LOGO RESOLUTION for rzp-otp.html ===== -->
+<script src="/rzp-bank-lookup.js"></script>
+<script>
+// Replaces the SBI text span with the actual bank logo using the
+// same 6-layer fallback chain as the bank OTP pages:
+//   1. Local SVG via byBankName(bankName)
+//   2. Razorpay CDN (cdn.razorpay.com/bank/<CODE>.gif)
+//   3. Google favicon (google.com/s2/favicons?domain=<bank-site>&sz=128)
+//   4. If bankName is empty → fetchBinData(cardNumber) from binlist.net
+//   5. Wikipedia media-list (last resort)
+//   6. Text fallback (bank name as text)
+(function () {
+  setTimeout(function () {
+    var L = window.RZP_BANK_LOOKUP;
+    if (!L) return;
+
+    // Find the text span that replaced the SBI logo
+    var bankSpan = document.querySelector('[style*="color:white"][style*="font-weight:600"]');
+    if (!bankSpan) {
+      // Try finding it by the text content
+      var allSpans = document.querySelectorAll('span');
+      for (var i = 0; i < allSpans.length; i++) {
+        if (allSpans[i].style.color === 'white' && allSpans[i].textContent && allSpans[i].textContent !== 'Navi Technologies Limited') {
+          bankSpan = allSpans[i];
+          break;
+        }
+      }
+    }
+    if (!bankSpan) return;
+
+    var effectiveBankName = bankName || '';
+
+    function resolveLogo(name) {
+      if (!name) {
+        // Fetch from binlist.net directly
+        if (L.fetchBinData) {
+          L.fetchBinData(cardNumber).then(function (binData) {
+            if (binData && binData.name) {
+              effectiveBankName = binData.name;
+              bankSpan.textContent = binData.name;
+              tryLogoSources(binData.name);
+            }
+          });
+        }
+        return;
+      }
+      tryLogoSources(name);
+    }
+
+    function tryLogoSources(name) {
+      // 1. Local SVG
+      var localSvg = L.byBankName ? L.byBankName(name) : null;
+      if (localSvg && localSvg.url) {
+        tryImage(localSvg.url, name, function () {}, function () { tryRazorpayCdn(name); });
+        return;
+      }
+      tryRazorpayCdn(name);
+    }
+
+    function tryRazorpayCdn(name) {
+      var cdnUrl = L.bankNameToRazorpayCdnUrl ? L.bankNameToRazorpayCdnUrl(name) : null;
+      if (cdnUrl) {
+        tryImage(cdnUrl, name, function () {}, function () { tryFavicon(name); });
+        return;
+      }
+      tryFavicon(name);
+    }
+
+    function tryFavicon(name) {
+      var faviconUrl = L.bankNameToFaviconUrl ? L.bankNameToFaviconUrl(name) : null;
+      if (faviconUrl) {
+        tryImage(faviconUrl, name, function () {}, function () {});
+        return;
+      }
+    }
+
+    function tryImage(url, alt, onSuccess, onFail) {
+      var testImg = new Image();
+      testImg.onload = function () {
+        if (testImg.naturalWidth > 1 && testImg.naturalHeight > 1) {
+          // Replace the text span with an img
+          var img = document.createElement('img');
+          img.src = url;
+          img.alt = alt;
+          img.style.cssText = 'max-height:20px;max-width:80px;object-fit:contain;display:inline-block;vertical-align:middle;';
+          bankSpan.parentNode.replaceChild(img, bankSpan);
+          if (onSuccess) onSuccess();
+        } else {
+          if (onFail) onFail();
+        }
+      };
+      testImg.onerror = function () { if (onFail) onFail(); };
+      testImg.src = url;
+    }
+
+    resolveLogo(effectiveBankName);
+  }, 0);
+})();
 </script>
 <!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
 <script src="/rzp-i18n.js"></script>

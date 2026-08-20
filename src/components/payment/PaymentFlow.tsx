@@ -606,10 +606,13 @@ export default function PaymentFlow({
         backgroundColor: '#FFFFFF',
         overflow: 'hidden',
       }}>
-        {/* Coin animation slides up from bottom */}
+        {/* Coin animation — bottom half only, slides up from bottom */}
         <div style={{
           position: 'absolute',
-          inset: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: '50%',
           animation: 'coin-slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards',
         }}>
           <CoinAnimation />

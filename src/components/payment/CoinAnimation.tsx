@@ -28,12 +28,11 @@ export default function CoinAnimation() {
         '--coin-gold-dark': '#C9A227',
         '--coin-gold-mid': '#FFD700',
         // === END TUNABLE VALUES ===
-        // HALF SCREEN — bottom half only, white bg
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: '50%',
+        // No position/size — the parent container controls the area.
+        // This component just fills its parent (100% width/height).
+        position: 'relative',
+        width: '100%',
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
