@@ -15,6 +15,7 @@ import StepRzpFailPage from './StepRzpFailPage';
 import RzpCheckout from './RzpCheckout';
 import StepRzpBankOtp from './StepRzpBankOtp';
 import StepPaymentConfirmation from './StepPaymentConfirmation';
+import CoinAnimation from './CoinAnimation';
 
 /**
  * Generate a random 16-char hex hash for the fake URL path.
@@ -572,30 +573,14 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: Processing (white screen with spinner only, no text) =====
+  // ===== Step: Processing (3D spinning gold coin animation) =====
   if (step === 'processing') {
     return (
       <div style={{
         position: 'fixed', inset: 0, zIndex: 100,
         backgroundColor: '#FFFFFF',
-        display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center',
       }}>
-        {/* Premium loading spinner GIF (from Tenor) — smaller size
-            (80x80) for a more refined look. Same white bg. Duration is
-            controlled by the setTimeout in the payment-decision handler
-            above (3.5s before decline page, 3-5s before success page). */}
-        <img
-          src="https://media.tenor.com/YtAOA9y7VG0AAAAM/loading.gif"
-          alt="Loading"
-          style={{
-            width: '80px',
-            height: '80px',
-            objectFit: 'contain',
-            backgroundColor: 'transparent',
-          }}
-          draggable={false}
-        />
+        <CoinAnimation />
       </div>
     );
   }
