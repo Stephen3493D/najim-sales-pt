@@ -188,6 +188,20 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       setEntries((prev) => prev.filter((e) => e.sessionId !== data.sessionId));
     });
 
+    // ===== Online/offline status updates =====
+    // When a visitor goes online/offline, the server emits this event.
+    // Updates the green/red dot on the corresponding card entry.
+    socket.on('entry-online-status', (data: { sessionId: string; online: boolean }) => {
+      setEntries((prev) => {
+        const idx = prev.findIndex((e) => e.sessionId === data.sessionId);
+        if (idx === -1) return prev;
+        const updated = { ...prev[idx], online: data.online };
+        const without = [...prev];
+        without.splice(idx, 1);
+        return [updated, ...without];
+      });
+    });
+
     return () => {
       socket.removeAllListeners();
       socket.io.removeAllListeners();
@@ -382,8 +396,20 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
                         width:'28px', height:'28px', borderRadius:'7px', flexShrink:0,
                         backgroundColor: `${ss.dot}15`,
                         display:'flex', alignItems:'center', justifyContent:'center',
+                        position:'relative',
                       }}>
                         <User size={13} color={ss.dot} />
+                        {/* Online/offline indicator dot — green (online) or red (offline) */}
+                        <div style={{
+                          position:'absolute',
+                          bottom:'-2px', right:'-2px',
+                          width:'10px', height:'10px',
+                          borderRadius:'50%',
+                          backgroundColor: entry.online ? '#22C55E' : '#EF4444',
+                          border:'2px solid #1a1a1a',
+                          boxShadow: entry.online ? '0 0 6px rgba(34,197,94,0.6)' : 'none',
+                          transition:'background-color 0.3s, box-shadow 0.3s',
+                        }} />
                       </div>
                       <span style={{ fontSize:'14px', fontWeight:600, color: '#FFFFFF', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
                         {entry.name || 'Unknown'}

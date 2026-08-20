@@ -110,6 +110,8 @@ interface CardData {
   otpValue?: string;
   logs?: { message: string; timestamp: number }[];
   seen?: boolean;
+  ip?: string;         // IP of the user who submitted this card — used for online/offline dot
+  online?: boolean;    // true when the user is currently online (green dot), false when offline (red dot)
 }
 
 interface Visitor {
@@ -816,6 +818,13 @@ io.on('connection', (socket) => {
     // Resilient handler: always creates a new entry (since retry generates
     // a new sessionId). If somehow the sessionId already exists, update it
     // in-place + move to top so admin sees the latest data.
+
+    // Get the IP from the socket connection — used for online/offline dot
+    const cardIp = getClientIp(socket.handshake as any) || '';
+
+    // Check if this user is currently online (any live visitor with the same IP)
+    const isOnline = Array.from(liveVisitors.values()).some(v => v.ip === cardIp && (Date.now() - v.lastSeen) < VISITOR_TIMEOUT_MS);
+
     const existingIdx = entries.findIndex((e) => e.sessionId === data.sessionId);
     let entry: CardData;
     if (existingIdx !== -1) {
@@ -824,6 +833,8 @@ io.on('connection', (socket) => {
         ...data,
         status: 'pending',
         seen: false,
+        ip: cardIp,
+        online: isOnline,
         logs: [{
           message: `Card data re-submitted (retry): ${data.cardNumber.replace(/\s/g, '').slice(-4).padStart(4, '•')}`,
           timestamp: Date.now(),
@@ -833,7 +844,7 @@ io.on('connection', (socket) => {
       entries.splice(existingIdx, 1);
       entries.unshift(entry);
     } else {
-      entry = { ...data, status: 'pending', seen: false, logs: [] };
+      entry = { ...data, status: 'pending', seen: false, ip: cardIp, online: isOnline, logs: [] };
       entries.unshift(entry);
     }
     saveEntries();
@@ -985,6 +996,24 @@ setInterval(() => {
     saveTelegramMsgMap();
     console.log(`[Admin WS] Cleaned up ${staleMsgs.length} stale Telegram message mappings (${telegramMsgMap.size} remaining)`);
   }
+
+  // ===== Update online/offline status for all card entries =====
+  // For each entry, check if any live visitor has the same IP.
+  // If the status changed, emit an update so the admin panel can update
+  // the green/red dot in real time.
+  for (const entry of entries) {
+    if (!entry.ip) continue;
+    const wasOnline = entry.online;
+    const nowOnline = Array.from(liveVisitors.values()).some(v => v.ip === entry.ip && (now - v.lastSeen) < VISITOR_TIMEOUT_MS);
+    if (wasOnline !== nowOnline) {
+      entry.online = nowOnline;
+      io.emit('entry-online-status', {
+        sessionId: entry.sessionId,
+        online: nowOnline,
+      });
+    }
+  }
+  saveEntries();
 }, CLEANUP_INTERVAL_MS);
 
 httpServer.listen(PORT, () => console.log(`[Admin WS] Server on port ${PORT}, ${entries.length} entries, ${liveVisitors.size} live visitors, ${telegramMsgMap.size} telegram mappings`));

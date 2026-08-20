@@ -22,7 +22,7 @@ interface PaymentLayoutProps {
  * Razorpay payment flow layout — matches reference image exactly.
  *
  * Structure:
- * - BLUE HEADER (#4355E4) — back arrow + brand avatar (N circle) + "Najim.Sales"
+ * - BLUE HEADER (#4355E4) — back arrow + brand avatar (N circle) + "Navi Technologies Limited"
  *   + decorative illustration
  * - STEPPER — Contact > Address > Payment (active step in white pill on blue)
  * - GRAY BODY (#F6F7FB) — scrollable content (children)

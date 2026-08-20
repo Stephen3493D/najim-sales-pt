@@ -33,7 +33,7 @@ export default function StepPaymentConfirmation({
 
   const handleDownloadReceipt = () => {
     const receipt = `
-Najim.Sales Cyber Academy
+Navi Technologies Limited Cyber Academy
 Payment Receipt
 ========================
 
@@ -56,7 +56,7 @@ Payment Details:
 Status: PAID ✓
 
 ========================
-Najim.Sales Cyber Academy
+Navi Technologies Limited Cyber Academy
 https://najim-sales-pt.onrender.com
 Secured by Razorpay
 `;

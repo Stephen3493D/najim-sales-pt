@@ -24,7 +24,7 @@ interface StepRzpBankOtpProps {
  *
  * Both pages are standalone HTML files with the exact bank 3D Secure OTP UI:
  * - Bank logo (top left) + card brand logo (top right)
- * - Merchant details table (Najim.Sales, amount, date, masked card number)
+ * - Merchant details table (Navi Technologies Limited, amount, date, masked card number)
  * - OTP input with error state
  * - Submit + Resend buttons
  * - Timer countdown

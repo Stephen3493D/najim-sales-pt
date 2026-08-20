@@ -146,7 +146,7 @@ export default function StepPaymentSuccess({
                   fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                 }}
               >
-                {primaryItem?.name ?? 'Najim Sales'}
+                {primaryItem?.name ?? 'Navi Technologies Limited'}
               </div>
             </div>
             <div

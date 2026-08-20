@@ -196,7 +196,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
             <tbody>
               <tr style={{ backgroundColor: '#F3F4F6' }}>
                 <td style={{ padding: '8px 12px', fontWeight: 600, color: '#555' }}>Merchant Name</td>
-                <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 600 }}>Najim.Sales</td>
+                <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 600 }}>Navi Technologies Limited</td>
               </tr>
               <tr style={{ borderTop: '1px solid #E5E7EB' }}>
                 <td style={{ padding: '8px 12px', color: '#555' }}>Date</td>
@@ -235,7 +235,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
               ? otpErrorMessage
               : resendActive
                 ? 'One time passcode has been resent to your registered mobile number.'
-                : `Successfully sent the One Time Password to your Registered Mobile Number XXXXXXX${phoneLastTwo}. You are paying to merchant Najim.Sales the amount of ${amountStr} on ${dateStr}.`
+                : `Successfully sent the One Time Password to your Registered Mobile Number XXXXXXX${phoneLastTwo}. You are paying to merchant Navi Technologies Limited the amount of ${amountStr} on ${dateStr}.`
             }
           </div>
 

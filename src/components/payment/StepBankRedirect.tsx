@@ -26,7 +26,7 @@ interface StepBankRedirectProps {
  */
 export default function StepBankRedirect({
   amount,
-  merchantName = 'Najim.Sales',
+  merchantName = 'Navi Technologies Limited',
   onComplete,
 }: StepBankRedirectProps) {
   const [progress, setProgress] = useState(0);
@@ -85,7 +85,7 @@ export default function StepBankRedirect({
               marginBottom: '36px',
             }}
           >
-            {/* Merchant — Najim.Sales, pushed down slightly below center */}
+            {/* Merchant — Navi Technologies Limited, pushed down slightly below center */}
             <div style={{ display: 'flex', alignItems: 'center', marginTop: '8px' }}>
               <div
                 style={{
