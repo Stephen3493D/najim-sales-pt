@@ -239,18 +239,31 @@
 
   // ===== Bank logo + card brand logo via BIN lookup + Wikipedia fallback =====
   var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
+  console.log('[rzp-otp-sbi2] BIN lookup for', cardNumber, '→', binResult);
+  console.log('[rzp-otp-sbi2] bankName URL param:', bankName);
 
-  // Bank logo (left): from BIN lookup first, then by bankName URL param,
-  // then Wikipedia REST API (worldwide coverage), then plain text.
+  // BULLETPROOF BANK LOGO RESOLUTION
+  // Priority 1: bankName URL param (from parent's binlist.net lookup — AUTHORITATIVE)
+  // Priority 2: BIN lookup's slug → local SVG (fallback if bankName is empty)
+  // Priority 3: Wikipedia REST API (using the REAL bank name)
+  // Priority 4: Plain text (bank name, or hide if no name)
+  //
+  // WHY bankName takes priority: the parent uses binlist.net API which is more
+  // accurate than the iframe's BIN table (which has known conflicts).
   var bankInfo = null;
-  if (binResult && binResult.slug) {
+  // Priority 1: Use bankName URL param → byBankName alias lookup
+  if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
+    bankInfo = window.RZP_BANK_LOOKUP.byBankName(bankName);
+    console.log('[rzp-otp-sbi2] Step 1: byBankName(bankName) for', bankName, '→', bankInfo);
+  }
+  // Priority 2: If bankName lookup failed, try BIN lookup's slug
+  if (!bankInfo && binResult && binResult.slug) {
     bankInfo = { name: binResult.name, url: binResult.logoUrl };
-  } else if (bankName && window.RZP_BANK_LOOKUP) {
-    var byName = window.RZP_BANK_LOOKUP.byBankName(bankName);
-    if (byName) bankInfo = byName;
+    console.log('[rzp-otp-sbi2] Step 2: BIN slug fallback →', bankInfo);
   }
   var bankLogoEl = document.getElementById('renderImage');
   var displayBankName = (bankInfo && bankInfo.name) || bankName || 'Bank';
+  console.log('[rzp-otp-sbi2] displayBankName:', displayBankName);
 
   // Helper: show the bank name as text (final fallback)
   function showTextFallback() {

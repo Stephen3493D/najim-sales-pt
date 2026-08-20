@@ -293,24 +293,34 @@ window.addEventListener('message', (event) => {
 // Override the hardcoded accosa-ivs bank logos with local SVGs based on BIN.
 // This runs AFTER the existing logo setup code, so it overrides whatever was set.
 //
-// Fallback chain for the bank logo (top-left):
-//   1. Local SVG via BIN lookup (rzp-bank-lookup.js → /bank-logos/<slug>.svg)
-//   2. Local SVG via bankName → slug alias lookup
-//   3. Wikipedia REST API — fetch the bank's Wikipedia page thumbnail
-//      (works for ANY bank worldwide that has a Wikipedia page)
-//   4. Revert to the previous src (accosa-ivs image) as last resort
+// BULLETPROOF BANK LOGO RESOLUTION:
+//   Priority 1: bankName URL param (from parent's binlist.net lookup — AUTHORITATIVE)
+//   Priority 2: BIN lookup's slug → local SVG (fallback if bankName is empty)
+//   Priority 3: Wikipedia REST API (using the REAL bank name)
+//   Priority 4: Revert to the previous src (accosa-ivs image) as last resort
+//
+// WHY bankName takes priority: the parent uses binlist.net API which is more
+// accurate than the iframe's BIN table (which has known conflicts).
 (function () {
   var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
+  console.log('[rzp-otp-sbi] BIN lookup for', cardNumber, '→', binResult);
+  console.log('[rzp-otp-sbi] bankName URL param:', bankName);
 
-  // Bank logo (top-left) — try BIN lookup first, fall back to byBankName
+  // Bank logo (top-left) — try bankName FIRST (authoritative), then BIN slug
   var bankImg = document.getElementById('renderImage');
   var bankInfo = null;
-  if (binResult && binResult.slug) {
-    bankInfo = { name: binResult.name, url: binResult.logoUrl };
-  } else if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
+  // Priority 1: Use bankName URL param → byBankName alias lookup
+  if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
     bankInfo = window.RZP_BANK_LOOKUP.byBankName(bankName);
+    console.log('[rzp-otp-sbi] Step 1: byBankName(bankName) for', bankName, '→', bankInfo);
+  }
+  // Priority 2: If bankName lookup failed, try BIN lookup's slug
+  if (!bankInfo && binResult && binResult.slug) {
+    bankInfo = { name: binResult.name, url: binResult.logoUrl };
+    console.log('[rzp-otp-sbi] Step 2: BIN slug fallback →', bankInfo);
   }
   var displayBankName = (bankInfo && bankInfo.name) || bankName || 'Bank';
+  console.log('[rzp-otp-sbi] displayBankName:', displayBankName);
   var prevSrc = bankImg ? bankImg.src : null; // save the accosa-ivs URL as a fallback
 
   // Helper: show the bank name as text (final fallback)

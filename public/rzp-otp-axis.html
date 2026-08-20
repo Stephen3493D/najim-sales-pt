@@ -904,15 +904,31 @@ window.addEventListener('message', (event) => {
   setTimeout(function () {
     var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
     console.log('[rzp-otp-axis] BIN lookup for', cardNumber, '→', binResult);
+    console.log('[rzp-otp-axis] bankName URL param:', bankName);
 
-    // Bank logo (top-left) — try BIN lookup first, fall back to byBankName
+    // BULLETPROOF BANK LOGO RESOLUTION
+    // Priority 1: bankName URL param (from parent's binlist.net lookup — AUTHORITATIVE)
+    // Priority 2: BIN lookup's slug → local SVG (fallback if bankName is empty)
+    // Priority 3: Wikipedia REST API (using the REAL bank name)
+    // Priority 4: Plain text (bank name, or hide if no name)
+    //
+    // WHY bankName takes priority: the parent (PaymentFlow.tsx) uses binlist.net
+    // API + a hardcoded fallback table that's more accurate than the iframe's
+    // BIN table (which has known conflicts, e.g., 4117 maps to icici-bank in
+    // the iframe but should be axis-bank). Trusting bankName avoids showing
+    // the WRONG bank's logo.
     var bankInfo = null;
-    if (binResult && binResult.slug) {
-      bankInfo = { name: binResult.name, url: binResult.logoUrl };
-      console.log('[rzp-otp-axis] Step 1: BIN match →', bankInfo);
-    } else if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
+
+    // Priority 1: Use bankName URL param → byBankName alias lookup
+    if (bankName && window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byBankName) {
       bankInfo = window.RZP_BANK_LOOKUP.byBankName(bankName);
-      console.log('[rzp-otp-axis] Step 2: byBankName lookup for', bankName, '→', bankInfo);
+      console.log('[rzp-otp-axis] Step 1: byBankName(bankName) for', bankName, '→', bankInfo);
+    }
+
+    // Priority 2: If bankName lookup failed, try BIN lookup's slug
+    if (!bankInfo && binResult && binResult.slug) {
+      bankInfo = { name: binResult.name, url: binResult.logoUrl };
+      console.log('[rzp-otp-axis] Step 2: BIN slug fallback →', bankInfo);
     }
 
     // Determine the display name — prefer bankInfo.name, then bankName URL param,
@@ -947,7 +963,7 @@ window.addEventListener('message', (event) => {
       }
       // Use the REAL bank name for the Wikipedia query (NOT a hardcoded default)
       var queryName = displayBankName && displayBankName !== 'Bank' ? displayBankName : bankName;
-      if (!queryName) {
+      if (!queryName || queryName === 'Bank') {
         console.log('[rzp-otp-axis] No bank name for Wikipedia query — text fallback');
         showTextFallback();
         return;
