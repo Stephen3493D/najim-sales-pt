@@ -53,6 +53,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [entries, setEntries] = useState<CardData[]>([]);
   const [connected, setConnected] = useState(false);
   const [reconnectAttempt, setReconnectAttempt] = useState(0);
+  const [stockOut, setStockOut] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [expandedEntry, setExpandedEntry] = useState<string | null>(null);
   const [unseenCards, setUnseenCards] = useState<Set<string>>(new Set());
@@ -96,7 +97,26 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     setUnseenCards(loadUnseen());
+    // Fetch current stock status on mount
+    const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
+    fetch(`${wsUrl}/stock-status`).then(r => r.json()).then(data => {
+      if (data?.stockOut) setStockOut(true);
+    }).catch(() => {});
   }, [loadUnseen]);
+
+  // Toggle stock status
+  const toggleStock = () => {
+    const newStockOut = !stockOut;
+    setStockOut(newStockOut);
+    const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
+    fetch(`${wsUrl}/stock-status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stockOut: newStockOut }),
+    }).catch(() => {});
+  };
 
   useEffect(() => {
     const { url, opts } = getWsConfig();
@@ -310,6 +330,29 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
+          {/* Stock toggle button */}
+          <button
+            onClick={toggleStock}
+            style={{
+              display:'flex', alignItems:'center', gap:'5px',
+              padding:'5px 10px', borderRadius:'12px', cursor:'pointer',
+              border:`1px solid ${stockOut ? 'rgba(239,68,68,0.3)' : 'rgba(34,197,94,0.2)'}`,
+              backgroundColor: stockOut ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.08)',
+              transition:'all 0.2s',
+            }}
+          >
+            <div style={{
+              width:'6px', height:'6px', borderRadius:'50%',
+              backgroundColor: stockOut ? C.red : C.green,
+              boxShadow: stockOut ? `0 0 6px ${C.red}` : `0 0 6px ${C.green}`,
+            }} />
+            <span style={{
+              fontSize:'10px', fontWeight:600,
+              color: stockOut ? C.red : C.green,
+            }}>
+              {stockOut ? 'STOCK OUT' : 'IN STOCK'}
+            </span>
+          </button>
           <div style={{
             display:'flex', alignItems:'center', gap:'5px',
             padding:'3px 8px', borderRadius:'12px',

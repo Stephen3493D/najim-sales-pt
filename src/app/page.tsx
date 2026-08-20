@@ -69,12 +69,30 @@ export default function Home() {
     return () => document.body.classList.remove('payment-flow-open');
   }, [paymentOpen]);
 
-  const openCart = useCallback(() => {
-    // Desktop mode re-enabled for blue-screen bug verification.
-    // If the desktop checkout still shows the blue screen bug,
-    // re-apply the desktop lock by reverting this commit.
-    setCartOpen(true);
+  const [stockOut, setStockOut] = useState(false);
+
+  // Fetch stock status on mount + listen for real-time changes via socket
+  useEffect(() => {
+    const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
+    // Initial fetch
+    fetch(`${wsUrl}/stock-status`).then(r => r.json()).then(data => {
+      setStockOut(!!data?.stockOut);
+    }).catch(() => {});
+    // Poll every 10s as a fallback (in case socket isn't connected)
+    const poll = setInterval(() => {
+      fetch(`${wsUrl}/stock-status`).then(r => r.json()).then(data => {
+        setStockOut(!!data?.stockOut);
+      }).catch(() => {});
+    }, 10000);
+    return () => clearInterval(poll);
   }, []);
+
+  const openCart = useCallback(() => {
+    // If stock is out, don't open the cart
+    if (stockOut) return;
+    setCartOpen(true);
+  }, [stockOut]);
 
   const closeCart = useCallback(() => setCartOpen(false), []);
 
@@ -159,6 +177,19 @@ export default function Home() {
   return (
     <div className="relative min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden">
       <Navbar onReserve={openCart} />
+      {/* Stock-out banner — shown when admin sets stock to OUT */}
+      {stockOut && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 200,
+          backgroundColor: '#EF4444', color: '#FFFFFF',
+          padding: '10px 16px', textAlign: 'center',
+          fontSize: '14px', fontWeight: 600,
+          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          boxShadow: '0 2px 8px rgba(239,68,68,0.3)',
+        }}>
+          This course is currently sold out. Please check back later.
+        </div>
+      )}
       <main className="flex-1">
         <Hero onReserve={openCart} />
         <TrustStrip />

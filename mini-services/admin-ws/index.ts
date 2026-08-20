@@ -134,6 +134,7 @@ interface Visitor {
 
 const entries: CardData[] = [];
 const sessions = new Map<string, string>();
+let stockOutState = false; // when true, landing page shows "Stock Out" + disables cart
 
 /* ============================================================
    Live visitor tracking state
@@ -816,6 +817,38 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));
+      return;
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Bad request' }));
+      return;
+    }
+  }
+
+  // Stock status: GET /stock-status — returns { stockOut: boolean }
+  // Stock status: POST /stock-status — body: { stockOut: boolean }
+  // When stockOut is true, the landing page shows "Stock Out" message
+  // and disables the cart + checkout flow.
+  if (req.method === 'GET' && req.url === '/stock-status') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ stockOut: stockOutState }));
+    return;
+  }
+  if (req.method === 'POST' && req.url === '/stock-status') {
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        let data = '';
+        req.on('data', (chunk) => { data += chunk; });
+        req.on('end', () => resolve(data));
+        req.on('error', reject);
+      });
+      const parsed = JSON.parse(body || '{}');
+      stockOutState = !!parsed.stockOut;
+      // Broadcast stock status change to all clients
+      io.emit('stock-status', { stockOut: stockOutState });
+      console.log(`[Admin WS] Stock status set to: ${stockOutState ? 'OUT' : 'IN'}`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, stockOut: stockOutState }));
       return;
     } catch (e) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
