@@ -144,33 +144,76 @@ export default function RzpCheckout({
   const methodsUrl = `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}`;
   const cardUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}`;
 
-  // Each page div gets its transform based on state:
-  // - Active page: translateX(0)
-  // - Previous page (exiting forward): translateX(-100%) — moved left
-  // - Previous page (exiting back): translateX(100%) — moved right
-  // - Hidden pages: translateX(100%) for forward direction, translateX(-100%) for back
+  // Each page div gets its transform based on state.
+  //
+  // BULLETPROOF POSITIONING LOGIC (fixes the merge bug):
+  //
+  // ROOT CAUSE of the merge bug:
+  //   The old code used `direction` to position ALL hidden pages:
+  //     forward → hidden pages at translateX(100%) (right)
+  //     back    → hidden pages at translateX(-100%) (left)
+  //   When direction changed between forward and back, ALL hidden pages
+  //   jumped positions. If a hidden page later became active, it started
+  //   from the WRONG side → both the exiting + entering pages slid in the
+  //   SAME direction → "merge" visual bug.
+  //
+  // THE FIX:
+  //   Hidden pages are ALWAYS at translateX(100%) (right side, off-screen).
+  //   Only the active + prevPage get direction-specific positioning.
+  //   For BACK navigation, the new active page needs to enter from the LEFT.
+  //   We handle this with a `backEnterRef` that forces the active page to
+  //   start at translateX(-100%) for ONE render frame, then transitions
+  //   to translateX(0). This is done via a useLayoutEffect that:
+  //     1. Sets the page to translateX(-100%) with no transition
+  //     2. On next frame, sets it to translateX(0) WITH transition
+
+  // Track whether we need to enter from the left (back navigation)
+  const backEnterRef = useRef(false);
+  const [backEnterActive, setBackEnterActive] = useState(false);
+
+  // When a back transition starts, flag it
+  useEffect(() => {
+    if (direction === 'back' && prevPage !== null) {
+      backEnterRef.current = true;
+      setBackEnterActive(true);
+      // After one frame, clear the flag so the transition can run
+      const raf = requestAnimationFrame(() => {
+        setBackEnterActive(false);
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [direction, prevPage]);
+
   const getTransform = (p: Page): string => {
-    if (p === page) return 'translateX(0)';
+    // Active page: center (or entering from left if back navigation)
+    if (p === page) {
+      if (backEnterActive && direction === 'back') {
+        return 'translateX(-100%)'; // Enter from left
+      }
+      return 'translateX(0)';
+    }
+    // Previous page (exiting): goes left (forward) or right (back)
     if (p === prevPage) {
       return direction === 'forward' ? 'translateX(-100%)' : 'translateX(100%)';
     }
-    // Hidden pages positioned off-screen
-    // For forward direction, hidden pages wait on the right
-    // For back direction, hidden pages wait on the left
-    return direction === 'forward' ? 'translateX(100%)' : 'translateX(-100%)';
+    // Hidden pages: ALWAYS wait off-screen on the RIGHT
+    return 'translateX(100%)';
   };
 
   // Each page div style
   // Active and exiting pages have transition. Hidden pages have NO transition
   // (they jump to their off-screen position instantly without animating).
+  // For back-enter: the active page has NO transition on the first frame
+  // (jumps to translateX(-100%)), then gets transition on the next frame.
   const pageStyle = (p: Page): React.CSSProperties => {
     const isActive = p === page;
     const isExiting = p === prevPage;
+    const hasTransition = (isActive && !backEnterActive) || isExiting;
     return {
       position: 'absolute',
       inset: 0,
       transform: getTransform(p),
-      transition: (isActive || isExiting) ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
+      transition: hasTransition ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)` : 'none',
       zIndex: isActive ? 2 : (isExiting ? 1 : 0),
       opacity: 1,
     };
