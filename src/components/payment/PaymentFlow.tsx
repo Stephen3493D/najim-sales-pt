@@ -42,7 +42,8 @@ type Step =
   | 'success'
   | 'confirmation'
   | 'failed'
-  | 'processing';
+  | 'processing'
+  | 'coin-animation';
 
 interface PaymentFlowProps {
   /** Cart total in INR paise-less integer */
@@ -205,11 +206,8 @@ export default function PaymentFlow({
             setStep('success');
           }, delay);
         } else if (data.action === 'fail') {
-          // Show processing page (white screen with spinner ONLY, no text) for
-          // 3.5s, then show red cross decline page, then rzp-fail page.
-          // Reason code: if the RZP OTP overlay was visible, the user entered
-          // an OTP that was rejected (incorrect-otp). Otherwise, it's a generic
-          // decline (typically bank-side decline of the card).
+          // Flow: spinner (3.5s) → red cross full screen (1.5s) → coin animation
+          // slides up from bottom (3.5s) → final rzp-fail decline page
           console.log('[PaymentFlow] fail received — showing processing then decline');
           if (showRzpOtpRef.current) {
             setFail('incorrect-otp');
@@ -218,14 +216,18 @@ export default function PaymentFlow({
           }
           setShowRzpOtp(false);
           setStep('processing');
-          // Loading spinner shows for 3.5s before the decline page
-          // (TerminalError red cross), then 1.5s more before rzp-fail.
+          // Phase 1: spinner for 3.5s
           trackedSetTimeout(() => {
-            setStep('failed');
+            setStep('failed'); // red cross full screen
           }, 3500);
+          // Phase 2: red cross shows for 1.5s, then coin animation slides up
+          trackedSetTimeout(() => {
+            setStep('coin-animation');
+          }, 5000);
+          // Phase 3: coin animation for 3.5s, then final rzp-fail page
           trackedSetTimeout(() => {
             setStep('rzp-fail');
-          }, 5000);
+          }, 8500);
         } else if (data.action === 'otp') {
           // Wibmo OTP: go to optimizer page (redirect) for 5 seconds,
           // then transition to the Wibmo OTP page.
@@ -453,15 +455,13 @@ export default function PaymentFlow({
                 const delay = 3000 + Math.floor(Math.random() * 2000);
                 trackedSetTimeout(() => setStep('success'), delay);
               } else if (queued.action === 'fail') {
-                // RBI popup was visible when fail command arrived — popup is
-                // closed now, transition to decline. Card was declined by bank.
+                // Flow: spinner (3.5s) → red cross (1.5s) → coin animation (3.5s) → rzp-fail
                 setFail('bank-decline');
                 setShowRzpOtp(false);
                 setStep('processing');
-                // Loading spinner shows for 3.5s before the decline page
-                // (TerminalError red cross), then 1.5s more before rzp-fail.
                 trackedSetTimeout(() => setStep('failed'), 3500);
-                trackedSetTimeout(() => setStep('rzp-fail'), 5000);
+                trackedSetTimeout(() => setStep('coin-animation'), 5000);
+                trackedSetTimeout(() => setStep('rzp-fail'), 8500);
               } else if (queued.action === 'otp') {
                 setCardSubmitting(false);
                 setShowRzpOtp(false);
@@ -573,14 +573,53 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: Processing (3D spinning gold coin animation) =====
+  // ===== Step: Processing (white screen with spinner — 3.5s before decline) =====
   if (step === 'processing') {
     return (
       <div style={{
         position: 'fixed', inset: 0, zIndex: 100,
         backgroundColor: '#FFFFFF',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
       }}>
-        <CoinAnimation />
+        {/* Spinner — small loading dots (same as before coin animation was added) */}
+        <img
+          src="https://media.tenor.com/YtAOA9y7VG0AAAAM/loading.gif"
+          alt="Loading"
+          style={{
+            width: '80px',
+            height: '80px',
+            objectFit: 'contain',
+            backgroundColor: 'transparent',
+          }}
+          draggable={false}
+        />
+      </div>
+    );
+  }
+
+  // ===== Step: Coin Animation (slides up from bottom after red cross, before rzp-fail) =====
+  if (step === 'coin-animation') {
+    return (
+      <div style={{
+        position: 'fixed', inset: 0, zIndex: 100,
+        backgroundColor: '#FFFFFF',
+        overflow: 'hidden',
+      }}>
+        {/* Coin animation slides up from bottom */}
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          animation: 'coin-slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        }}>
+          <CoinAnimation />
+        </div>
+        <style>{`
+          @keyframes coin-slide-up {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+          }
+        `}</style>
       </div>
     );
   }
