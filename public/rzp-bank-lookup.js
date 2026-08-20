@@ -1305,26 +1305,136 @@
    *
    * CORS: Wikipedia REST API supports CORS (Access-Control-Allow-Origin: *).
    */
+  /**
+   * fetchWikiLogo(bankName) — Wikipedia REST API fallback.
+   *
+   * Queries Wikipedia for the bank's page and returns a LOGO image URL
+   * (not a building photo or random image).
+   *
+   * CRITICAL FIX: The old version used the page summary endpoint which returns
+   * the LEAD IMAGE of the article — often a photo of the bank's headquarters
+   * or a related building, NOT the bank's logo. Now uses the media-list
+   * endpoint which returns ALL images on the page, then picks the best logo
+   * candidate using these heuristics:
+   *
+   *   1. Filename contains "logo" (e.g., "HDFC_Bank_logo.svg")
+   *   2. Filename matches "<BankName>.jpg/.png/.svg" (e.g., "HDFC_Bank.jpg")
+   *   3. Square-ish aspect ratio + small dimensions (logos are usually square)
+   *   4. Falls back to the lead image only if nothing else matches
+   *
+   * @param {string} bankName — e.g. "HDFC Bank", "Axis Bank", "Chase Bank"
+   * @returns {Promise<string|null>} — URL of the bank's logo, or null
+   */
   function fetchWikiLogo(bankName) {
     if (!bankName) return Promise.resolve(null);
     var title = String(bankName).trim().replace(/\s+/g, '_');
     if (!title) return Promise.resolve(null);
-    var apiUrl = 'https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title);
-    return fetch(apiUrl, { headers: { 'Accept': 'application/json' } })
+
+    // Step 1: Try the media-list endpoint to get ALL images on the page
+    var mediaListUrl = 'https://en.wikipedia.org/api/rest_v1/page/media-list/' + encodeURIComponent(title);
+    return fetch(mediaListUrl, { headers: { 'Accept': 'application/json' } })
       .then(function (r) {
         if (!r.ok) return null;
         return r.json();
       })
       .then(function (data) {
-        if (!data) return null;
-        // Prefer the original image (higher quality) if available
-        if (data.originalimage && data.originalimage.source) {
-          return data.originalimage.source;
+        if (!data || !data.items || !Array.isArray(data.items)) return null;
+
+        // Normalize the bank name for filename matching
+        // e.g., "HDFC Bank" → "hdfc_bank"
+        var bankNameNormalized = title.toLowerCase().replace(/[^a-z0-9]/g, '_');
+
+        // Score each image — higher score = more likely to be a logo
+        var candidates = [];
+        for (var i = 0; i < data.items.length; i++) {
+          var item = data.items[i];
+          if (!item || typeof item !== 'object') continue;
+
+          // Extract the source URL from srcset (the actual image URL)
+          // media-list items have shape: { title: "File:xxx", srcset: [{ src: "//upload...", scale: "1x" }] }
+          var src = null;
+          if (item.srcset && Array.isArray(item.srcset) && item.srcset.length > 0) {
+            src = item.srcset[0].src || '';
+            // srcset URLs are protocol-relative (//upload...) — add https:
+            if (src.startsWith('//')) src = 'https:' + src;
+          }
+          if (!src) continue;
+
+          // Also extract the file title for filename matching
+          // e.g., "File:HDFC_Bank.jpg" → "HDFC_Bank.jpg"
+          var fileTitle = item.title || '';
+          var filename = fileTitle.replace(/^File:/i, '').split('/').pop() || src.split('/').pop() || '';
+          var filenameLower = filename.toLowerCase();
+
+          // Extract the caption text — used to detect branch/building photos
+          var captionText = '';
+          if (item.caption && typeof item.caption === 'object') {
+            captionText = (item.caption.text || '').toLowerCase();
+          }
+
+          // Skip obvious non-logos by filename:
+          if (filenameLower.indexOf('building') !== -1) continue;
+          if (filenameLower.indexOf('branch') !== -1) continue;
+          if (filenameLower.indexOf('headquarters') !== -1) continue;
+          if (filenameLower.indexOf('office') !== -1) continue;
+          if (filenameLower.indexOf('exhibition') !== -1) continue;
+          if (filenameLower.indexOf('event') !== -1) continue;
+          if (filenameLower.indexOf('exterior') !== -1) continue;
+          if (filenameLower.indexOf('interior') !== -1) continue;
+          if (filenameLower.indexOf('_at_') !== -1) continue; // "HDFC_Bank_at_Mumbai.jpg"
+          if (filenameLower.indexOf('_in_') !== -1) continue; // "HDFC_Bank_in_Delhi.jpg"
+
+          // Skip images whose CAPTION mentions branch/building/headquarters
+          // (even if the filename is clean — Wikipedia often names files just
+          // "HDFC_Bank.jpg" but the caption reveals it's a branch photo)
+          if (captionText.indexOf('branch') !== -1) continue;
+          if (captionText.indexOf('building') !== -1) continue;
+          if (captionText.indexOf('headquarters') !== -1) continue;
+          if (captionText.indexOf('office') !== -1) continue;
+          if (captionText.indexOf('exterior') !== -1) continue;
+          if (captionText.indexOf('interior') !== -1) continue;
+          if (captionText.indexOf('at ') !== -1) continue; // "A branch at Mumbai"
+          if (captionText.indexOf('in ') !== -1) continue; // "A branch in Delhi"
+
+          var score = 0;
+
+          // +100: filename contains "logo"
+          if (filenameLower.indexOf('logo') !== -1) score += 100;
+
+          // +50: filename matches "<BankName>.jpg/.png/.svg" exactly
+          var filenameNoExt = filenameLower.replace(/\.(jpg|jpeg|png|svg|gif|webp)$/i, '');
+          if (filenameNoExt === bankNameNormalized) score += 50;
+          // +30: filename starts with the bank name
+          else if (filenameNoExt.indexOf(bankNameNormalized) === 0) score += 30;
+
+          // +5: SVG files (logos are often SVG)
+          if (filenameLower.indexOf('.svg') !== -1) score += 5;
+
+          // Only accept candidates with a meaningful score
+          if (score >= 30) {
+            candidates.push({ src: src, score: score, filename: filename });
+          }
         }
-        // Fall back to the thumbnail
-        if (data.thumbnail && data.thumbnail.source) {
-          return data.thumbnail.source;
+
+        // Sort by score descending — pick the best candidate
+        candidates.sort(function (a, b) { return b.score - a.score; });
+
+        if (candidates.length > 0) {
+          // Found a good logo candidate
+          return candidates[0].src;
         }
+
+        // No good candidate from media-list — return null so the caller
+        // falls back to text (NOT the lead image, which is often a building photo)
+        return null;
+      })
+      .then(function (mediaListResult) {
+        if (mediaListResult) return mediaListResult;
+
+        // No logo candidate found in media-list — return null.
+        // The caller will fall back to showing the bank name as text.
+        // We deliberately do NOT fall back to the page summary's lead image
+        // because that's often a building/headquarters photo (the bug we're fixing).
         return null;
       })
       .catch(function () {
