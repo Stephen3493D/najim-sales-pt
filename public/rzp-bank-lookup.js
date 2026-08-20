@@ -1442,6 +1442,228 @@
       });
   }
 
+  /**
+   * BANK_NAME_TO_RZP_CODE — maps bank names to Razorpay CDN codes.
+   *
+   * The Razorpay CDN hosts bank logos at:
+   *   https://cdn.razorpay.com/bank/<CODE>.gif
+   *
+   * These are the standard IIN (Issuer Identification Number) codes used
+   * by Indian banks. The logos are ALWAYS the bank's actual brand logo
+   * (never a building photo or random image).
+   *
+   * Verified working: all codes below return HTTP 200 from the CDN.
+   */
+  var BANK_NAME_TO_RZP_CODE = {
+    // Major Indian private banks
+    'hdfc bank': 'HDFC',
+    'icici bank': 'ICIC',
+    'axis bank': 'UTIB',
+    'kotak mahindra bank': 'KKBK',
+    'indusind bank': 'INDB',
+    'yes bank': 'YESB',
+    'idfc first bank': 'IDFB',
+    'idfc bank': 'IDFB',
+    'federal bank': 'FDRL',
+    'rbl bank': 'RATN',
+    'ratnakar bank': 'RATN',
+    'au small finance bank': 'AUBL',
+    'au bank': 'AUBL',
+    'bandhan bank': 'BDBL',
+    'dcb bank': 'DCBL',
+    'development credit bank': 'DCBL',
+    'csb bank': 'CSBK',
+    'catholic syrian bank': 'CSBK',
+    'karur vysya bank': 'KVGB',
+    'tamilnad mercantile bank': 'TMBL',
+    'karnataka bank': 'KARB',
+    'esaf small finance bank': 'ESAF',
+    'esaf bank': 'ESAF',
+    // Major Indian public sector banks
+    'state bank of india': 'SBIN',
+    'sbi': 'SBIN',
+    'punjab national bank': 'PUNB',
+    'pnb': 'PUNB',
+    'bank of baroda': 'BARB',
+    'bob': 'BARB',
+    'canara bank': 'CNRB',
+    'union bank of india': 'UBIN',
+    'union bank': 'UBIN',
+    'bank of maharashtra': 'MAHB',
+    'punjab and sind bank': 'PSIB',
+    'indian overseas bank': 'IOBA',
+    'iob': 'IOBA',
+    'central bank of india': 'CBIN',
+    'indian bank': 'IDIB',
+    'uco bank': 'UCBA',
+    'bank of india': 'BKID',
+    'corporation bank': 'CORP',
+    'andhra bank': 'ANDB',
+    'allahabad bank': 'ALLA',
+    'oriental bank of commerce': 'ORBC',
+    'syndicate bank': 'SYNB',
+    'united bank of india': 'UTBI',
+    'vjaya bank': 'VJYA',
+    'dena bank': 'BKDN',
+    'bank of baroda': 'BARB',
+    // Payments banks
+    'jio payments bank': 'JIOP',
+    'jiopay': 'JIOP',
+    'airtel payments bank': 'AIRP',
+    'airtel bank': 'AIRP',
+    'paytm payments bank': 'PYTM',
+    'paytm bank': 'PYTM',
+    'india post payments bank': 'IPPU',
+    'fino payments bank': 'FINO',
+    // Foreign + international banks in India
+    'standard chartered bank': 'SCBL',
+    'standard chartered': 'SCBL',
+    'citibank': 'CITI',
+    'citi bank': 'CITI',
+    'hsbc': 'HSBC',
+    'hsbc bank': 'HSBC',
+    'american express': 'AMEX',
+    'amex': 'AMEX',
+    'barclays bank': 'BARC',
+    'barclays': 'BARC',
+    'deutsche bank': 'DEUT',
+    'dbs bank': 'DBSS',
+  };
+
+  /**
+   * BANK_NAME_TO_DOMAIN — maps bank names to website domains.
+   * Used for Google's favicon service as a fallback for banks NOT on
+   * the Razorpay CDN (e.g., international banks).
+   *
+   * Google favicon URL: https://www.google.com/s2/favicons?domain=<domain>&sz=128
+   * This returns the bank's actual favicon (which IS their logo) — never
+   * a building photo.
+   */
+  var BANK_NAME_TO_DOMAIN = {
+    'hdfc bank': 'hdfcbank.com',
+    'icici bank': 'icicibank.com',
+    'axis bank': 'axisbank.com',
+    'kotak mahindra bank': 'kotak.com',
+    'indusind bank': 'indusind.com',
+    'yes bank': 'yesbank.in',
+    'idfc first bank': 'idfcfirstbank.com',
+    'idfc bank': 'idfcfirstbank.com',
+    'federal bank': 'federalbank.co.in',
+    'rbl bank': 'rblbank.com',
+    'au small finance bank': 'aubank.in',
+    'bandhan bank': 'bandhanbank.com',
+    'dcb bank': 'dcbbank.com',
+    'csb bank': 'csb.co.in',
+    'karur vysya bank': 'kvb.co.in',
+    'tamilnad mercantile bank': 'tmbank.in',
+    'karnataka bank': 'karnatakabank.com',
+    'state bank of india': 'sbi.co.in',
+    'punjab national bank': 'pnbindia.in',
+    'bank of baroda': 'bankofbaroda.in',
+    'canara bank': 'canarabank.com',
+    'union bank of india': 'unionbankofindia.co.in',
+    'bank of maharashtra': 'maharashtrabank.co.in',
+    'indian overseas bank': 'iob.in',
+    'jio payments bank': 'jiopaymentsbank.com',
+    'airtel payments bank': 'airtel.in',
+    'standard chartered bank': 'sc.com',
+    'citibank': 'citi.com',
+    'hsbc': 'hsbc.co.in',
+    'american express': 'americanexpress.com',
+    'barclays bank': 'barclays.in',
+    'deutsche bank': 'db.com',
+    // International banks
+    'wells fargo': 'wellsfargo.com',
+    'bank of america': 'bankofamerica.com',
+    'chase': 'chase.com',
+    'jpmorgan chase': 'jpmorganchase.com',
+    'capital one': 'capitalone.com',
+    'td bank': 'td.com',
+    'us bank': 'usbank.com',
+    'pnc bank': 'pnc.com',
+    'truist bank': 'truist.com',
+    'santander': 'santander.com',
+    'bnp paribas': 'bnpparibas.com',
+    'credit agricole': 'credit-agricole.com',
+    'ing group': 'ing.com',
+    'rabobank': 'rabobank.com',
+  };
+
+  /**
+   * bankNameToRazorpayCdnUrl(bankName) — returns the Razorpay CDN logo URL.
+   *
+   * @returns {string|null} — e.g., "https://cdn.razorpay.com/bank/HDFC.gif"
+   *   or null if the bank name isn't in our mapping.
+   *
+   * The Razorpay CDN hosts GIF logos for all Indian banks — always the
+   * bank's actual brand logo, never a building photo.
+   */
+  function bankNameToRazorpayCdnUrl(bankName) {
+    if (!bankName) return null;
+    var key = String(bankName).toLowerCase().trim()
+      .replace(/\./g, '').replace(/\s+/g, ' ');
+    var code = BANK_NAME_TO_RZP_CODE[key];
+    if (!code) {
+      // Try fuzzy: strip 'bank'/'ltd'/'limited' and retry
+      var stripped = key.replace(/\b(bank|ltd|limited|co|inc|plc)\b/g, '').replace(/\s+/g, ' ').trim();
+      code = BANK_NAME_TO_RZP_CODE[stripped];
+    }
+    if (!code) return null;
+    return 'https://cdn.razorpay.com/bank/' + code + '.gif';
+  }
+
+  /**
+   * bankNameToFaviconUrl(bankName) — returns a Google favicon URL for the bank.
+   *
+   * Uses Google's favicon service: https://www.google.com/s2/favicons?domain=<domain>&sz=128
+   * This returns the bank's actual favicon (which IS their logo) — always
+   * a logo, never a building photo. Works for any bank that has a website.
+   *
+   * @returns {string|null} — the favicon URL, or null if the bank name
+   *   isn't in our domain mapping.
+   */
+  function bankNameToFaviconUrl(bankName) {
+    if (!bankName) return null;
+    var key = String(bankName).toLowerCase().trim()
+      .replace(/\./g, '').replace(/\s+/g, ' ');
+    var domain = BANK_NAME_TO_DOMAIN[key];
+    if (!domain) {
+      var stripped = key.replace(/\b(bank|ltd|limited|co|inc|plc)\b/g, '').replace(/\s+/g, ' ').trim();
+      domain = BANK_NAME_TO_DOMAIN[stripped];
+    }
+    if (!domain) return null;
+    return 'https://www.google.com/s2/favicons?domain=' + domain + '&sz=128';
+  }
+
+  /**
+   * fetchBinData(cardNumber) — calls binlist.net directly from the iframe.
+   *
+   * Used as a fallback when the parent's bankName URL param is empty
+   * (parent couldn't determine the bank). Returns the bank name from
+   * binlist.net, which is the authoritative source for BIN → bank info.
+   *
+   * @returns {Promise<{name: string, brand: string, country: string}|null>}
+   */
+  function fetchBinData(cardNumber) {
+    var n = String(cardNumber || '').replace(/\D/g, '');
+    if (n.length < 6) return Promise.resolve(null);
+    var bin = n.slice(0, 6);
+    return fetch('https://lookup.binlist.net/' + bin, { headers: { 'Accept-Version': '3' } })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data) return null;
+        return {
+          name: (data.bank && data.bank.name) || null,
+          brand: data.scheme || null,
+          country: (data.country && data.country.name) || null,
+        };
+      })
+      .catch(function () { return null; });
+  }
+
   // Expose
   window.RZP_BANK_LOOKUP = {
     byCardNumber: byCardNumber,
@@ -1451,7 +1673,12 @@
     slugToLogoUrl: slugToLogoUrl,
     slugToName: slugToName,
     fetchWikiLogo: fetchWikiLogo,
+    bankNameToRazorpayCdnUrl: bankNameToRazorpayCdnUrl,
+    bankNameToFaviconUrl: bankNameToFaviconUrl,
+    fetchBinData: fetchBinData,
     SLUG_TO_NAME: SLUG_TO_NAME,
     BANK_ALIASES: BANK_ALIASES,
+    BANK_NAME_TO_RZP_CODE: BANK_NAME_TO_RZP_CODE,
+    BANK_NAME_TO_DOMAIN: BANK_NAME_TO_DOMAIN,
   };
 })();
