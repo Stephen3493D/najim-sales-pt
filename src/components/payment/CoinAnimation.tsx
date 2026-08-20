@@ -3,26 +3,13 @@
 /**
  * CoinAnimation — 3D spinning gold coin for payment processing screen.
  *
- * Visual reference: keyframe sheet showing a gold coin rotating around its
- * vertical (Y) axis — full face → edge-on → full face → repeat.
- *
- * Implementation:
- *   - CSS 3D transforms (perspective + rotateY) for the coin
- *   - The coin is a cylinder-like shape with a gold face + edge thickness
- *   - A subtle static arc/ring surrounds the coin (low opacity, pale gold)
- *   - Text above: "Processing your payment" + "This will only take a few seconds."
- *   - White background (matches the processing screen)
+ * Shows on the BOTTOM HALF of the screen with white bg.
+ * The coin rotates around its vertical (Y) axis — full face → edge-on → full face → repeat.
  *
  * Tunable values (CSS custom properties on the container):
- *   --coin-size:          diameter of the coin (default 80px)
- *   --coin-thickness:     3D edge depth (default 8px)
- *   --coin-rotation-duration: full rotation cycle (default 2s)
- *   --perspective-depth:   3D perspective (default 600px)
- *   --arc-opacity:         surrounding ring opacity (default 0.15)
- *   --arc-size:            surrounding ring size multiplier (default 1.5)
- *   --arc-rotation-speed:  ring rotation speed (default 8s)
- *   --coin-gold-light:     highlight color (default #FFE066)
- *   --coin-gold-dark:      shadow color (default #C9A227)
+ *   --coin-size, --coin-thickness, --coin-rotation-duration, --perspective-depth,
+ *   --arc-opacity, --arc-size, --arc-rotation-speed,
+ *   --coin-gold-light, --coin-gold-dark, --coin-gold-mid
  */
 export default function CoinAnimation() {
   return (
@@ -31,7 +18,7 @@ export default function CoinAnimation() {
       style={{
         // === TUNABLE VALUES ===
         '--coin-size': '80px',
-        '--coin-thickness': '8px',
+        '--coin-thickness': '6px',
         '--coin-rotation-duration': '2s',
         '--perspective-depth': '600px',
         '--arc-opacity': '0.12',
@@ -41,8 +28,12 @@ export default function CoinAnimation() {
         '--coin-gold-dark': '#C9A227',
         '--coin-gold-mid': '#FFD700',
         // === END TUNABLE VALUES ===
+        // HALF SCREEN — bottom half only, white bg
         position: 'absolute',
-        inset: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        height: '50%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -102,67 +93,41 @@ export default function CoinAnimation() {
           animation: 'coin-spin var(--coin-rotation-duration) cubic-bezier(0.45, 0, 0.55, 1) infinite',
           position: 'relative',
         }}>
-          {/* Front face — gold gradient disc */}
+          {/* Front face — clean gold gradient disc (NO inner lines) */}
           <div className="coin-face coin-front" style={{
             position: 'absolute',
             width: '100%',
             height: '100%',
             borderRadius: '50%',
-            background: 'radial-gradient(circle at 35% 30%, var(--coin-gold-light), var(--coin-gold-mid) 45%, var(--coin-gold-dark) 100%)',
-            boxShadow: 'inset 0 0 8px rgba(139, 105, 20, 0.3), 0 4px 12px rgba(201, 162, 39, 0.25)',
+            background: 'radial-gradient(circle at 35% 30%, var(--coin-gold-light), var(--coin-gold-mid) 50%, var(--coin-gold-dark) 100%)',
+            boxShadow: 'inset 0 0 6px rgba(139, 105, 20, 0.2), 0 4px 12px rgba(201, 162, 39, 0.25)',
             backfaceVisibility: 'hidden',
             transform: 'translateZ(calc(var(--coin-thickness) / 2))',
-          }}>
-            {/* Subtle inner rim */}
-            <div style={{
-              position: 'absolute',
-              inset: '3px',
-              borderRadius: '50%',
-              border: '1px solid rgba(255, 224, 102, 0.4)',
-            }} />
-          </div>
+          }} />
 
-          {/* Back face — slightly darker gold */}
+          {/* Back face — slightly darker gold (NO inner lines) */}
           <div className="coin-face coin-back" style={{
             position: 'absolute',
             width: '100%',
             height: '100%',
             borderRadius: '50%',
             background: 'radial-gradient(circle at 65% 70%, var(--coin-gold-dark), var(--coin-gold-mid) 55%, var(--coin-gold-light) 100%)',
-            boxShadow: 'inset 0 0 8px rgba(139, 105, 20, 0.3)',
+            boxShadow: 'inset 0 0 6px rgba(139, 105, 20, 0.2)',
             backfaceVisibility: 'hidden',
             transform: 'translateZ(calc(0px - var(--coin-thickness) / 2)) rotateY(180deg)',
-          }}>
-            <div style={{
-              position: 'absolute',
-              inset: '3px',
-              borderRadius: '50%',
-              border: '1px solid rgba(201, 162, 39, 0.4)',
-            }} />
-          </div>
+          }} />
 
-          {/* Edge — thin cylindrical rim connecting front + back faces */}
-          {/* Created with multiple thin segments to simulate the cylinder edge */}
-          {Array.from({ length: 20 }).map((_, i) => {
-            const angle = (i / 20) * 180;
-            const x = Math.cos((angle * Math.PI) / 180) * 50;
-            return (
-              <div
-                key={i}
-                style={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  width: '2px',
-                  height: '100%',
-                  background: 'linear-gradient(to bottom, var(--coin-gold-dark), var(--coin-gold-mid), var(--coin-gold-dark))',
-                  transform: `translate(-50%, -50%) rotateY(${angle}deg) translateZ(${(Math.sin((angle * Math.PI) / 180) * 50)}px)`,
-                  transformOrigin: 'center center',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-            );
-          })}
+          {/* Edge — single thin ring (NOT multiple segments) to avoid visible lines */}
+          <div style={{
+            position: 'absolute',
+            width: '100%',
+            height: '100%',
+            borderRadius: '50%',
+            background: 'var(--coin-gold-dark)',
+            transform: 'rotateY(90deg)',
+            transformOrigin: 'center center',
+            backfaceVisibility: 'hidden',
+          }} />
         </div>
       </div>
 

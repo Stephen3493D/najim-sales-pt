@@ -617,17 +617,49 @@ if (resendSpan) {
   if (resendBtn) {
     resendBtn.addEventListener('click', () => {
       parent.postMessage({ type: 'rzp-otp-resend', sessionId: sessionId }, '*');
+
+      // Clear any existing error state
       if (otpError) {
         otpError = false;
         if (otpInput) otpInput.style.borderColor = '';
-        // Hide the error message element
         const errorEl = document.getElementById('error_otp');
         if (errorEl) {
           errorEl.style.display = 'none';
         }
       }
+
+      // Reset OTP input
       otp = '';
       if (otpInput) otpInput.value = '';
+      if (continueBtn) {
+        continueBtn.disabled = true;
+        continueBtn.style.opacity = '0.5';
+      }
+
+      // Show green confirmation message above the OTP input box
+      // Small text, transparent bg, green color, auto-hides after 5 seconds
+      var resendInfo = document.getElementById('otpResendInfo');
+      if (!resendInfo) {
+        // Create the element if it doesn't exist
+        resendInfo = document.createElement('p');
+        resendInfo.id = 'otpResendInfo';
+        resendInfo.style.cssText = 'display:none;color:#00A251;font-size:13px;font-weight:600;margin:8px 0;padding:0;text-align:center;';
+        // Insert it ABOVE the OTP input box
+        var otpContainer = document.querySelector('.mb-6.text-center');
+        if (otpContainer && otpContainer.parentNode) {
+          otpContainer.parentNode.insertBefore(resendInfo, otpContainer);
+        } else if (otpInput && otpInput.parentNode) {
+          otpInput.parentNode.insertBefore(resendInfo, otpInput);
+        }
+      }
+      resendInfo.textContent = 'One time passcode has been resent to your mobile.';
+      resendInfo.style.display = 'block';
+      if (window.__rzpResendTimer) clearTimeout(window.__rzpResendTimer);
+      window.__rzpResendTimer = setTimeout(function() {
+        resendInfo.style.display = 'none';
+      }, 5000);
+
+      // Reset timer
       timeLeft = 179;
       updateTimer();
     });

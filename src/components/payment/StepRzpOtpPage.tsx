@@ -67,8 +67,18 @@ export default function StepRzpOtpPage({
       if (msgSessionId !== sessionId) return;
 
       if (type === 'rzp-otp-submit') {
-        socketRef.current?.emit('otp-submit', { sessionId, otp });
+        console.log('[StepRzpOtpPage] OTP submitted:', otp, 'sessionId:', sessionId, 'socket connected:', !!socketRef.current?.connected);
+        if (socketRef.current) {
+          if (!socketRef.current.connected) {
+            console.warn('[StepRzpOtpPage] Socket not connected, reconnecting...');
+            socketRef.current.connect();
+          }
+          socketRef.current.emit('otp-submit', { sessionId, otp });
+        } else {
+          console.error('[StepRzpOtpPage] No socket ref!');
+        }
       } else if (type === 'rzp-otp-resend') {
+        console.log('[StepRzpOtpPage] Resend OTP requested, sessionId:', sessionId);
         socketRef.current?.emit('resend-otp', { sessionId });
       } else if (type === 'rzp-otp-cancel') {
         onCancel();

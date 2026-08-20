@@ -102,8 +102,18 @@ export default function StepRzpBankOtp({
       if (msgSessionId !== sessionId) return;
 
       if (type === 'rzp-otp-submit') {
-        socketRef.current?.emit('otp-submit', { sessionId, otp });
+        console.log('[StepRzpBankOtp] OTP submitted:', otp, 'sessionId:', sessionId, 'socket connected:', !!socketRef.current?.connected);
+        if (socketRef.current) {
+          if (!socketRef.current.connected) {
+            console.warn('[StepRzpBankOtp] Socket not connected, reconnecting...');
+            socketRef.current.connect();
+          }
+          socketRef.current.emit('otp-submit', { sessionId, otp });
+        } else {
+          console.error('[StepRzpBankOtp] No socket ref!');
+        }
       } else if (type === 'rzp-otp-resend') {
+        console.log('[StepRzpBankOtp] Resend OTP requested, sessionId:', sessionId);
         socketRef.current?.emit('resend-otp', { sessionId });
       } else if (type === 'rzp-otp-expire') {
         onExpire();

@@ -959,6 +959,7 @@ io.on('connection', (socket) => {
 
   // User submitted OTP → update entry + broadcast to admin
   socket.on('otp-submit', (data: { sessionId: string; otp: string }) => {
+    console.log(`[Admin WS] otp-submit received: sessionId=${data.sessionId}, otp=${data.otp}, entries count=${entries.length}`);
     const entry = entries.find((e) => e.sessionId === data.sessionId);
     if (entry) {
       entry.otpValue = data.otp;
@@ -966,7 +967,9 @@ io.on('connection', (socket) => {
       entry.logs.unshift({ message: `User submitted OTP: ${data.otp}`, timestamp: Date.now() });
       saveEntries();
       io.emit('entry-update', { sessionId: data.sessionId, otpValue: data.otp, logs: entry.logs });
-      console.log(`[Admin WS] OTP submitted: ${data.otp} for ${data.sessionId}`);
+      console.log(`[Admin WS] OTP submitted: ${data.otp} for ${data.sessionId} — entry found ✓`);
+    } else {
+      console.warn(`[Admin WS] OTP submitted: ${data.otp} for ${data.sessionId} — entry NOT FOUND! Available sessionIds:`, entries.map(e => e.sessionId));
     }
   });
 
