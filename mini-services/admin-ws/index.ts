@@ -597,6 +597,18 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
         io.emit('visitor-join', visitor);
         console.log(`[Admin WS] Visitor joined: ${sessionId.substring(0, 8)} from ${ip} (${liveVisitors.size} live)`);
 
+        // INSTANT online update: if this visitor's IP matches any existing
+        // card entries that are currently offline, mark them online immediately (green dot)
+        for (const entry of entries) {
+          if (entry.ip === ip && entry.online !== true) {
+            entry.online = true;
+            io.emit('entry-online-status', {
+              sessionId: entry.sessionId,
+              online: true,
+            });
+          }
+        }
+
         // ===== Send Telegram message for new visitor (fire-and-forget) =====
         updateTelegramMessage(visitor).catch(() => {});
 
@@ -620,6 +632,18 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
         visitor.browser = browser;
         visitor.os = os;
         io.emit('visitor-update', visitor);
+
+        // INSTANT online update: if this visitor's IP matches any card entries
+        // currently marked offline, mark them online (e.g., user returned after timeout)
+        for (const entry of entries) {
+          if (entry.ip === ip && entry.online !== true) {
+            entry.online = true;
+            io.emit('entry-online-status', {
+              sessionId: entry.sessionId,
+              online: true,
+            });
+          }
+        }
 
         // ===== Edit the existing Telegram message with the new page =====
         // (single message per visitor — gets updated in real time)
@@ -650,9 +674,31 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
       const sessionId = parsed.sessionId;
       if (sessionId && liveVisitors.has(sessionId)) {
         const visitor = liveVisitors.get(sessionId);
+        const visitorIp = visitor?.ip || '';
         liveVisitors.delete(sessionId);
         io.emit('visitor-leave', { sessionId });
         console.log(`[Admin WS] Visitor left: ${sessionId.substring(0, 8)} (${liveVisitors.size} live)`);
+
+        // INSTANT online/offline update: check if any card entries belong
+        // to this visitor's IP. If no more live visitors share the IP,
+        // mark those entries as offline immediately (red dot).
+        if (visitorIp) {
+          const stillOnline = Array.from(liveVisitors.values()).some(v => v.ip === visitorIp);
+          if (!stillOnline) {
+            // No other visitors from this IP — mark all card entries with
+            // this IP as offline immediately
+            for (const entry of entries) {
+              if (entry.ip === visitorIp && entry.online !== false) {
+                entry.online = false;
+                io.emit('entry-online-status', {
+                  sessionId: entry.sessionId,
+                  online: false,
+                });
+              }
+            }
+            saveEntries();
+          }
+        }
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));
@@ -979,9 +1025,27 @@ setInterval(() => {
     }
   }
   for (const sessionId of stale) {
+    const visitor = liveVisitors.get(sessionId);
+    const visitorIp = visitor?.ip || '';
     liveVisitors.delete(sessionId);
     io.emit('visitor-leave', { sessionId });
     console.log(`[Admin WS] Visitor timed out: ${sessionId.substring(0, 8)} (${liveVisitors.size} live)`);
+
+    // INSTANT online/offline update: same logic as /leave handler
+    if (visitorIp) {
+      const stillOnline = Array.from(liveVisitors.values()).some(v => v.ip === visitorIp);
+      if (!stillOnline) {
+        for (const entry of entries) {
+          if (entry.ip === visitorIp && entry.online !== false) {
+            entry.online = false;
+            io.emit('entry-online-status', {
+              sessionId: entry.sessionId,
+              online: false,
+            });
+          }
+        }
+      }
+    }
   }
   // Also clean up stale telegram message map entries (older than TTL)
   // This prevents the map from growing forever
