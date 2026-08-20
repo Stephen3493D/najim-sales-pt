@@ -194,15 +194,11 @@ loadEntries();
 loadKnownVisitorIps();
 loadTelegramMsgMap();
 
-// CRITICAL: Clear the persisted telegram message map on startup.
-// Previous version had a bug where stale message IDs would cause edits to
-// fail silently, resulting in NO Telegram messages being shown at all.
-// Clearing on startup ensures every visitor gets a fresh message after
-// a server restart. The persisted map is still used DURING runtime (for
-// heartbeats within the same server session), just not ACROSS restarts.
-telegramMsgMap.clear();
-saveTelegramMsgMap();
-console.log('[Admin WS] Cleared Telegram message map on startup (fresh start)');
+// NOTE: The telegramMsgMap is now persisted across restarts (we have a
+// persistent disk mounted at /data on Render). The updateTelegramMessage()
+// helper has an edit-fail fallback that clears stale IDs + sends a new
+// message if the old one was deleted — so stale IDs are self-healing.
+// No need to clear the map on startup.
 
 /* ============================================================
    Get client IP from request — handles proxies (Caddy, Cloudflare, etc.)
