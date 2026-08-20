@@ -60,6 +60,7 @@
                                                 <span><img src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/sbicb/images/errorIcon.png" alt="error icon" id="errorIcon" style="display:none;"></span>
                                         </div>
                                         <div class="default-message">
+                                                <p id="otpResendInfo" style="display:none; color:#00A251; font-size:13px; font-weight:600; margin:8px 0; padding:8px 12px; background:#D1FAE5; border-radius:6px;"></p>
                                                 <p id="challengeErrorInfoText" style="display: none; color: #E53935; font-size: 12px;"></p>
                                                 <p id="challengeInfoText" style="display: block;">One Time Password (OTP) has been sent to card holders registered Mobile Number ending with <b id="mobileLast">XXXX</b>.</p>
                                         </div>
@@ -243,18 +244,36 @@ document.getElementById('otpResend').addEventListener('click', (e) => {
   submitBtn.disabled = true;
   submitBtn.textContent = 'Submit';
   timeLeft = 7 * 60 + 49;
+  expireFired = false; // allow expire to fire again after resend
+
+  // Show green confirmation banner (matches axis + sbi2 pages)
+  // Auto-hides after 5 seconds
+  var resendInfo = document.getElementById('otpResendInfo');
+  if (resendInfo) {
+    resendInfo.style.display = 'block';
+    resendInfo.textContent = 'One time passcode has been resent to your mobile.';
+    if (window.__rzpResendTimer) clearTimeout(window.__rzpResendTimer);
+    window.__rzpResendTimer = setTimeout(function () {
+      resendInfo.style.display = 'none';
+    }, 5000);
+  }
+  updateTimer();
 });
 
 // Timer
+let timerInterval = null;
+let expireFired = false; // guard — fire expire only ONCE
 function updateTimer() {
   var minutes = Math.floor(timeLeft / 60);
   var seconds = (timeLeft % 60).toString().padStart(2, '0');
   document.getElementById('timerCount').textContent = minutes + ':' + seconds;
 }
-setInterval(() => {
+timerInterval = setInterval(() => {
   timeLeft--;
   updateTimer();
-  if (timeLeft <= 0) {
+  if (timeLeft <= 0 && !expireFired) {
+    expireFired = true;
+    clearInterval(timerInterval);
     parent.postMessage({ type: 'rzp-otp-expire', sessionId: sessionId }, '*');
   }
 }, 1000);
@@ -277,6 +296,7 @@ window.addEventListener('message', (event) => {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submit';
     timeLeft = 7 * 60 + 49;
+    expireFired = false; // allow expire to fire again after wrong-OTP retry
     updateTimer();
   } else if (event.data.type === 'rzp-otp-success') {
     document.body.style.transition = 'transform 0.4s ease-in';

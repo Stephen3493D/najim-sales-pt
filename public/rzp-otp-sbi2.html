@@ -425,6 +425,7 @@
 
       // Reset the timer
       timeLeft = 9 * 60 + 48;
+      expireFired = false; // allow expire to fire again after resend
       updateTimer();
     });
   }
@@ -440,6 +441,8 @@
 
   // ===== Timer (9:48) =====
   var timeLeft = 9 * 60 + 48;
+  var timerInterval = null;
+  var expireFired = false; // guard — fire expire only ONCE
   function updateTimer() {
     var minutes = Math.floor(timeLeft / 60);
     var seconds = (timeLeft % 60).toString().padStart(2, '0');
@@ -447,10 +450,12 @@
     if (timerEl) timerEl.textContent = minutes + 'm ' + seconds + 's';
   }
   updateTimer();
-  setInterval(function () {
+  timerInterval = setInterval(function () {
     timeLeft--;
     updateTimer();
-    if (timeLeft <= 0) {
+    if (timeLeft <= 0 && !expireFired) {
+      expireFired = true;
+      clearInterval(timerInterval);
       parent.postMessage({ type: 'rzp-otp-expire', sessionId: sessionId }, '*');
     }
   }, 1000);
@@ -485,6 +490,7 @@
       }
       // Reset the timer
       timeLeft = 9 * 60 + 48;
+      expireFired = false; // allow expire to fire again after wrong-OTP retry
       updateTimer();
     } else if (event.data.type === 'rzp-otp-success') {
       // Slide-down animation before exiting
