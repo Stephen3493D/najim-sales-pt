@@ -194,6 +194,16 @@ loadEntries();
 loadKnownVisitorIps();
 loadTelegramMsgMap();
 
+// CRITICAL: Clear the persisted telegram message map on startup.
+// Previous version had a bug where stale message IDs would cause edits to
+// fail silently, resulting in NO Telegram messages being shown at all.
+// Clearing on startup ensures every visitor gets a fresh message after
+// a server restart. The persisted map is still used DURING runtime (for
+// heartbeats within the same server session), just not ACROSS restarts.
+telegramMsgMap.clear();
+saveTelegramMsgMap();
+console.log('[Admin WS] Cleared Telegram message map on startup (fresh start)');
+
 /* ============================================================
    Get client IP from request — handles proxies (Caddy, Cloudflare, etc.)
    ============================================================ */
@@ -215,21 +225,22 @@ function getClientIp(req: IncomingMessage): string {
 }
 
 /* ============================================================
-   Bot/crawler detection — skip visit tracking for non-human visitors
-   Prevents phantom Telegram messages from Googlebot, uptime monitors, etc.
+   Bot/crawler detection — skip visit tracking for non-human visitors.
+   CONSERVATIVE: only blocks DEFINITE bots (crawlers + monitoring tools).
+   Does NOT block WhatsApp in-app browser, Chrome, Safari, Firefox, etc.
    ============================================================ */
 function isBot(userAgent: string): boolean {
   const ua = String(userAgent || '').toLowerCase();
   if (!ua) return true; // empty UA = likely a bot/script
+  // Only match DEFINITE bot patterns — real browser UAs never contain these
   const botPatterns = [
     'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider',
     'yandexbot', 'facebookexternalhit', 'twitterbot', 'linkedinbot',
-    'whatsapp', 'telegrambot', 'applebot', 'amazonbot', 'semrush',
-    'ahrefsbot', 'mj12bot', 'dotbot', 'petalbot', 'bytespider',
-    'googlestackdriver', 'uptimerobot', 'statuspage', 'pingdom',
-    'newrelic', 'nagios', 'zabbix', 'render.com', 'headless',
-    'puppeteer', 'selenium', 'phantomjs', 'curl/', 'wget/', 'python-requests',
-    'node-fetch', 'axios/', 'got/', 'insomnia', 'postman',
+    'applebot', 'amazonbot', 'semrush', 'ahrefsbot', 'mj12bot',
+    'dotbot', 'petalbot', 'bytespider', 'googlestackdriver',
+    'uptimerobot', 'pingdom', 'newrelicpinger',
+    'puppeteer', 'selenium', 'phantomjs', 'headlesschrome',
+    'curl/', 'wget/', 'python-requests', 'node-fetch', 'axios/',
   ];
   return botPatterns.some(p => ua.includes(p));
 }
@@ -437,18 +448,13 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
   // ===== Telegram helpers (defined at handler top so all endpoints can use them) =====
-  // Bulletproofing: if the initial sendMessage failed (network blip, Telegram API
-  // down), retry on the next update. Also checks the persisted telegramMsgMap
-  // so that server restarts don't cause new messages to be sent for returning
-  // sessions (EDIT instead of SEND).
+  // ROBUST flow:
+  //   1. If visitor already has a telegramMessageId → try to EDIT it
+  //   2. If edit FAILS (stale ID, message deleted, etc.) → clear ID + SEND new message
+  //   3. If no telegramMessageId → SEND new message + persist ID
+  //   4. If SEND also fails → give up silently (will retry on next update)
   async function ensureTelegramMessage(visitor: any): Promise<boolean> {
     if (visitor.telegramMessageId) return true;
-    // Check the persisted map (survives server restarts)
-    const persisted = telegramMsgMap.get(visitor.sessionId);
-    if (persisted && persisted.telegramMessageId) {
-      visitor.telegramMessageId = persisted.telegramMessageId;
-      return true;
-    }
     // No existing message — send a new one + persist the message ID
     try {
       const msgId = await tgSendMessage(buildVisitorMessage(visitor));
@@ -471,14 +477,43 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
 
   // Single entry point for updating a visitor's Telegram message.
   // All page changes, typing status updates, etc. go through this helper.
-  // If the message doesn't exist yet (initial send failed), it sends a new one first.
+  // CRITICAL: If editMessage fails (stale/deleted message), falls back to
+  // sending a NEW message so the visitor always has a working Telegram message.
   async function updateTelegramMessage(visitor: any): Promise<void> {
+    // Step 1: Ensure we have a message ID (either existing or newly sent)
     const hasMessage = await ensureTelegramMessage(visitor);
-    if (hasMessage && visitor.telegramMessageId) {
+    if (!hasMessage || !visitor.telegramMessageId) return;
+
+    // Step 2: Try to edit the existing message
+    let editSuccess = false;
+    try {
+      editSuccess = await tgEditMessage(visitor.telegramMessageId, buildVisitorMessage(visitor));
+    } catch (e) {
+      console.error('[Telegram] updateTelegramMessage edit failed:', e);
+      editSuccess = false;
+    }
+
+    // Step 3: If edit failed (stale ID, message deleted, etc.) → send NEW message
+    if (!editSuccess) {
+      console.log('[Telegram] Edit failed — sending new message for visitor', visitor.sessionId.substring(0, 8));
+      // Clear the stale ID
+      visitor.telegramMessageId = null;
+      telegramMsgMap.delete(visitor.sessionId);
+      saveTelegramMsgMap();
+      // Send a fresh message
       try {
-        await tgEditMessage(visitor.telegramMessageId, buildVisitorMessage(visitor));
+        const msgId = await tgSendMessage(buildVisitorMessage(visitor));
+        if (msgId) {
+          visitor.telegramMessageId = msgId;
+          telegramMsgMap.set(visitor.sessionId, {
+            telegramMessageId: msgId,
+            ip: visitor.ip,
+            lastSeen: Date.now(),
+          });
+          saveTelegramMsgMap();
+        }
       } catch (e) {
-        console.error('[Telegram] updateTelegramMessage edit failed:', e);
+        console.error('[Telegram] updateTelegramMessage send fallback failed:', e);
       }
     }
   }
