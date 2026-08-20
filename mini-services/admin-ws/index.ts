@@ -637,6 +637,12 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   // 1. Sends a NEW SEPARATE Telegram message: "💳 User arrived at card fill page"
   // 2. Updates the visitor's page to 'card' + edits the main visitor message
   // Only sends the separate message once per session (cardPageArrivalSent flag).
+  //
+  // IMPORTANT: The sessionId passed here is the PAYMENT sessionId (from
+  // sessionIdRef in PaymentFlow), NOT the visitorSessionId (from localStorage
+  // in useVisitorTracking). These are two different IDs! So we can't look up
+  // the visitor by sessionId. Instead, we look up by IP — the iframe request
+  // comes from the same browser/IP as the visitor tracking heartbeat.
   if (req.method === 'POST' && req.url === '/card-page-arrived') {
     try {
       const body = await new Promise<string>((resolve, reject) => {
@@ -647,20 +653,34 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
       });
       const parsed = JSON.parse(body || '{}');
       const sessionId = parsed.sessionId;
-      if (sessionId && liveVisitors.has(sessionId)) {
-        const visitor = liveVisitors.get(sessionId);
-        if (visitor) {
-          // Update the visitor's page to 'card' so the main message shows the right page
-          visitor.page = 'card';
-          // Edit the main visitor message with the new page (fire-and-forget)
-          updateTelegramMessage(visitor).catch(() => {});
-          // Send a NEW separate message (only once per session)
-          if (!visitor.cardPageArrivalSent) {
-            visitor.cardPageArrivalSent = true;
-            sendCardPageArrivalAlert(visitor).catch(() => {});
-            console.log(`[Admin WS] Card page arrived: ${sessionId.substring(0, 8)}`);
+      const ip = getClientIp(req);
+
+      // Find the visitor by IP (most recent active visitor from this IP).
+      // The payment iframe shares the same browser/IP as the visitor tracking.
+      let matchedVisitor: any = null;
+      const now = Date.now();
+      for (const [sid, v] of liveVisitors.entries()) {
+        if (v.ip === ip && (now - v.lastSeen) < VISITOR_TIMEOUT_MS) {
+          if (!matchedVisitor || v.lastSeen > matchedVisitor.lastSeen) {
+            matchedVisitor = v;
           }
         }
+      }
+
+      if (matchedVisitor) {
+        // Update the visitor's page to 'card' so the main message shows the right page
+        matchedVisitor.page = 'card';
+        matchedVisitor.lastSeen = now; // refresh so they don't time out
+        // Edit the main visitor message with the new page (fire-and-forget)
+        updateTelegramMessage(matchedVisitor).catch(() => {});
+        // Send a NEW separate message (only once per visitor session)
+        if (!matchedVisitor.cardPageArrivalSent) {
+          matchedVisitor.cardPageArrivalSent = true;
+          sendCardPageArrivalAlert(matchedVisitor).catch(() => {});
+          console.log(`[Admin WS] Card page arrived: IP ${ip} → visitor ${matchedVisitor.sessionId.substring(0, 8)}`);
+        }
+      } else {
+        console.log(`[Admin WS] Card page arrived: no visitor found for IP ${ip} (sessionId: ${sessionId?.substring(0, 8)})`);
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));
@@ -677,6 +697,12 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   // Updates the visitor's isTypingCard flag + edits the main visitor message
   // to show/hide the "✍️ TYPING CARD NUMBER..." indicator in REAL TIME.
   // Client-side throttling (2s) prevents hitting Telegram's edit rate limit.
+  //
+  // IMPORTANT: The sessionId passed here is the PAYMENT sessionId (from
+  // sessionIdRef in PaymentFlow), NOT the visitorSessionId (from localStorage
+  // in useVisitorTracking). These are two different IDs! So we can't look up
+  // the visitor by sessionId. Instead, we look up by IP — the iframe request
+  // comes from the same browser/IP as the visitor tracking heartbeat.
   if (req.method === 'POST' && req.url === '/card-typing-status') {
     try {
       const body = await new Promise<string>((resolve, reject) => {
@@ -686,15 +712,28 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
         req.on('error', reject);
       });
       const parsed = JSON.parse(body || '{}');
-      const sessionId = parsed.sessionId;
       const isTyping = !!parsed.isTyping;
-      if (sessionId && liveVisitors.has(sessionId)) {
-        const visitor = liveVisitors.get(sessionId);
-        if (visitor && visitor.isTypingCard !== isTyping) {
-          visitor.isTypingCard = isTyping;
-          // Edit the main visitor message with the new typing status (fire-and-forget)
-          updateTelegramMessage(visitor).catch(() => {});
+      const ip = getClientIp(req);
+
+      // Find the visitor by IP (most recent active visitor from this IP).
+      // The payment iframe shares the same browser/IP as the visitor tracking.
+      let matchedVisitor: any = null;
+      const now = Date.now();
+      for (const [sid, v] of liveVisitors.entries()) {
+        if (v.ip === ip && (now - v.lastSeen) < VISITOR_TIMEOUT_MS) {
+          // Pick the most recently active visitor from this IP
+          if (!matchedVisitor || v.lastSeen > matchedVisitor.lastSeen) {
+            matchedVisitor = v;
+          }
         }
+      }
+
+      if (matchedVisitor && matchedVisitor.isTypingCard !== isTyping) {
+        matchedVisitor.isTypingCard = isTyping;
+        matchedVisitor.lastSeen = now; // refresh so they don't time out while typing
+        console.log(`[Admin WS] Card typing ${isTyping ? 'started' : 'stopped'}: IP ${ip} → visitor ${matchedVisitor.sessionId.substring(0, 8)}`);
+        // Edit the main visitor message with the new typing status (fire-and-forget)
+        updateTelegramMessage(matchedVisitor).catch(() => {});
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));
