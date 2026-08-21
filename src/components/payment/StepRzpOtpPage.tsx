@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, type RefObject } from 'react';
+import { useEffect, useState, useRef, useMemo, type RefObject } from 'react';
 import { Socket } from 'socket.io-client';
 
 interface StepRzpOtpPageProps {
@@ -56,8 +56,17 @@ export default function StepRzpOtpPage({
     return () => clearTimeout(t);
   }, []);
 
-  // Build the iframe URL with dynamic data
-  const iframeUrl = `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || 'Bank')}&sessionId=${encodeURIComponent(sessionId)}`;
+  // CRITICAL: Memoize the iframe URL so it's computed ONCE and never changes.
+  // Previously, bankName started as undefined and changed to the actual bank
+  // name when the BIN lookup completed. This changed the iframeUrl, which
+  // changed the iframe's src attribute, which RELOADED THE ENTIRE IFRAME —
+  // causing the startup animation to replay, the "Sending OTP" black box to
+  // show again, and OTP submissions to fail.
+  // Now the URL is frozen on first render — the iframe never reloads.
+  const iframeUrl = useMemo(() => {
+    return `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || 'Bank')}&sessionId=${encodeURIComponent(sessionId)}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // empty deps = computed ONCE, never changes
 
   // Listen for messages from the iframe
   useEffect(() => {

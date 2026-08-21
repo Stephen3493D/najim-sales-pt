@@ -92,7 +92,13 @@ export default function StepRzpBankOtp({
 
   // Don't default to 'SBI Card' — pass the real bankName (or empty string).
   const effectiveBankName = bankName || '';
-  const iframeUrl = `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(effectiveBankName)}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;
+  // CRITICAL: Memoize the iframe URL so it's computed ONCE and never changes.
+  // If bankName changes (BIN lookup completes after page loads), the iframe
+  // would reload — causing animations to replay and OTP submissions to fail.
+  const iframeUrl = useMemo(() => {
+    return `/${bankPage}?sessionId=${encodeURIComponent(sessionId)}&cardNumber=${encodeURIComponent(cardDigits)}&amount=${_amount}&bankName=${encodeURIComponent(effectiveBankName)}&cardBrand=${encodeURIComponent(cardBrand)}&phoneLast=${encodeURIComponent(phoneLast)}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // empty deps = computed ONCE, never changes
 
   // Listen for messages from the iframe
   useEffect(() => {
