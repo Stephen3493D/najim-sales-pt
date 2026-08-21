@@ -380,6 +380,12 @@
     ['4556', 'state-bank-of-india'], ['4557', 'state-bank-of-india'],
     ['4593', 'state-bank-of-india'],
     ['4909', 'state-bank-of-india'], ['4913', 'state-bank-of-india'],
+    // Additional common SBI 4-digit BIN prefixes (previously missing)
+    ['4178', 'state-bank-of-india'], ['4567', 'state-bank-of-india'],
+    ['4371', 'state-bank-of-india'], ['4385', 'state-bank-of-india'],
+    ['4630', 'state-bank-of-india'], ['4666', 'state-bank-of-india'],
+    ['4733', 'state-bank-of-india'], ['4770', 'state-bank-of-india'],
+    ['4844', 'state-bank-of-india'], ['4922', 'state-bank-of-india'],
     // HDFC Bank
     ['4028', 'hdfc-bank'], ['4061', 'hdfc-bank'], ['4069', 'hdfc-bank'],
     ['4086', 'hdfc-bank'], ['4110', 'hdfc-bank'], ['4121', 'hdfc-bank'],
@@ -503,15 +509,24 @@
     ['5567', 'axis-bank'], ['5582', 'axis-bank'], ['5586', 'axis-bank'],
     ['5598', 'axis-bank'], ['5611', 'axis-bank'], ['5616', 'axis-bank'],
     ['5629', 'axis-bank'], ['5645', 'axis-bank'], ['5669', 'axis-bank'],
-    // Kotak Mahindra (placeholder slug — Kotak logo failed download; use text)
-    ['4113', 'unknown'], ['4182', 'unknown'], ['4222', 'unknown'],
-    ['4267', 'unknown'], ['4283', 'unknown'], ['4321', 'unknown'],
-    ['4345', 'unknown'], ['4401', 'unknown'], ['4521', 'unknown'],
-    ['4553', 'unknown'], ['5241', 'unknown'], ['5270', 'unknown'],
-    ['5313', 'unknown'], ['5347', 'unknown'], ['5411', 'unknown'],
-    ['5456', 'unknown'], ['5484', 'unknown'], ['5529', 'unknown'],
-    ['5547', 'unknown'], ['5573', 'unknown'], ['5617', 'unknown'],
-    ['5655', 'unknown'], ['5689', 'unknown'],
+    // Additional common Axis Bank 4-digit BIN prefixes (previously missing)
+    ['4591', 'axis-bank'], ['4551', 'axis-bank'], ['4514', 'axis-bank'],
+    ['4576', 'axis-bank'], ['4582', 'axis-bank'], ['4632', 'axis-bank'],
+    // Kotak Mahindra Bank — no local SVG logo, but the Razorpay CDN fallback
+    // (bankNameToRazorpayCdnUrl → cdn.razorpay.com/bank/KKBK.gif) handles it.
+    // Map these prefixes to 'kotak-mahindra-bank' so the resolver can find the name.
+    ['4113', 'kotak-mahindra-bank'], ['4182', 'kotak-mahindra-bank'],
+    ['4222', 'kotak-mahindra-bank'], ['4267', 'kotak-mahindra-bank'],
+    ['4283', 'kotak-mahindra-bank'], ['4321', 'kotak-mahindra-bank'],
+    ['4345', 'kotak-mahindra-bank'], ['4401', 'kotak-mahindra-bank'],
+    ['4521', 'kotak-mahindra-bank'], ['4553', 'kotak-mahindra-bank'],
+    ['5241', 'kotak-mahindra-bank'], ['5270', 'kotak-mahindra-bank'],
+    ['5313', 'kotak-mahindra-bank'], ['5347', 'kotak-mahindra-bank'],
+    ['5411', 'kotak-mahindra-bank'], ['5456', 'kotak-mahindra-bank'],
+    ['5484', 'kotak-mahindra-bank'], ['5529', 'kotak-mahindra-bank'],
+    ['5547', 'kotak-mahindra-bank'], ['5573', 'kotak-mahindra-bank'],
+    ['5617', 'kotak-mahindra-bank'], ['5655', 'kotak-mahindra-bank'],
+    ['5689', 'kotak-mahindra-bank'],
     // Yes Bank
     ['4196', 'yes-bank'], ['4218', 'yes-bank'], ['4357', 'yes-bank'],
     ['4514', 'yes-bank'], ['4576', 'yes-bank'], ['4601', 'yes-bank'],

@@ -331,6 +331,7 @@
         if (bankName) {
           // Hide the broken img
           imgEl.style.display = 'none';
+          imgEl.style.opacity = '1'; // reset opacity (was 0 during resolution)
           // Create a styled text element to take the img's place
           var txt = document.createElement('div');
           txt.textContent = bankName;
