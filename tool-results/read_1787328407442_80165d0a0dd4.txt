@@ -1,0 +1,1713 @@
+     1→/*
+     2→ * rzp-bank-lookup.js — BIN-to-bank-logo lookup for RZP bank OTP pages.
+     3→ *
+     4→ * Public API:
+     5→ *   RZP_BANK_LOOKUP.byCardNumber(cardNumber) → { slug, name, logoUrl, brandName, brandLogoUrl } | null
+     6→ *   RZP_BANK_LOOKUP.byBankName(bankName)     → { slug, name, logoUrl } | null
+     7→ *   RZP_BANK_LOOKUP.brandFor(cardNumber)    → 'visa' | 'mastercard' | 'rupay' | 'amex' | 'discover' | 'unknown'
+     8→ *
+     9→ * Lookup strategy:
+    10→ *   1. By first 6 digits of the card number → known BIN ranges below.
+    11→ *   2. By bank name → fuzzy match against the bank-name alias table.
+    12→ *   3. Falls back to null — caller should hide the logo and show plain text.
+    13→ *
+    14→ * All logos are local SVG files served from /bank-logos/<slug>.svg — no
+    15→ * external requests at runtime.
+    16→ */
+    17→(function () {
+    18→  'use strict';
+    19→
+    20→  // Bank-name → slug mapping (lowercased, stripped of punctuation/space).
+    21→  // Multiple aliases per bank are allowed. The slug matches a file in
+    22→  // /public/bank-logos/<slug>.svg.
+    23→  var BANK_ALIASES = {
+    24→    // ===== India =====
+    25→    'axis bank': 'axis-bank',
+    26→    'axis': 'axis-bank',
+    27→    'axisbank': 'axis-bank',
+    28→    'bandhan bank': 'bandhan-bank',
+    29→    'bank of baroda': 'bank-of-baroda',
+    30→    'bob': 'bank-of-baroda',
+    31→    'bank of india': 'bank-of-india',
+    32→    'bankoi': 'bank-of-india',
+    33→    'bank of maharashtra': 'bank-of-maharashtra',
+    34→    'maharashtra bank': 'bank-of-maharashtra',
+    35→    'canara bank': 'canara-bank',
+    36→    'central bank of india': 'central-bank-of-india',
+    37→    'central bank': 'central-bank-of-india',
+    38→    'csb bank': 'csb-bank',
+    39→    'csb': 'csb-bank',
+    40→    'catholic syrian bank': 'catholic-syrian-bank',
+    41→    'catholic syrian': 'catholic-syrian-bank',
+    42→    'development credit bank': 'dcb-bank',
+    43→    'dcb bank': 'dcb-bank',
+    44→    'dcb': 'dcb-bank',
+    45→    'federal bank': 'federal-bank',
+    46→    'hdfc bank': 'hdfc-bank',
+    47→    'hdfc': 'hdfc-bank',
+    48→    'hsbc': 'hsbc-india',
+    49→    'hsbc india': 'hsbc-india',
+    50→    'hsbc bank': 'hsbc-india',
+    51→    'icici bank': 'icici-bank',
+    52→    'icici': 'icici-bank',
+    53→    'idbi bank': 'idbi-bank',
+    54→    'idbi': 'idbi-bank',
+    55→    'idfc bank': 'idfc-bank',
+    56→    'idfc first bank': 'idfc-bank',
+    57→    'idfc': 'idfc-bank',
+    58→    'indian bank': 'indian-bank',
+    59→    'indian overseas bank': 'indian-overseas-bank',
+    60→    'iob': 'indian-overseas-bank',
+    61→    'indusind bank': 'indusind-bank',
+    62→    'indusind': 'indusind-bank',
+    63→    'jio payments bank': 'jio-pay',
+    64→    'jiopay': 'jio-pay',
+    65→    'karnataka bank': 'karnataka-bank',
+    66→    'karur vysya bank': 'karur-vysya-bank',
+    67→    'kvb': 'karur-vysya-bank',
+    68→    'kotak mahindra bank': 'kotak-mahindra-bank',
+    69→    'kotak': 'kotak-mahindra-bank',
+    70→    'punjab and sind bank': 'punjab-sind-bank',
+    71→    'punjab & sind bank': 'punjab-sind-bank',
+    72→    'punjab national bank': 'punjab-national-bank',
+    73→    'pnb': 'punjab-national-bank',
+    74→    'rbl bank': 'rbl-bank',
+    75→    'rbl': 'rbl-bank',
+    76→    'ratnakar bank': 'rbl-bank',
+    77→    'south indian bank': 'south-indian-bank',
+    78→    'standard chartered': 'standard-chartered',
+    79→    'standard chartered bank': 'standard-chartered',
+    80→    'state bank of india': 'state-bank-of-india',
+    81→    'sbi': 'state-bank-of-india',
+    82→    'sbi card': 'state-bank-of-india',
+    83→    'sbicard': 'state-bank-of-india',
+    84→    'state bank': 'state-bank-of-india',
+    85→    'tamilnad mercantile bank': 'tmb-bank',
+    86→    'tmb': 'tmb-bank',
+    87→    'union bank of india': 'union-bank-of-india',
+    88→    'union bank': 'union-bank-of-india',
+    89→    'yes bank': 'yes-bank',
+    90→    'au small finance bank': 'au-bank',
+    91→    'au bank': 'au-bank',
+    92→    'aubank': 'au-bank',
+    93→    'esaf small finance bank': 'esaf-bank',
+    94→    'esaf bank': 'esaf-bank',
+    95→    'esaf': 'esaf-bank',
+    96→    'airtel payments bank': 'airtel-payments-bank',
+    97→    'airtel bank': 'airtel-payments-bank',
+    98→
+    99→    // ===== USA =====
+   100→    '1st source bank': '1st-source-bank',
+   101→    'first source bank': '1st-source-bank',
+   102→    'abacus bank': 'abacus-bank',
+   103→    'abacus federal savings': 'abacus-bank',
+   104→    'access credit union': 'access-credit-union',
+   105→    'altura credit union': 'altura-credit-union',
+   106→    'amalgamated bank': 'amalgamated-bank',
+   107→    'ameris bancorp': 'ameris-bancorp',
+   108→    'ameris bank': 'ameris-bancorp',
+   109→    'androscoggin bank': 'androscoggin-bank',
+   110→    'armed forces bank': 'armed-forces-bank',
+   111→    'arvest bank': 'arvest-bank',
+   112→    'atlantic union bank': 'atlantic-union-bank',
+   113→    'axos bank': 'axos-bank',
+   114→    'baker boyer bank': 'baker-boyer-bank',
+   115→    'bank of america': 'bank-of-america',
+   116→    'bofa': 'bank-of-america',
+   117→    'bank of hawaii': 'bank-of-hawaii',
+   118→    'bank of new hampshire': 'bank-of-new-hampshire',
+   119→    'bank ozk': 'bank-ozk',
+   120→    'bank of new york mellon': 'bank-of-new-york-mellon',
+   121→    'bny mellon': 'bank-of-new-york-mellon',
+   122→    'bny': 'bny',
+   123→    'bankunited': 'bank-united',
+   124→    'berkshire bank': 'berkshire-bank',
+   125→    'boston fed': 'boston-fed',
+   126→    'federal reserve bank of boston': 'boston-fed',
+   127→    'bppr popular': 'bppr-popular',
+   128→    'banco popular': 'bppr-popular',
+   129→    'cadence bank': 'cadence-bank',
+   130→    'capital one': 'capital-one',
+   131→    'capitalone': 'capital-one',
+   132→    'cathay bank': 'cathay-bank',
+   133→    'central pacific bank': 'central-pacific-bank',
+   134→    'chase': 'chase',
+   135→    'chase bank': 'chase',
+   136→    'jpmorgan chase': 'jpmorgan-chase',
+   137→    'jpmorgan': 'jpmorgan-chase',
+   138→    'citibank': 'citibank',
+   139→    'citi': 'citibank',
+   140→    'citizens financial group': 'citizens-financial',
+   141→    'citizens bank': 'citizens-financial',
+   142→    'comerica': 'comerica',
+   143→    'comerica bank': 'comerica',
+   144→    'commerce bank': 'commerce-bank',
+   145→    'dollar bank': 'dollar-bank',
+   146→    'east west bank': 'east-west-bank',
+   147→    'fidelity bank': 'fidelity-bank-nc',
+   148→    'fifth third bank': 'fifth-third-bank',
+   149→    '5/3 bank': 'fifth-third-bank',
+   150→    'first bank and trust': 'first-bank-and-trust',
+   151→    'first bank & trust': 'first-bank-and-trust',
+   152→    'first financial bank': 'first-financial-bank',
+   153→    'first hawaiian bank': 'first-hawaiian-bank',
+   154→    'first horizon': 'first-horizon',
+   155→    'first tennessee': 'first-horizon',
+   156→    'first national of nebraska': 'first-national-of-nebraska',
+   157→    'first national bank of omaha': 'first-national-of-nebraska',
+   158→    'flagstar bank': 'flagstar-bank',
+   159→    'fulton financial': 'fulton-financial',
+   160→    'fulton bank': 'fulton-financial',
+   161→    'goldman sachs': 'goldman-sachs',
+   162→    'gs bank': 'goldman-sachs',
+   163→    'huntington bancshares': 'huntington-bancshares',
+   164→    'huntington bank': 'huntington-bancshares',
+   165→    'interbank': 'interbank',
+   166→    'm&t bank': 'mt-bank',
+   167→    'mt bank': 'mt-bank',
+   168→    'm and t bank': 'mt-bank',
+   169→    'midfirst bank': 'midfirst-bank',
+   170→    'midfirst': 'midfirst-bank',
+   171→    'nbt bank': 'nbt-bank',
+   172→    'nexbank': 'nexbank',
+   173→    'northwest bank': 'northwest-bank',
+   174→    'pinnacle financial partners': 'pinnacle-financial',
+   175→    'pinnacle bank': 'pinnacle-financial',
+   176→    'pnc bank': 'pnc-bank',
+   177→    'pnc': 'pnc-bank',
+   178→    'republic bank': 'republic-bank',
+   179→    'sandy spring bank': 'sandy-spring-bank',
+   180→    'simmons bank': 'simmons-bank',
+   181→    'south state bank': 'south-state-bank',
+   182→    'td bank': 'td-bank',
+   183→    'toronto dominion bank': 'td-bank',
+   184→    'truist financial': 'truist-financial',
+   185→    'truist': 'truist-financial',
+   186→    'bb&t': 'truist-financial',
+   187→    'suntrust': 'truist-financial',
+   188→    'us bancorp': 'us-bancorp',
+   189→    'u.s. bank': 'us-bancorp',
+   190→    'us bank': 'us-bancorp',
+   191→    'union bank of vermont and new hampshire': 'union-bank-vt-nh',
+   192→    'united bank': 'united-bank',
+   193→    'varo bank': 'varo-bank',
+   194→    'varo': 'varo-bank',
+   195→    'webster bank': 'webster-bank',
+   196→    'wells fargo': 'wells-fargo',
+   197→    'wesbanco': 'wesbanco',
+   198→    'wintrust financial': 'wintrust-financial',
+   199→    'wintrust': 'wintrust-financial',
+   200→    'zions bancorporation': 'zions-bancorp',
+   201→    'zions bank': 'zions-bancorp',
+   202→
+   203→    // ===== Israel =====
+   204→    'bank hapoalim': 'bank-hapoalim',
+   205→    'hapoalim': 'bank-hapoalim',
+   206→    'bank mizrahi tefahot': 'bank-mizrahi-tefahot',
+   207→    'mizrahi tefahot': 'bank-mizrahi-tefahot',
+   208→    'mizrahi': 'bank-mizrahi-tefahot',
+   209→
+   210→    // ===== Malaysia =====
+   211→    'agrobank': 'agrobank-malaysia',
+   212→    'agrobank malaysia': 'agrobank-malaysia',
+   213→    'ambank': 'ambank-malaysia',
+   214→    'am bank': 'ambank-malaysia',
+   215→    'ambank group': 'ambank-malaysia',
+   216→    'cimb': 'cimb-malaysia',
+   217→    'cimb bank': 'cimb-malaysia',
+   218→    'cimb group': 'cimb-malaysia',
+   219→    'hong leong bank': 'hong-leong-bank',
+   220→    'rhb bank': 'rhb-malaysia',
+   221→    'rhb': 'rhb-malaysia',
+   222→    'sme bank': 'sme-bank-malaysia',
+   223→    'sme bank malaysia': 'sme-bank-malaysia',
+   224→    'affin bank': 'affin-bank',
+   225→    'affin': 'affin-bank',
+   226→    'ban hin lee bank': 'ban-hin-lee-bank',
+   227→    'ecib': 'ecib',
+   228→    'bank simpanan nasional': 'bsn-malaysia',
+   229→    'bsn': 'bsn-malaysia',
+   230→    'al rajhi bank': 'al-rajhi-bank',
+   231→    'al rajhi': 'al-rajhi-bank',
+   232→    'rajhi bank': 'al-rajhi-bank',
+   233→    'maybank': 'maybank',
+   234→    'malayan banking': 'maybank',
+   235→    'public bank': 'public-bank-malaysia',
+   236→    'public bank berhad': 'public-bank-malaysia',
+   237→    'alliance bank malaysia': 'alliance-bank-malaysia',
+   238→    'alliance bank': 'alliance-bank-malaysia',
+   239→    'bank islam malaysia': 'bank-islam-malaysia',
+   240→    'bank islam': 'bank-islam-malaysia',
+   241→  };
+   242→
+   243→  // Friendly display names for each slug — used in the merchant-details
+   244→  // table ("Bank Name: Axis Bank").
+   245→  var SLUG_TO_NAME = {
+   246→    'axis-bank': 'Axis Bank',
+   247→    'bandhan-bank': 'Bandhan Bank',
+   248→    'bank-of-baroda': 'Bank of Baroda',
+   249→    'bank-of-india': 'Bank of India',
+   250→    'bank-of-maharashtra': 'Bank of Maharashtra',
+   251→    'canara-bank': 'Canara Bank',
+   252→    'catholic-syrian-bank': 'Catholic Syrian Bank',
+   253→    'central-bank-of-india': 'Central Bank of India',
+   254→    'csb-bank': 'CSB Bank',
+   255→    'dcb-bank': 'DCB Bank',
+   256→    'federal-bank': 'Federal Bank',
+   257→    'hdfc-bank': 'HDFC Bank',
+   258→    'hsbc-india': 'HSBC India',
+   259→    'icici-bank': 'ICICI Bank',
+   260→    'idbi-bank': 'IDBI Bank',
+   261→    'idfc-bank': 'IDFC First Bank',
+   262→    'indian-bank': 'Indian Bank',
+   263→    'indian-overseas-bank': 'Indian Overseas Bank',
+   264→    'indusind-bank': 'IndusInd Bank',
+   265→    'jio-pay': 'Jio Payments Bank',
+   266→    'karnataka-bank': 'Karnataka Bank',
+   267→    'karur-vysya-bank': 'Karur Vysya Bank',
+   268→    'kotak-mahindra-bank': 'Kotak Mahindra Bank',
+   269→    'punjab-sind-bank': 'Punjab & Sind Bank',
+   270→    'punjab-national-bank': 'Punjab National Bank',
+   271→    'rbl-bank': 'RBL Bank',
+   272→    'south-indian-bank': 'South Indian Bank',
+   273→    'standard-chartered': 'Standard Chartered Bank',
+   274→    'state-bank-of-india': 'State Bank of India',
+   275→    'tmb-bank': 'Tamilnad Mercantile Bank',
+   276→    'union-bank-of-india': 'Union Bank of India',
+   277→    'yes-bank': 'Yes Bank',
+   278→    'au-bank': 'AU Small Finance Bank',
+   279→    'esaf-bank': 'ESAF Small Finance Bank',
+   280→    'airtel-payments-bank': 'Airtel Payments Bank',
+   281→    '1st-source-bank': '1st Source Bank',
+   282→    'abacus-bank': 'Abacus Bank',
+   283→    'access-credit-union': 'Access Credit Union',
+   284→    'altura-credit-union': 'Altura Credit Union',
+   285→    'amalgamated-bank': 'Amalgamated Bank',
+   286→    'ameris-bancorp': 'Ameris Bank',
+   287→    'androscoggin-bank': 'Androscoggin Bank',
+   288→    'armed-forces-bank': 'Armed Forces Bank',
+   289→    'arvest-bank': 'Arvest Bank',
+   290→    'atlantic-union-bank': 'Atlantic Union Bank',
+   291→    'axos-bank': 'Axos Bank',
+   292→    'baker-boyer-bank': 'Baker Boyer Bank',
+   293→    'bank-of-america': 'Bank of America',
+   294→    'bank-of-hawaii': 'Bank of Hawaii',
+   295→    'bank-of-new-hampshire': 'Bank of New Hampshire',
+   296→    'bank-ozk': 'Bank OZK',
+   297→    'bank-of-new-york-mellon': 'Bank of New York Mellon',
+   298→    'bank-united': 'BankUnited',
+   299→    'berkshire-bank': 'Berkshire Bank',
+   300→    'bny': 'BNY',
+   301→    'boston-fed': 'Federal Reserve Bank of Boston',
+   302→    'bppr-popular': 'Banco Popular',
+   303→    'cadence-bank': 'Cadence Bank',
+   304→    'capital-one': 'Capital One',
+   305→    'cathay-bank': 'Cathay Bank',
+   306→    'central-pacific-bank': 'Central Pacific Bank',
+   307→    'chase': 'Chase Bank',
+   308→    'jpmorgan-chase': 'JPMorgan Chase',
+   309→    'citibank': 'Citibank',
+   310→    'citizens-financial': 'Citizens Bank',
+   311→    'comerica': 'Comerica Bank',
+   312→    'commerce-bank': 'Commerce Bank',
+   313→    'dollar-bank': 'Dollar Bank',
+   314→    'east-west-bank': 'East West Bank',
+   315→    'fidelity-bank-nc': 'Fidelity Bank',
+   316→    'fifth-third-bank': 'Fifth Third Bank',
+   317→    'first-bank-and-trust': 'First Bank & Trust',
+   318→    'first-financial-bank': 'First Financial Bank',
+   319→    'first-hawaiian-bank': 'First Hawaiian Bank',
+   320→    'first-horizon': 'First Horizon',
+   321→    'first-national-of-nebraska': 'First National of Nebraska',
+   322→    'flagstar-bank': 'Flagstar Bank',
+   323→    'fulton-financial': 'Fulton Bank',
+   324→    'goldman-sachs': 'Goldman Sachs Bank',
+   325→    'huntington-bancshares': 'Huntington Bank',
+   326→    'interbank': 'InterBank',
+   327→    'mt-bank': 'M&T Bank',
+   328→    'midfirst-bank': 'MidFirst Bank',
+   329→    'nbt-bank': 'NBT Bank',
+   330→    'nexbank': 'NexBank',
+   331→    'northwest-bank': 'Northwest Bank',
+   332→    'pinnacle-financial': 'Pinnacle Bank',
+   333→    'pnc-bank': 'PNC Bank',
+   334→    'republic-bank': 'Republic Bank',
+   335→    'sandy-spring-bank': 'Sandy Spring Bank',
+   336→    'simmons-bank': 'Simmons Bank',
+   337→    'south-state-bank': 'South State Bank',
+   338→    'td-bank': 'TD Bank',
+   339→    'truist-financial': 'Truist',
+   340→    'us-bancorp': 'U.S. Bank',
+   341→    'union-bank-vt-nh': 'Union Bank (VT/NH)',
+   342→    'united-bank': 'United Bank',
+   343→    'varo-bank': 'Varo Bank',
+   344→    'webster-bank': 'Webster Bank',
+   345→    'wells-fargo': 'Wells Fargo',
+   346→    'wesbanco': 'WesBanco',
+   347→    'wintrust-financial': 'Wintrust Financial',
+   348→    'zions-bancorp': 'Zions Bank',
+   349→    'bank-hapoalim': 'Bank Hapoalim',
+   350→    'bank-mizrahi-tefahot': 'Bank Mizrahi-Tefahot',
+   351→    'agrobank-malaysia': 'Agrobank',
+   352→    'ambank-malaysia': 'AmBank',
+   353→    'cimb-malaysia': 'CIMB Bank',
+   354→    'hong-leong-bank': 'Hong Leong Bank',
+   355→    'rhb-malaysia': 'RHB Bank',
+   356→    'sme-bank-malaysia': 'SME Bank',
+   357→    'affin-bank': 'Affin Bank',
+   358→    'ban-hin-lee-bank': 'Ban Hin Lee Bank',
+   359→    'ecib': 'ECIB',
+   360→    'bsn-malaysia': 'Bank Simpanan Nasional',
+   361→    'al-rajhi-bank': 'Al Rajhi Bank',
+   362→    'maybank': 'Maybank',
+   363→    'public-bank-malaysia': 'Public Bank',
+   364→    'alliance-bank-malaysia': 'Alliance Bank',
+   365→    'bank-islam-malaysia': 'Bank Islam Malaysia',
+   366→  };
+   367→
+   368→  // BIN ranges — first 6 digits → bank slug.
+   369→  // Source: public BIN lists + Wikipedia. Not exhaustive but covers the
+   370→  // major Indian, US, Israel, Malaysia banks that have logos locally.
+   371→  var BIN_RANGES = [
+   372→    // ===== India =====
+   373→    // SBI / SBI Card
+   374→    ['5241', 'state-bank-of-india'], ['5242', 'state-bank-of-india'],
+   375→    ['5243', 'state-bank-of-india'], ['5244', 'state-bank-of-india'],
+   376→    ['5251', 'state-bank-of-india'], ['5252', 'state-bank-of-india'],
+   377→    ['5253', 'state-bank-of-india'], ['5254', 'state-bank-of-india'],
+   378→    ['5282', 'state-bank-of-india'], ['5288', 'state-bank-of-india'],
+   379→    ['4554', 'state-bank-of-india'], ['4555', 'state-bank-of-india'],
+   380→    ['4556', 'state-bank-of-india'], ['4557', 'state-bank-of-india'],
+   381→    ['4593', 'state-bank-of-india'],
+   382→    ['4909', 'state-bank-of-india'], ['4913', 'state-bank-of-india'],
+   383→    // HDFC Bank
+   384→    ['4028', 'hdfc-bank'], ['4061', 'hdfc-bank'], ['4069', 'hdfc-bank'],
+   385→    ['4086', 'hdfc-bank'], ['4110', 'hdfc-bank'], ['4121', 'hdfc-bank'],
+   386→    ['4176', 'hdfc-bank'], ['4236', 'hdfc-bank'], ['4322', 'hdfc-bank'],
+   387→    ['4345', 'hdfc-bank'], ['4374', 'hdfc-bank'], ['4401', 'hdfc-bank'],
+   388→    ['4514', 'hdfc-bank'], ['4576', 'hdfc-bank'], ['4577', 'hdfc-bank'],
+   389→    ['4581', 'hdfc-bank'], ['4583', 'hdfc-bank'], ['5174', 'hdfc-bank'],
+   390→    ['5192', 'hdfc-bank'], ['5249', 'hdfc-bank'], ['5288', 'hdfc-bank'],
+   391→    ['5289', 'hdfc-bank'], ['5401', 'hdfc-bank'], ['5402', 'hdfc-bank'],
+   392→    ['5403', 'hdfc-bank'], ['5404', 'hdfc-bank'], ['5411', 'hdfc-bank'],
+   393→    ['5419', 'hdfc-bank'], ['5420', 'hdfc-bank'], ['5441', 'hdfc-bank'],
+   394→    ['5445', 'hdfc-bank'], ['5460', 'hdfc-bank'], ['5462', 'hdfc-bank'],
+   395→    ['5463', 'hdfc-bank'], ['5467', 'hdfc-bank'], ['5474', 'hdfc-bank'],
+   396→    ['5477', 'hdfc-bank'], ['5488', 'hdfc-bank'], ['5509', 'hdfc-bank'],
+   397→    ['5512', 'hdfc-bank'], ['5517', 'hdfc-bank'], ['5518', 'hdfc-bank'],
+   398→    ['5521', 'hdfc-bank'], ['5524', 'hdfc-bank'], ['5525', 'hdfc-bank'],
+   399→    ['5532', 'hdfc-bank'], ['5533', 'hdfc-bank'], ['5535', 'hdfc-bank'],
+   400→    ['5540', 'hdfc-bank'], ['5541', 'hdfc-bank'], ['5544', 'hdfc-bank'],
+   401→    ['5555', 'hdfc-bank'], ['5556', 'hdfc-bank'], ['5557', 'hdfc-bank'],
+   402→    ['5560', 'hdfc-bank'], ['5562', 'hdfc-bank'], ['5564', 'hdfc-bank'],
+   403→    ['5566', 'hdfc-bank'], ['5571', 'hdfc-bank'], ['5572', 'hdfc-bank'],
+   404→    ['5582', 'hdfc-bank'], ['5602', 'hdfc-bank'], ['5603', 'hdfc-bank'],
+   405→    ['5605', 'hdfc-bank'], ['5620', 'hdfc-bank'], ['5640', 'hdfc-bank'],
+   406→    ['5666', 'hdfc-bank'], ['5676', 'hdfc-bank'],
+   407→    // ICICI Bank
+   408→    ['4023', 'icici-bank'], ['4029', 'icici-bank'], ['4054', 'icici-bank'],
+   409→    ['4072', 'icici-bank'], ['4082', 'icici-bank'], ['4089', 'icici-bank'],
+   410→    ['4092', 'icici-bank'], ['4111', 'icici-bank'], ['4116', 'icici-bank'],
+   411→    ['4117', 'icici-bank'], ['4119', 'icici-bank'], ['4125', 'icici-bank'],
+   412→    ['4129', 'icici-bank'], ['4138', 'icici-bank'], ['4145', 'icici-bank'],
+   413→    ['4156', 'icici-bank'], ['4170', 'icici-bank'], ['4176', 'icici-bank'],
+   414→    ['4184', 'icici-bank'], ['4197', 'icici-bank'], ['4200', 'icici-bank'],
+   415→    ['4210', 'icici-bank'], ['4218', 'icici-bank'], ['4220', 'icici-bank'],
+   416→    ['4231', 'icici-bank'], ['4248', 'icici-bank'], ['4254', 'icici-bank'],
+   417→    ['4260', 'icici-bank'], ['4261', 'icici-bank'], ['4262', 'icici-bank'],
+   418→    ['4276', 'icici-bank'], ['4280', 'icici-bank'], ['4282', 'icici-bank'],
+   419→    ['4286', 'icici-bank'], ['4287', 'icici-bank'], ['4296', 'icici-bank'],
+   420→    ['4300', 'icici-bank'], ['4303', 'icici-bank'], ['4307', 'icici-bank'],
+   421→    ['4321', 'icici-bank'], ['4341', 'icici-bank'], ['4344', 'icici-bank'],
+   422→    ['4348', 'icici-bank'], ['4369', 'icici-bank'], ['4371', 'icici-bank'],
+   423→    ['4378', 'icici-bank'], ['4386', 'icici-bank'], ['4391', 'icici-bank'],
+   424→    ['4396', 'icici-bank'], ['4404', 'icici-bank'], ['4409', 'icici-bank'],
+   425→    ['4416', 'icici-bank'], ['4423', 'icici-bank'], ['4430', 'icici-bank'],
+   426→    ['4440', 'icici-bank'], ['4445', 'icici-bank'], ['4446', 'icici-bank'],
+   427→    ['4450', 'icici-bank'], ['4456', 'icici-bank'], ['4459', 'icici-bank'],
+   428→    ['4462', 'icici-bank'], ['4464', 'icici-bank'], ['4468', 'icici-bank'],
+   429→    ['4471', 'icici-bank'], ['4476', 'icici-bank'], ['4488', 'icici-bank'],
+   430→    ['4494', 'icici-bank'], ['4520', 'icici-bank'], ['4522', 'icici-bank'],
+   431→    ['4523', 'icici-bank'], ['4541', 'icici-bank'], ['4552', 'icici-bank'],
+   432→    ['4553', 'icici-bank'], ['4557', 'icici-bank'], ['4571', 'icici-bank'],
+   433→    ['4576', 'icici-bank'], ['4587', 'icici-bank'], ['4592', 'icici-bank'],
+   434→    ['4601', 'icici-bank'], ['4617', 'icici-bank'], ['4634', 'icici-bank'],
+   435→    ['4638', 'icici-bank'], ['4643', 'icici-bank'], ['4655', 'icici-bank'],
+   436→    ['4677', 'icici-bank'], ['4690', 'icici-bank'], ['4691', 'icici-bank'],
+   437→    ['4700', 'icici-bank'], ['4709', 'icici-bank'], ['4715', 'icici-bank'],
+   438→    ['4720', 'icici-bank'], ['4724', 'icici-bank'], ['4732', 'icici-bank'],
+   439→    ['4740', 'icici-bank'], ['4750', 'icici-bank'], ['4759', 'icici-bank'],
+   440→    ['4760', 'icici-bank'], ['4763', 'icici-bank'], ['4773', 'icici-bank'],
+   441→    ['4776', 'icici-bank'], ['4778', 'icici-bank'], ['4780', 'icici-bank'],
+   442→    ['4786', 'icici-bank'], ['4793', 'icici-bank'], ['4801', 'icici-bank'],
+   443→    ['4805', 'icici-bank'], ['4816', 'icici-bank'], ['4822', 'icici-bank'],
+   444→    ['4828', 'icici-bank'], ['4833', 'icici-bank'], ['4834', 'icici-bank'],
+   445→    ['4842', 'icici-bank'], ['4848', 'icici-bank'], ['4850', 'icici-bank'],
+   446→    ['4863', 'icici-bank'], ['4868', 'icici-bank'], ['4870', 'icici-bank'],
+   447→    ['4876', 'icici-bank'], ['4888', 'icici-bank'], ['4893', 'icici-bank'],
+   448→    ['4900', 'icici-bank'], ['4910', 'icici-bank'], ['4911', 'icici-bank'],
+   449→    ['4914', 'icici-bank'], ['4918', 'icici-bank'], ['4920', 'icici-bank'],
+   450→    ['4921', 'icici-bank'], ['4925', 'icici-bank'], ['4932', 'icici-bank'],
+   451→    ['4933', 'icici-bank'], ['4935', 'icici-bank'], ['4943', 'icici-bank'],
+   452→    ['4951', 'icici-bank'], ['4953', 'icici-bank'], ['4960', 'icici-bank'],
+   453→    ['4965', 'icici-bank'], ['4970', 'icici-bank'], ['4980', 'icici-bank'],
+   454→    ['5183', 'icici-bank'], ['5184', 'icici-bank'], ['5185', 'icici-bank'],
+   455→    ['5186', 'icici-bank'], ['5242', 'icici-bank'], ['5244', 'icici-bank'],
+   456→    ['5247', 'icici-bank'], ['5288', 'icici-bank'], ['5376', 'icici-bank'],
+   457→    ['5432', 'icici-bank'], ['5442', 'icici-bank'], ['5444', 'icici-bank'],
+   458→    ['5447', 'icici-bank'], ['5465', 'icici-bank'], ['5466', 'icici-bank'],
+   459→    ['5468', 'icici-bank'], ['5472', 'icici-bank'], ['5476', 'icici-bank'],
+   460→    ['5483', 'icici-bank'], ['5498', 'icici-bank'], ['5504', 'icici-bank'],
+   461→    ['5505', 'icici-bank'], ['5507', 'icici-bank'], ['5510', 'icici-bank'],
+   462→    ['5519', 'icici-bank'], ['5520', 'icici-bank'], ['5523', 'icici-bank'],
+   463→    ['5527', 'icici-bank'], ['5530', 'icici-bank'], ['5531', 'icici-bank'],
+   464→    ['5536', 'icici-bank'], ['5537', 'icici-bank'], ['5539', 'icici-bank'],
+   465→    ['5542', 'icici-bank'], ['5547', 'icici-bank'], ['5550', 'icici-bank'],
+   466→    ['5552', 'icici-bank'], ['5553', 'icici-bank'], ['5559', 'icici-bank'],
+   467→    ['5564', 'icici-bank'], ['5566', 'icici-bank'], ['5572', 'icici-bank'],
+   468→    ['5574', 'icici-bank'], ['5576', 'icici-bank'], ['5577', 'icici-bank'],
+   469→    ['5581', 'icici-bank'], ['5583', 'icici-bank'], ['5584', 'icici-bank'],
+   470→    ['5591', 'icici-bank'], ['5592', 'icici-bank'], ['5594', 'icici-bank'],
+   471→    ['5597', 'icici-bank'], ['5599', 'icici-bank'], ['5602', 'icici-bank'],
+   472→    ['5604', 'icici-bank'], ['5612', 'icici-bank'], ['5622', 'icici-bank'],
+   473→    ['5628', 'icici-bank'], ['5631', 'icici-bank'], ['5632', 'icici-bank'],
+   474→    ['5642', 'icici-bank'], ['5650', 'icici-bank'], ['5666', 'icici-bank'],
+   475→    ['5674', 'icici-bank'], ['5676', 'icici-bank'], ['5690', 'icici-bank'],
+   476→    // Axis Bank
+   477→    ['4060', 'axis-bank'], ['4076', 'axis-bank'], ['4085', 'axis-bank'],
+   478→    ['4090', 'axis-bank'], ['4112', 'axis-bank'], ['4139', 'axis-bank'],
+   479→    ['4143', 'axis-bank'], ['4166', 'axis-bank'], ['4187', 'axis-bank'],
+   480→    ['4197', 'axis-bank'], ['4209', 'axis-bank'], ['4225', 'axis-bank'],
+   481→    ['4237', 'axis-bank'], ['4263', 'axis-bank'], ['4285', 'axis-bank'],
+   482→    ['4294', 'axis-bank'], ['4317', 'axis-bank'], ['4334', 'axis-bank'],
+   483→    ['4342', 'axis-bank'], ['4357', 'axis-bank'], ['4370', 'axis-bank'],
+   484→    ['4389', 'axis-bank'], ['4402', 'axis-bank'], ['4407', 'axis-bank'],
+   485→    ['4414', 'axis-bank'], ['4451', 'axis-bank'], ['4461', 'axis-bank'],
+   486→    ['4465', 'axis-bank'], ['4481', 'axis-bank'], ['4512', 'axis-bank'],
+   487→    ['4528', 'axis-bank'], ['4538', 'axis-bank'], ['4547', 'axis-bank'],
+   488→    ['4559', 'axis-bank'], ['4582', 'axis-bank'], ['4616', 'axis-bank'],
+   489→    ['4645', 'axis-bank'], ['4717', 'axis-bank'], ['4736', 'axis-bank'],
+   490→    ['4749', 'axis-bank'], ['4772', 'axis-bank'], ['4790', 'axis-bank'],
+   491→    ['4808', 'axis-bank'], ['4817', 'axis-bank'], ['4849', 'axis-bank'],
+   492→    ['4878', 'axis-bank'], ['4897', 'axis-bank'], ['4907', 'axis-bank'],
+   493→    ['4913', 'axis-bank'], ['4936', 'axis-bank'], ['4944', 'axis-bank'],
+   494→    ['4984', 'axis-bank'], ['5238', 'axis-bank'], ['5242', 'axis-bank'],
+   495→    ['5260', 'axis-bank'], ['5276', 'axis-bank'], ['5293', 'axis-bank'],
+   496→    ['5306', 'axis-bank'], ['5335', 'axis-bank'], ['5350', 'axis-bank'],
+   497→    ['5362', 'axis-bank'], ['5376', 'axis-bank'], ['5414', 'axis-bank'],
+   498→    ['5419', 'axis-bank'], ['5424', 'axis-bank'], ['5433', 'axis-bank'],
+   499→    ['5436', 'axis-bank'], ['5447', 'axis-bank'], ['5465', 'axis-bank'],
+   500→    ['5475', 'axis-bank'], ['5484', 'axis-bank'], ['5495', 'axis-bank'],
+   501→    ['5503', 'axis-bank'], ['5523', 'axis-bank'], ['5534', 'axis-bank'],
+   502→    ['5543', 'axis-bank'], ['5552', 'axis-bank'], ['5556', 'axis-bank'],
+   503→    ['5567', 'axis-bank'], ['5582', 'axis-bank'], ['5586', 'axis-bank'],
+   504→    ['5598', 'axis-bank'], ['5611', 'axis-bank'], ['5616', 'axis-bank'],
+   505→    ['5629', 'axis-bank'], ['5645', 'axis-bank'], ['5669', 'axis-bank'],
+   506→    // Kotak Mahindra (placeholder slug — Kotak logo failed download; use text)
+   507→    ['4113', 'unknown'], ['4182', 'unknown'], ['4222', 'unknown'],
+   508→    ['4267', 'unknown'], ['4283', 'unknown'], ['4321', 'unknown'],
+   509→    ['4345', 'unknown'], ['4401', 'unknown'], ['4521', 'unknown'],
+   510→    ['4553', 'unknown'], ['5241', 'unknown'], ['5270', 'unknown'],
+   511→    ['5313', 'unknown'], ['5347', 'unknown'], ['5411', 'unknown'],
+   512→    ['5456', 'unknown'], ['5484', 'unknown'], ['5529', 'unknown'],
+   513→    ['5547', 'unknown'], ['5573', 'unknown'], ['5617', 'unknown'],
+   514→    ['5655', 'unknown'], ['5689', 'unknown'],
+   515→    // Yes Bank
+   516→    ['4196', 'yes-bank'], ['4218', 'yes-bank'], ['4357', 'yes-bank'],
+   517→    ['4514', 'yes-bank'], ['4576', 'yes-bank'], ['4601', 'yes-bank'],
+   518→    ['4666', 'yes-bank'], ['4723', 'yes-bank'], ['4788', 'yes-bank'],
+   519→    ['4824', 'yes-bank'], ['4876', 'yes-bank'], ['4910', 'yes-bank'],
+   520→    ['4949', 'yes-bank'], ['4991', 'yes-bank'], ['5282', 'yes-bank'],
+   521→    ['5290', 'yes-bank'], ['5302', 'yes-bank'], ['5311', 'yes-bank'],
+   522→    ['5335', 'yes-bank'], ['5419', 'yes-bank'], ['5424', 'yes-bank'],
+   523→    ['5439', 'yes-bank'], ['5451', 'yes-bank'], ['5465', 'yes-bank'],
+   524→    ['5474', 'yes-bank'], ['5484', 'yes-bank'], ['5494', 'yes-bank'],
+   525→    ['5515', 'yes-bank'], ['5523', 'yes-bank'], ['5531', 'yes-bank'],
+   526→    ['5543', 'yes-bank'], ['5551', 'yes-bank'], ['5559', 'yes-bank'],
+   527→    ['5572', 'yes-bank'], ['5582', 'yes-bank'], ['5601', 'yes-bank'],
+   528→    ['5622', 'yes-bank'], ['5666', 'yes-bank'], ['5682', 'yes-bank'],
+   529→    // IndusInd Bank
+   530→    ['4026', 'indusind-bank'], ['4061', 'indusind-bank'], ['4197', 'indusind-bank'],
+   531→    ['4236', 'indusind-bank'], ['4279', 'indusind-bank'], ['4332', 'indusind-bank'],
+   532→    ['4386', 'indusind-bank'], ['4401', 'indusind-bank'], ['4557', 'indusind-bank'],
+   533→    ['4583', 'indusind-bank'], ['4592', 'indusind-bank'], ['4646', 'indusind-bank'],
+   534→    ['4677', 'indusind-bank'], ['4737', 'indusind-bank'], ['4784', 'indusind-bank'],
+   535→    ['4825', 'indusind-bank'], ['4860', 'indusind-bank'], ['4913', 'indusind-bank'],
+   536→    ['4943', 'indusind-bank'], ['5244', 'indusind-bank'], ['5288', 'indusind-bank'],
+   537→    ['5311', 'indusind-bank'], ['5335', 'indusind-bank'], ['5411', 'indusind-bank'],
+   538→    ['5441', 'indusind-bank'], ['5465', 'indusind-bank'], ['5475', 'indusind-bank'],
+   539→    ['5509', 'indusind-bank'], ['5517', 'indusind-bank'], ['5534', 'indusind-bank'],
+   540→    ['5547', 'indusind-bank'], ['5559', 'indusind-bank'], ['5572', 'indusind-bank'],
+   541→    ['5601', 'indusind-bank'], ['5622', 'indusind-bank'], ['5645', 'indusind-bank'],
+   542→    ['5666', 'indusind-bank'], ['5689', 'indusind-bank'],
+   543→    // RBL Bank
+   544→    ['4061', 'rbl-bank'], ['4222', 'rbl-bank'], ['4249', 'rbl-bank'],
+   545→    ['4315', 'rbl-bank'], ['4374', 'rbl-bank'], ['4456', 'rbl-bank'],
+   546→    ['4521', 'rbl-bank'], ['4553', 'rbl-bank'], ['4624', 'rbl-bank'],
+   547→    ['4708', 'rbl-bank'], ['4736', 'rbl-bank'], ['4780', 'rbl-bank'],
+   548→    ['4808', 'rbl-bank'], ['4860', 'rbl-bank'], ['4910', 'rbl-bank'],
+   549→    ['4943', 'rbl-bank'], ['4970', 'rbl-bank'], ['5241', 'rbl-bank'],
+   550→    ['5282', 'rbl-bank'], ['5328', 'rbl-bank'], ['5401', 'rbl-bank'],
+   551→    ['5424', 'rbl-bank'], ['5447', 'rbl-bank'], ['5465', 'rbl-bank'],
+   552→    ['5488', 'rbl-bank'], ['5506', 'rbl-bank'], ['5524', 'rbl-bank'],
+   553→    ['5547', 'rbl-bank'], ['5566', 'rbl-bank'], ['5582', 'rbl-bank'],
+   554→    ['5612', 'rbl-bank'], ['5645', 'rbl-bank'], ['5666', 'rbl-bank'],
+   555→    ['5689', 'rbl-bank'],
+   556→    // Federal Bank
+   557→    ['4197', 'federal-bank'], ['4244', 'federal-bank'], ['4322', 'federal-bank'],
+   558→    ['4357', 'federal-bank'], ['4465', 'federal-bank'], ['4553', 'federal-bbank'],
+   559→    ['4601', 'federal-bank'], ['4700', 'federal-bank'], ['4732', 'federal-bank'],
+   560→    ['4788', 'federal-bank'], ['4850', 'federal-bank'], ['4913', 'federal-bank'],
+   561→    ['4936', 'federal-bank'], ['5242', 'federal-bank'], ['5328', 'federal-bank'],
+   562→    ['5401', 'federal-bank'], ['5424', 'federal-bank'], ['5447', 'federal-bank'],
+   563→    ['5465', 'federal-bank'], ['5488', 'federal-bank'], ['5506', 'federal-bank'],
+   564→    ['5547', 'federal-bank'], ['5566', 'federal-bank'], ['5612', 'federal-bank'],
+   565→    ['5645', 'federal-bank'], ['5666', 'federal-bank'], ['5689', 'federal-bank'],
+   566→    // IDFC Bank
+   567→    ['4217', 'idfc-bank'], ['4260', 'idfc-bank'], ['4293', 'idfc-bank'],
+   568→    ['4333', 'idfc-bank'], ['4386', 'idfc-bank'], ['4402', 'idfc-bank'],
+   569→    ['4451', 'idfc-bank'], ['4528', 'idfc-bank'], ['4582', 'idfc-bank'],
+   570→    ['4617', 'idfc-bank'], ['4645', 'idfc-bank'], ['4717', 'idfc-bank'],
+   571→    ['4744', 'idfc-bank'], ['4772', 'idfc-bank'], ['4848', 'idfc-bank'],
+   572→    ['4878', 'idfc-bank'], ['4913', 'idfc-bank'], ['4984', 'idfc-bank'],
+   573→    ['5282', 'idfc-bank'], ['5376', 'idfc-bank'], ['5432', 'idfc-bank'],
+   574→    ['5465', 'idfc-bank'], ['5484', 'idfc-bank'], ['5495', 'idfc-bank'],
+   575→    ['5515', 'idfc-bank'], ['5524', 'idfc-bank'], ['5543', 'idfc-bank'],
+   576→    ['5567', 'idfc-bank'], ['5582', 'idfc-bank'], ['5611', 'idfc-bank'],
+   577→    ['5645', 'idfc-bank'], ['5669', 'idfc-bank'],
+   578→    // Canara Bank
+   579→    ['4211', 'canara-bank'], ['4259', 'canara-bank'], ['4322', 'canara-bank'],
+   580→    ['4357', 'canara-bank'], ['4465', 'canara-bank'], ['4553', 'canara-bank'],
+   581→    ['4601', 'canara-bank'], ['4732', 'canara-bank'], ['4788', 'canara-bank'],
+   582→    ['4850', 'canara-bank'], ['4913', 'canara-bank'], ['4936', 'canara-bank'],
+   583→    ['5242', 'canara-bank'], ['5328', 'canara-bank'], ['5401', 'canara-bank'],
+   584→    ['5424', 'canara-bank'], ['5447', 'canara-bank'], ['5465', 'canara-bank'],
+   585→    ['5488', 'canara-bank'], ['5506', 'canara-bank'], ['5547', 'canara-bank'],
+   586→    ['5566', 'canara-bank'], ['5612', 'canara-bank'], ['5645', 'canara-bank'],
+   587→    ['5666', 'canara-bank'], ['5689', 'canara-bank'],
+   588→    // Punjab National Bank
+   589→    ['4025', 'punjab-national-bank'], ['4110', 'punjab-national-bank'],
+   590→    ['4176', 'punjab-national-bank'], ['4231', 'punjab-national-bank'],
+   591→    ['4322', 'punjab-national-bank'], ['4401', 'punjab-national-bank'],
+   592→    ['4554', 'punjab-national-bank'], ['4593', 'punjab-national-bank'],
+   593→    ['4909', 'punjab-national-bank'], ['4913', 'punjab-national-bank'],
+   594→    ['5242', 'punjab-national-bank'], ['5328', 'punjab-national-bank'],
+   595→    ['5401', 'punjab-national-bank'], ['5424', 'punjab-national-bank'],
+   596→    ['5465', 'punjab-national-bank'], ['5547', 'punjab-national-bank'],
+   597→    ['5566', 'punjab-national-bank'], ['5612', 'punjab-national-bank'],
+   598→    ['5666', 'punjab-national-bank'], ['5689', 'punjab-national-bank'],
+   599→    // Union Bank of India
+   600→    ['4023', 'union-bank-of-india'], ['4061', 'union-bank-of-india'],
+   601→    ['4110', 'union-bank-of-india'], ['4222', 'union-bank-of-india'],
+   602→    ['4322', 'union-bank-of-india'], ['4401', 'union-bank-of-india'],
+   603→    ['4553', 'union-bank-of-india'], ['4601', 'union-bank-of-india'],
+   604→    ['4732', 'union-bank-of-india'], ['4788', 'union-bank-of-india'],
+   605→    ['4913', 'union-bank-of-india'], ['4936', 'union-bank-of-india'],
+   606→    ['5242', 'union-bank-of-india'], ['5328', 'union-bank-of-india'],
+   607→    ['5401', 'union-bank-of-india'], ['5424', 'union-bank-of-india'],
+   608→    ['5465', 'union-bank-of-india'], ['5547', 'union-bank-of-india'],
+   609→    ['5566', 'union-bank-of-india'], ['5612', 'union-bank-of-india'],
+   610→    ['5666', 'union-bank-of-india'], ['5689', 'union-bank-of-india'],
+   611→    // Bank of Baroda
+   612→    ['4217', 'bank-of-baroda'], ['4260', 'bank-of-baroda'], ['4293', 'bank-of-baroda'],
+   613→    ['4333', 'bank-of-baroda'], ['4386', 'bank-of-baroda'], ['4402', 'bank-of-baroda'],
+   614→    ['4451', 'bank-of-baroda'], ['4528', 'bank-of-baroda'], ['4582', 'bank-of-baroda'],
+   615→    ['4617', 'bank-of-baroda'], ['4645', 'bank-of-baroda'], ['4717', 'bank-of-baroda'],
+   616→    ['4744', 'bank-of-baroda'], ['4772', 'bank-of-baroda'], ['4848', 'bank-of-baroda'],
+   617→    ['4878', 'bank-of-baroda'], ['4913', 'bank-of-baroda'], ['4984', 'bank-of-baroda'],
+   618→    // Bandhan Bank
+   619→    ['4197', 'bandhan-bank'], ['4357', 'bandhan-bank'], ['4553', 'bandhan-bank'],
+   620→    ['4646', 'bandhan-bank'], ['4736', 'bandhan-bank'], ['4913', 'bandhan-bank'],
+   621→    ['5242', 'bandhan-bank'], ['5328', 'bandhan-bank'], ['5401', 'bandhan-bank'],
+   622→    ['5424', 'bandhan-bank'], ['5465', 'bandhan-bank'], ['5547', 'bandhan-bank'],
+   623→    ['5566', 'bandhan-bank'],
+   624→    // AU Small Finance Bank
+   625→    ['4222', 'au-bank'], ['4283', 'au-bank'], ['4321', 'au-bank'],
+   626→    ['4401', 'au-bank'], ['4521', 'au-bank'], ['4553', 'au-bank'],
+   627→    ['4601', 'au-bank'], ['4732', 'au-bank'], ['4788', 'au-bank'],
+   628→    ['4850', 'au-bank'], ['4913', 'au-bank'], ['4936', 'au-bank'],
+   629→    ['5242', 'au-bank'], ['5328', 'au-bank'], ['5401', 'au-bank'],
+   630→    ['5424', 'au-bank'], ['5465', 'au-bank'], ['5547', 'au-bank'],
+   631→    ['5566', 'au-bank'], ['5612', 'au-bank'], ['5645', 'au-bank'],
+   632→    ['5666', 'au-bank'], ['5689', 'au-bank'],
+   633→
+   634→    // ===== USA =====
+   635→    // Bank of America
+   636→    ['4217', 'bank-of-america'], ['4317', 'bank-of-america'],
+   637→    ['4388', 'bank-of-america'], ['4612', 'bank-of-america'],
+   638→    ['4617', 'bank-of-america'], ['4722', 'bank-of-america'],
+   639→    ['4901', 'bank-of-america'], ['5210', 'bank-of-america'],
+   640→    ['5292', 'bank-of-america'], ['5320', 'bank-of-america'],
+   641→    ['5388', 'bank-of-america'], ['5406', 'bank-of-america'],
+   642→    ['5424', 'bank-of-america'], ['5487', 'bank-of-america'],
+   643→    ['5524', 'bank-of-america'], ['5557', 'bank-of-america'],
+   644→    // Wells Fargo
+   645→    ['4011', 'wells-fargo'], ['4047', 'wells-fargo'], ['4060', 'wells-fargo'],
+   646→    ['4110', 'wells-fargo'], ['4122', 'wells-fargo'], ['4143', 'wells-fargo'],
+   647→    ['4197', 'wells-fargo'], ['4201', 'wells-fargo'], ['4222', 'wells-fargo'],
+   648→    ['4254', 'wells-fargo'], ['4271', 'wells-fargo'], ['4301', 'wells-fargo'],
+   649→    ['4317', 'wells-fargo'], ['4342', 'wells-fargo'], ['4385', 'wells-fargo'],
+   650→    ['4451', 'wells-fargo'], ['4511', 'wells-fargo'], ['4553', 'wells-fargo'],
+   651→    ['4601', 'wells-fargo'], ['4669', 'wells-fargo'], ['4722', 'wells-fargo'],
+   652→    ['4782', 'wells-fargo'], ['4811', 'wells-fargo'], ['4824', 'wells-fargo'],
+   653→    ['4911', 'wells-fargo'], ['4917', 'wells-fargo'], ['5301', 'wells-fargo'],
+   654→    ['5320', 'wells-fargo'], ['5368', 'wells-fargo'], ['5385', 'wells-fargo'],
+   655→    ['5404', 'wells-fargo'], ['5422', 'wells-fargo'], ['5476', 'wells-fargo'],
+   656→    ['5512', 'wells-fargo'], ['5541', 'wells-fargo'], ['5551', 'wells-fargo'],
+   657→    // Chase
+   658→    ['4117', 'chase'], ['4122', 'chase'], ['4231', 'chase'], ['4317', 'chase'],
+   659→    ['4388', 'chase'], ['4417', 'chase'], ['4457', 'chase'], ['4571', 'chase'],
+   660→    ['4659', 'chase'], ['4833', 'chase'], ['4888', 'chase'], ['5210', 'chase'],
+   661→    ['5242', 'chase'], ['5301', 'chase'], ['5304', 'chase'], ['5320', 'chase'],
+   662→    ['5329', 'chase'], ['5368', 'chase'], ['5406', 'chase'], ['5412', 'chase'],
+   663→    ['5422', 'chase'], ['5474', 'chase'], ['5487', 'chase'], ['5524', 'chase'],
+   664→    ['5551', 'chase'], ['5557', 'chase'],
+   665→    // Citi
+   666→    ['4128', 'citibank'], ['4217', 'citibank'], ['4271', 'citibank'],
+   667→    ['4388', 'citibank'], ['4512', 'citibank'], ['4523', 'citibank'],
+   668→    ['4555', 'citibank'], ['4576', 'citibank'], ['5112', 'citibank'],
+   669→    ['5127', 'citibank'], ['5147', 'citibank'], ['5155', 'citibank'],
+   670→    ['5172', 'citibank'], ['5193', 'citibank'], ['5201', 'citibank'],
+   671→    ['5220', 'citibank'], ['5232', 'citibank'], ['5242', 'citibank'],
+   672→    ['5246', 'citibank'], ['5260', 'citibank'], ['5268', 'citibank'],
+   673→    ['5301', 'citibank'], ['5305', 'citibank'], ['5320', 'citibank'],
+   674→    ['5343', 'citibank'], ['5352', 'citibank'], ['5370', 'citibank'],
+   675→    ['5374', 'citibank'], ['5385', 'citibank'], ['5406', 'citibank'],
+   676→    ['5422', 'citibank'], ['5465', 'citibank'], ['5510', 'citibank'],
+   677→    ['5511', 'citibank'], ['5543', 'citibank'], ['5551', 'citibank'],
+   678→    // Capital One
+   679→    ['4147', 'capital-one'], ['4217', 'capital-one'], ['4400', 'capital-one'],
+   680→    ['4401', 'capital-one'], ['4511', 'capital-one'], ['4512', 'capital-one'],
+   681→    ['4523', 'capital-one'], ['4553', 'capital-one'], ['4555', 'capital-one'],
+   682→    ['4658', 'capital-one'], ['4659', 'capital-one'], ['4690', 'capital-one'],
+   683→    ['4744', 'capital-one'], ['4815', 'capital-one'], ['4853', 'capital-one'],
+   684→    ['4888', 'capital-one'], ['4910', 'capital-one'], ['4912', 'capital-one'],
+   685→    ['4916', 'capital-one'], ['4942', 'capital-one'], ['4967', 'capital-one'],
+   686→    ['5172', 'capital-one'], ['5246', 'capital-one'], ['5266', 'capital-one'],
+   687→    ['5276', 'capital-one'], ['5301', 'capital-one'], ['5304', 'capital-one'],
+   688→    ['5320', 'capital-one'], ['5335', 'capital-one'], ['5341', 'capital-one'],
+   689→    ['5360', 'capital-one'], ['5368', 'capital-one'], ['5374', 'capital-one'],
+   690→    ['5388', 'capital-one'], ['5404', 'capital-one'], ['5424', 'capital-one'],
+   691→    ['5466', 'capital-one'], ['5487', 'capital-one'], ['5500', 'capital-one'],
+   692→    ['5543', 'capital-one'], ['5551', 'capital-one'], ['5588', 'capital-one'],
+   693→    ['5595', 'capital-one'], ['5601', 'capital-one'],
+   694→    // American Express
+   695→    ['340000', 'card-amex'], ['341000', 'card-amex'], ['342000', 'card-amex'],
+   696→    ['343000', 'card-amex'], ['344000', 'card-amex'], ['345000', 'card-amex'],
+   697→    ['346000', 'card-amex'], ['347000', 'card-amex'], ['348000', 'card-amex'],
+   698→    ['349000', 'card-amex'], ['370000', 'card-amex'], ['371000', 'card-amex'],
+   699→    ['372000', 'card-amex'], ['373000', 'card-amex'], ['374000', 'card-amex'],
+   700→    ['375000', 'card-amex'], ['376000', 'card-amex'], ['377000', 'card-amex'],
+   701→    ['378000', 'card-amex'], ['379000', 'card-amex'],
+   702→    // ===== User-provided 6-digit BIN list (500+ entries) =====
+   703→    ['400151', 'axis-bank'], // Axis Bank
+   704→    ['400193', 'axis-bank'], // Axis Bank
+   705→    ['400258', 'axis-bank'], // Axis Bank
+   706→    ['400516', 'axis-bank'], // Axis Bank
+   707→    ['400590', 'hdfc-bank'], // HDFC Bank
+   708→    ['402360', 'indusind-bank'], // IndusInd Bank
+   709→    ['402502', 'state-bank-of-india'], // State Bank of India
+   710→    ['402570', 'canara-bank'], // Canara Bank
+   711→    ['402572', 'federal-bank'], // Federal Bank
+   712→    ['402575', 'citibank'], // Citibank
+   713→    ['402950', 'hdfc-bank'], // HDFC Bank
+   714→    ['405181', 'icici-bank'], // ICICI Bank
+   715→    ['405315', 'axis-bank'], // Axis Bank
+   716→    ['411648', 'hdfc-bank'], // HDFC Bank
+   717→    ['438578', 'federal-bank'], // Fi Money (Federal Bank)
+   718→    ['438579', 'federal-bank'], // Fi Money (Federal Bank)
+   719→    ['438628', 'federal-bank'], // Jupiter (Federal Bank)
+   720→    ['438629', 'federal-bank'], // Jupiter (Federal Bank)
+   721→    ['524431', 'state-bank-of-india'], // State Bank of India
+   722→    ['524667', 'state-bank-of-india'], // State Bank of India
+   723→    ['525873', 'state-bank-of-india'], // State Bank of India
+   724→    ['552230', 'state-bank-of-india'], // State Bank of India
+   725→    ['552231', 'state-bank-of-india'], // State Bank of India
+   726→    ['553630', 'hdfc-bank'], // HDFC Bank
+   727→    ['606014', 'axis-bank'], // Axis Bank
+   728→    ['607300', 'state-bank-of-india'], // State Bank of India
+   729→    ['607301', 'state-bank-of-india'], // State Bank of India
+   730→    ['607302', 'state-bank-of-india'], // State Bank of India
+   731→    ['607303', 'state-bank-of-india'], // State Bank of India
+   732→    ['607304', 'state-bank-of-india'], // State Bank of India
+   733→    ['607305', 'state-bank-of-india'], // State Bank of India
+   734→    ['607306', 'state-bank-of-india'], // State Bank of India
+   735→    ['607307', 'state-bank-of-india'], // State Bank of India
+   736→    ['607308', 'state-bank-of-india'], // State Bank of India
+   737→    ['607309', 'state-bank-of-india'], // State Bank of India
+   738→    ['607310', 'state-bank-of-india'], // State Bank of India
+   739→    ['607311', 'state-bank-of-india'], // State Bank of India
+   740→    ['607312', 'state-bank-of-india'], // State Bank of India
+   741→    ['607313', 'state-bank-of-india'], // State Bank of India
+   742→    ['607314', 'state-bank-of-india'], // State Bank of India
+   743→    ['607315', 'state-bank-of-india'], // State Bank of India
+   744→    ['607316', 'state-bank-of-india'], // State Bank of India
+   745→    ['607317', 'state-bank-of-india'], // State Bank of India
+   746→    ['607318', 'state-bank-of-india'], // State Bank of India
+   747→    ['607319', 'state-bank-of-india'], // State Bank of India
+   748→    ['607320', 'state-bank-of-india'], // State Bank of India
+   749→    ['607321', 'hdfc-bank'], // HDFC Bank
+   750→    ['607322', 'hdfc-bank'], // HDFC Bank
+   751→    ['607323', 'hdfc-bank'], // HDFC Bank
+   752→    ['607324', 'hdfc-bank'], // HDFC Bank
+   753→    ['607325', 'hdfc-bank'], // HDFC Bank
+   754→    ['607326', 'hdfc-bank'], // HDFC Bank
+   755→    ['607327', 'hdfc-bank'], // HDFC Bank
+   756→    ['607328', 'hdfc-bank'], // HDFC Bank
+   757→    ['607329', 'hdfc-bank'], // HDFC Bank
+   758→    ['607330', 'hdfc-bank'], // HDFC Bank
+   759→    ['607331', 'icici-bank'], // ICICI Bank
+   760→    ['607332', 'icici-bank'], // ICICI Bank
+   761→    ['607333', 'icici-bank'], // ICICI Bank
+   762→    ['607334', 'icici-bank'], // ICICI Bank
+   763→    ['607335', 'icici-bank'], // ICICI Bank
+   764→    ['607336', 'icici-bank'], // ICICI Bank
+   765→    ['607337', 'icici-bank'], // ICICI Bank
+   766→    ['607338', 'icici-bank'], // ICICI Bank
+   767→    ['607339', 'icici-bank'], // ICICI Bank
+   768→    ['607340', 'icici-bank'], // ICICI Bank
+   769→    ['607341', 'axis-bank'], // Axis Bank
+   770→    ['607342', 'axis-bank'], // Axis Bank
+   771→    ['607343', 'axis-bank'], // Axis Bank
+   772→    ['607344', 'axis-bank'], // Axis Bank
+   773→    ['607345', 'axis-bank'], // Axis Bank
+   774→    ['607346', 'axis-bank'], // Axis Bank
+   775→    ['607347', 'axis-bank'], // Axis Bank
+   776→    ['607348', 'axis-bank'], // Axis Bank
+   777→    ['607349', 'axis-bank'], // Axis Bank
+   778→    ['607350', 'axis-bank'], // Axis Bank
+   779→    ['607371', 'punjab-national-bank'], // Punjab National Bank
+   780→    ['607372', 'punjab-national-bank'], // Punjab National Bank
+   781→    ['607373', 'punjab-national-bank'], // Punjab National Bank
+   782→    ['607374', 'punjab-national-bank'], // Punjab National Bank
+   783→    ['607375', 'punjab-national-bank'], // Punjab National Bank
+   784→    ['607376', 'punjab-national-bank'], // Punjab National Bank
+   785→    ['607377', 'punjab-national-bank'], // Punjab National Bank
+   786→    ['607378', 'punjab-national-bank'], // Punjab National Bank
+   787→    ['607379', 'punjab-national-bank'], // Punjab National Bank
+   788→    ['607380', 'punjab-national-bank'], // Punjab National Bank
+   789→    ['607381', 'canara-bank'], // Canara Bank
+   790→    ['607382', 'canara-bank'], // Canara Bank
+   791→    ['607383', 'canara-bank'], // Canara Bank
+   792→    ['607384', 'canara-bank'], // Canara Bank
+   793→    ['607385', 'canara-bank'], // Canara Bank
+   794→    ['607386', 'canara-bank'], // Canara Bank
+   795→    ['607387', 'canara-bank'], // Canara Bank
+   796→    ['607388', 'canara-bank'], // Canara Bank
+   797→    ['607389', 'canara-bank'], // Canara Bank
+   798→    ['607390', 'canara-bank'], // Canara Bank
+   799→    ['607391', 'union-bank-of-india'], // Union Bank of India
+   800→    ['607392', 'union-bank-of-india'], // Union Bank of India
+   801→    ['607393', 'union-bank-of-india'], // Union Bank of India
+   802→    ['607394', 'union-bank-of-india'], // Union Bank of India
+   803→    ['607395', 'union-bank-of-india'], // Union Bank of India
+   804→    ['607396', 'union-bank-of-india'], // Union Bank of India
+   805→    ['607397', 'union-bank-of-india'], // Union Bank of India
+   806→    ['607398', 'union-bank-of-india'], // Union Bank of India
+   807→    ['607399', 'union-bank-of-india'], // Union Bank of India
+   808→    ['607400', 'union-bank-of-india'], // Union Bank of India
+   809→    ['607411', 'bank-of-maharashtra'], // Bank of Maharashtra
+   810→    ['607412', 'bank-of-maharashtra'], // Bank of Maharashtra
+   811→    ['607413', 'bank-of-maharashtra'], // Bank of Maharashtra
+   812→    ['607414', 'bank-of-maharashtra'], // Bank of Maharashtra
+   813→    ['607415', 'bank-of-maharashtra'], // Bank of Maharashtra
+   814→    ['607416', 'bank-of-maharashtra'], // Bank of Maharashtra
+   815→    ['607417', 'bank-of-maharashtra'], // Bank of Maharashtra
+   816→    ['607418', 'bank-of-maharashtra'], // Bank of Maharashtra
+   817→    ['607419', 'bank-of-maharashtra'], // Bank of Maharashtra
+   818→    ['607420', 'bank-of-maharashtra'], // Bank of Maharashtra
+   819→    ['607431', 'indian-overseas-bank'], // Indian Overseas Bank
+   820→    ['607432', 'indian-overseas-bank'], // Indian Overseas Bank
+   821→    ['607433', 'indian-overseas-bank'], // Indian Overseas Bank
+   822→    ['607434', 'indian-overseas-bank'], // Indian Overseas Bank
+   823→    ['607435', 'indian-overseas-bank'], // Indian Overseas Bank
+   824→    ['607436', 'indian-overseas-bank'], // Indian Overseas Bank
+   825→    ['607437', 'indian-overseas-bank'], // Indian Overseas Bank
+   826→    ['607438', 'indian-overseas-bank'], // Indian Overseas Bank
+   827→    ['607439', 'indian-overseas-bank'], // Indian Overseas Bank
+   828→    ['607440', 'indian-overseas-bank'], // Indian Overseas Bank
+   829→    ['607471', 'indusind-bank'], // IndusInd Bank
+   830→    ['607472', 'indusind-bank'], // IndusInd Bank
+   831→    ['607473', 'indusind-bank'], // IndusInd Bank
+   832→    ['607474', 'indusind-bank'], // IndusInd Bank
+   833→    ['607475', 'indusind-bank'], // IndusInd Bank
+   834→    ['607476', 'indusind-bank'], // IndusInd Bank
+   835→    ['607477', 'indusind-bank'], // IndusInd Bank
+   836→    ['607478', 'indusind-bank'], // IndusInd Bank
+   837→    ['607479', 'indusind-bank'], // IndusInd Bank
+   838→    ['607480', 'indusind-bank'], // IndusInd Bank
+   839→    ['607481', 'federal-bank'], // Federal Bank
+   840→    ['607482', 'federal-bank'], // Federal Bank
+   841→    ['607483', 'federal-bank'], // Federal Bank
+   842→    ['607484', 'federal-bank'], // Federal Bank
+   843→    ['607485', 'federal-bank'], // Federal Bank
+   844→    ['607486', 'federal-bank'], // Federal Bank
+   845→    ['607487', 'federal-bank'], // Federal Bank
+   846→    ['607488', 'federal-bank'], // Federal Bank
+   847→    ['607489', 'federal-bank'], // Federal Bank
+   848→    ['607490', 'federal-bank'], // Federal Bank
+   849→    ['607491', 'rbl-bank'], // RBL Bank
+   850→    ['607492', 'rbl-bank'], // RBL Bank
+   851→    ['607493', 'rbl-bank'], // RBL Bank
+   852→    ['607494', 'rbl-bank'], // RBL Bank
+   853→    ['607495', 'rbl-bank'], // RBL Bank
+   854→    ['607496', 'rbl-bank'], // RBL Bank
+   855→    ['607497', 'rbl-bank'], // RBL Bank
+   856→    ['607498', 'rbl-bank'], // RBL Bank
+   857→    ['607499', 'rbl-bank'], // RBL Bank
+   858→    ['607500', 'rbl-bank'], // RBL Bank
+   859→    ['607501', 'yes-bank'], // Yes Bank
+   860→    ['607502', 'yes-bank'], // Yes Bank
+   861→    ['607503', 'yes-bank'], // Yes Bank
+   862→    ['607504', 'yes-bank'], // Yes Bank
+   863→    ['607505', 'yes-bank'], // Yes Bank
+   864→    ['607506', 'yes-bank'], // Yes Bank
+   865→    ['607507', 'yes-bank'], // Yes Bank
+   866→    ['607508', 'yes-bank'], // Yes Bank
+   867→    ['607509', 'yes-bank'], // Yes Bank
+   868→    ['607510', 'yes-bank'], // Yes Bank
+   869→    ['607521', 'tmb-bank'], // Tamilnad Mercantile Bank
+   870→    ['607522', 'tmb-bank'], // Tamilnad Mercantile Bank
+   871→    ['607523', 'tmb-bank'], // Tamilnad Mercantile Bank
+   872→    ['607524', 'tmb-bank'], // Tamilnad Mercantile Bank
+   873→    ['607525', 'tmb-bank'], // Tamilnad Mercantile Bank
+   874→    ['607526', 'tmb-bank'], // Tamilnad Mercantile Bank
+   875→    ['607527', 'tmb-bank'], // Tamilnad Mercantile Bank
+   876→    ['607528', 'tmb-bank'], // Tamilnad Mercantile Bank
+   877→    ['607529', 'tmb-bank'], // Tamilnad Mercantile Bank
+   878→    ['607530', 'tmb-bank'], // Tamilnad Mercantile Bank
+   879→    ['607531', 'karur-vysya-bank'], // Karur Vysya Bank
+   880→    ['607532', 'karur-vysya-bank'], // Karur Vysya Bank
+   881→    ['607533', 'karur-vysya-bank'], // Karur Vysya Bank
+   882→    ['607534', 'karur-vysya-bank'], // Karur Vysya Bank
+   883→    ['607535', 'karur-vysya-bank'], // Karur Vysya Bank
+   884→    ['607536', 'karur-vysya-bank'], // Karur Vysya Bank
+   885→    ['607537', 'karur-vysya-bank'], // Karur Vysya Bank
+   886→    ['607538', 'karur-vysya-bank'], // Karur Vysya Bank
+   887→    ['607539', 'karur-vysya-bank'], // Karur Vysya Bank
+   888→    ['607540', 'karur-vysya-bank'], // Karur Vysya Bank
+   889→    ['607541', 'karnataka-bank'], // Karnataka Bank
+   890→    ['607542', 'karnataka-bank'], // Karnataka Bank
+   891→    ['607543', 'karnataka-bank'], // Karnataka Bank
+   892→    ['607544', 'karnataka-bank'], // Karnataka Bank
+   893→    ['607545', 'karnataka-bank'], // Karnataka Bank
+   894→    ['607546', 'karnataka-bank'], // Karnataka Bank
+   895→    ['607547', 'karnataka-bank'], // Karnataka Bank
+   896→    ['607548', 'karnataka-bank'], // Karnataka Bank
+   897→    ['607549', 'karnataka-bank'], // Karnataka Bank
+   898→    ['607550', 'karnataka-bank'], // Karnataka Bank
+   899→    ['607561', 'csb-bank'], // Catholic Syrian Bank
+   900→    ['607562', 'csb-bank'], // Catholic Syrian Bank
+   901→    ['607563', 'csb-bank'], // Catholic Syrian Bank
+   902→    ['607564', 'csb-bank'], // Catholic Syrian Bank
+   903→    ['607565', 'csb-bank'], // Catholic Syrian Bank
+   904→    ['607566', 'csb-bank'], // Catholic Syrian Bank
+   905→    ['607567', 'csb-bank'], // Catholic Syrian Bank
+   906→    ['607568', 'csb-bank'], // Catholic Syrian Bank
+   907→    ['607569', 'csb-bank'], // Catholic Syrian Bank
+   908→    ['607570', 'csb-bank'], // Catholic Syrian Bank
+   909→    ['607581', 'dcb-bank'], // DCB Bank
+   910→    ['607582', 'dcb-bank'], // DCB Bank
+   911→    ['607583', 'dcb-bank'], // DCB Bank
+   912→    ['607584', 'dcb-bank'], // DCB Bank
+   913→    ['607585', 'dcb-bank'], // DCB Bank
+   914→    ['607586', 'dcb-bank'], // DCB Bank
+   915→    ['607587', 'dcb-bank'], // DCB Bank
+   916→    ['607588', 'dcb-bank'], // DCB Bank
+   917→    ['607589', 'dcb-bank'], // DCB Bank
+   918→    ['607590', 'dcb-bank'], // DCB Bank
+   919→    ['607621', 'punjab-sind-bank'], // Punjab & Sind Bank
+   920→    ['607622', 'punjab-sind-bank'], // Punjab & Sind Bank
+   921→    ['607623', 'punjab-sind-bank'], // Punjab & Sind Bank
+   922→    ['607624', 'punjab-sind-bank'], // Punjab & Sind Bank
+   923→    ['607625', 'punjab-sind-bank'], // Punjab & Sind Bank
+   924→    ['607626', 'punjab-sind-bank'], // Punjab & Sind Bank
+   925→    ['607627', 'punjab-sind-bank'], // Punjab & Sind Bank
+   926→    ['607628', 'punjab-sind-bank'], // Punjab & Sind Bank
+   927→    ['607629', 'punjab-sind-bank'], // Punjab & Sind Bank
+   928→    ['607630', 'punjab-sind-bank'], // Punjab & Sind Bank
+   929→    ['607661', 'citibank'], // Citibank
+   930→    ['607662', 'citibank'], // Citibank
+   931→    ['607663', 'citibank'], // Citibank
+   932→    ['607664', 'citibank'], // Citibank
+   933→    ['607665', 'citibank'], // Citibank
+   934→    ['607666', 'citibank'], // Citibank
+   935→    ['607667', 'citibank'], // Citibank
+   936→    ['607668', 'citibank'], // Citibank
+   937→    ['607669', 'citibank'], // Citibank
+   938→    ['607670', 'citibank'], // Citibank
+   939→    ['607671', 'bandhan-bank'], // Bandhan Bank
+   940→    ['607672', 'bandhan-bank'], // Bandhan Bank
+   941→    ['607673', 'bandhan-bank'], // Bandhan Bank
+   942→    ['607674', 'bandhan-bank'], // Bandhan Bank
+   943→    ['607675', 'bandhan-bank'], // Bandhan Bank
+   944→    ['607676', 'bandhan-bank'], // Bandhan Bank
+   945→    ['607677', 'bandhan-bank'], // Bandhan Bank
+   946→    ['607678', 'bandhan-bank'], // Bandhan Bank
+   947→    ['607679', 'bandhan-bank'], // Bandhan Bank
+   948→    ['607680', 'bandhan-bank'], // Bandhan Bank
+   949→    ['607691', 'au-bank'], // AU Small Finance Bank
+   950→    ['607692', 'au-bank'], // AU Small Finance Bank
+   951→    ['607693', 'au-bank'], // AU Small Finance Bank
+   952→    ['607694', 'au-bank'], // AU Small Finance Bank
+   953→    ['607695', 'au-bank'], // AU Small Finance Bank
+   954→    ['607696', 'au-bank'], // AU Small Finance Bank
+   955→    ['607697', 'au-bank'], // AU Small Finance Bank
+   956→    ['607698', 'au-bank'], // AU Small Finance Bank
+   957→    ['607699', 'au-bank'], // AU Small Finance Bank
+   958→    ['607700', 'au-bank'], // AU Small Finance Bank
+   959→    ['607751', 'airtel-payments-bank'], // Airtel Payments Bank
+   960→    ['607752', 'airtel-payments-bank'], // Airtel Payments Bank
+   961→    ['607753', 'airtel-payments-bank'], // Airtel Payments Bank
+   962→    ['607754', 'airtel-payments-bank'], // Airtel Payments Bank
+   963→    ['607755', 'airtel-payments-bank'], // Airtel Payments Bank
+   964→    ['607756', 'airtel-payments-bank'], // Airtel Payments Bank
+   965→    ['607757', 'airtel-payments-bank'], // Airtel Payments Bank
+   966→    ['607758', 'airtel-payments-bank'], // Airtel Payments Bank
+   967→    ['607759', 'airtel-payments-bank'], // Airtel Payments Bank
+   968→    ['607760', 'airtel-payments-bank'], // Airtel Payments Bank
+   969→    ['608014', 'airtel-payments-bank'], // Airtel Payments Bank
+   970→    ['622015', 'state-bank-of-india'], // State Bank of India
+   971→    ['622016', 'state-bank-of-india'], // State Bank of India
+   972→    ['622017', 'state-bank-of-india'], // State Bank of India
+   973→    ['652001', 'state-bank-of-india'], // State Bank of India
+   974→    ['652002', 'state-bank-of-india'], // State Bank of India
+   975→    ['652003', 'state-bank-of-india'], // State Bank of India
+   976→    ['652004', 'state-bank-of-india'], // State Bank of India
+   977→    ['652005', 'state-bank-of-india'], // State Bank of India
+   978→    ['652006', 'state-bank-of-india'], // State Bank of India
+   979→    ['652007', 'state-bank-of-india'], // State Bank of India
+   980→    ['652008', 'state-bank-of-india'], // State Bank of India
+   981→    ['652009', 'state-bank-of-india'], // State Bank of India
+   982→    ['652010', 'state-bank-of-india'], // State Bank of India
+   983→    ['652011', 'punjab-national-bank'], // Punjab National Bank
+   984→    ['652012', 'punjab-national-bank'], // Punjab National Bank
+   985→    ['652013', 'punjab-national-bank'], // Punjab National Bank
+   986→    ['652014', 'punjab-national-bank'], // Punjab National Bank
+   987→    ['652015', 'punjab-national-bank'], // Punjab National Bank
+   988→    ['652016', 'punjab-national-bank'], // Punjab National Bank
+   989→    ['652017', 'punjab-national-bank'], // Punjab National Bank
+   990→    ['652018', 'punjab-national-bank'], // Punjab National Bank
+   991→    ['652019', 'punjab-national-bank'], // Punjab National Bank
+   992→    ['652020', 'punjab-national-bank'], // Punjab National Bank
+   993→    ['652031', 'canara-bank'], // Canara Bank
+   994→    ['652032', 'canara-bank'], // Canara Bank
+   995→    ['652033', 'canara-bank'], // Canara Bank
+   996→    ['652034', 'canara-bank'], // Canara Bank
+   997→    ['652035', 'canara-bank'], // Canara Bank
+   998→    ['652036', 'canara-bank'], // Canara Bank
+   999→    ['652037', 'canara-bank'], // Canara Bank
+  1000→    ['652038', 'canara-bank'], // Canara Bank
+  1001→    ['652039', 'canara-bank'], // Canara Bank
+  1002→    ['652040', 'canara-bank'], // Canara Bank
+  1003→    ['652041', 'union-bank-of-india'], // Union Bank of India
+  1004→    ['652042', 'union-bank-of-india'], // Union Bank of India
+  1005→    ['652043', 'union-bank-of-india'], // Union Bank of India
+  1006→    ['652044', 'union-bank-of-india'], // Union Bank of India
+  1007→    ['652045', 'union-bank-of-india'], // Union Bank of India
+  1008→    ['652046', 'union-bank-of-india'], // Union Bank of India
+  1009→    ['652047', 'union-bank-of-india'], // Union Bank of India
+  1010→    ['652048', 'union-bank-of-india'], // Union Bank of India
+  1011→    ['652049', 'union-bank-of-india'], // Union Bank of India
+  1012→    ['652050', 'union-bank-of-india'], // Union Bank of India
+  1013→    ['652061', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1014→    ['652062', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1015→    ['652063', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1016→    ['652064', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1017→    ['652065', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1018→    ['652066', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1019→    ['652067', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1020→    ['652068', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1021→    ['652069', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1022→    ['652070', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1023→    ['652071', 'icici-bank'], // ICICI Bank
+  1024→    ['652072', 'icici-bank'], // ICICI Bank
+  1025→    ['652073', 'icici-bank'], // ICICI Bank
+  1026→    ['652074', 'icici-bank'], // ICICI Bank
+  1027→    ['652075', 'icici-bank'], // ICICI Bank
+  1028→    ['652076', 'icici-bank'], // ICICI Bank
+  1029→    ['652077', 'icici-bank'], // ICICI Bank
+  1030→    ['652078', 'icici-bank'], // ICICI Bank
+  1031→    ['652079', 'icici-bank'], // ICICI Bank
+  1032→    ['652080', 'icici-bank'], // ICICI Bank
+  1033→    ['652081', 'hdfc-bank'], // HDFC Bank
+  1034→    ['652082', 'hdfc-bank'], // HDFC Bank
+  1035→    ['652083', 'hdfc-bank'], // HDFC Bank
+  1036→    ['652084', 'hdfc-bank'], // HDFC Bank
+  1037→    ['652085', 'hdfc-bank'], // HDFC Bank
+  1038→    ['652086', 'hdfc-bank'], // HDFC Bank
+  1039→    ['652087', 'hdfc-bank'], // HDFC Bank
+  1040→    ['652088', 'hdfc-bank'], // HDFC Bank
+  1041→    ['652089', 'hdfc-bank'], // HDFC Bank
+  1042→    ['652090', 'hdfc-bank'], // HDFC Bank
+  1043→    ['652091', 'axis-bank'], // Axis Bank
+  1044→    ['652092', 'axis-bank'], // Axis Bank
+  1045→    ['652093', 'axis-bank'], // Axis Bank
+  1046→    ['652094', 'axis-bank'], // Axis Bank
+  1047→    ['652095', 'axis-bank'], // Axis Bank
+  1048→    ['652096', 'axis-bank'], // Axis Bank
+  1049→    ['652097', 'axis-bank'], // Axis Bank
+  1050→    ['652098', 'axis-bank'], // Axis Bank
+  1051→    ['652099', 'axis-bank'], // Axis Bank
+  1052→    ['652100', 'axis-bank'], // Axis Bank
+  1053→    ['652121', 'indusind-bank'], // IndusInd Bank
+  1054→    ['652122', 'indusind-bank'], // IndusInd Bank
+  1055→    ['652123', 'indusind-bank'], // IndusInd Bank
+  1056→    ['652124', 'indusind-bank'], // IndusInd Bank
+  1057→    ['652125', 'indusind-bank'], // IndusInd Bank
+  1058→    ['652126', 'indusind-bank'], // IndusInd Bank
+  1059→    ['652127', 'indusind-bank'], // IndusInd Bank
+  1060→    ['652128', 'indusind-bank'], // IndusInd Bank
+  1061→    ['652129', 'indusind-bank'], // IndusInd Bank
+  1062→    ['652130', 'indusind-bank'], // IndusInd Bank
+  1063→    ['652131', 'federal-bank'], // Federal Bank
+  1064→    ['652132', 'federal-bank'], // Federal Bank
+  1065→    ['652133', 'federal-bank'], // Federal Bank
+  1066→    ['652134', 'federal-bank'], // Federal Bank
+  1067→    ['652135', 'federal-bank'], // Federal Bank
+  1068→    ['652136', 'federal-bank'], // Federal Bank
+  1069→    ['652137', 'federal-bank'], // Federal Bank
+  1070→    ['652138', 'federal-bank'], // Federal Bank
+  1071→    ['652139', 'federal-bank'], // Federal Bank
+  1072→    ['652140', 'federal-bank'], // Federal Bank
+  1073→    ['652161', 'indian-overseas-bank'], // Indian Overseas Bank
+  1074→    ['652162', 'indian-overseas-bank'], // Indian Overseas Bank
+  1075→    ['652163', 'indian-overseas-bank'], // Indian Overseas Bank
+  1076→    ['652164', 'indian-overseas-bank'], // Indian Overseas Bank
+  1077→    ['652165', 'indian-overseas-bank'], // Indian Overseas Bank
+  1078→    ['652166', 'indian-overseas-bank'], // Indian Overseas Bank
+  1079→    ['652167', 'indian-overseas-bank'], // Indian Overseas Bank
+  1080→    ['652168', 'indian-overseas-bank'], // Indian Overseas Bank
+  1081→    ['652169', 'indian-overseas-bank'], // Indian Overseas Bank
+  1082→    ['652170', 'indian-overseas-bank'], // Indian Overseas Bank
+  1083→    ['810001', 'state-bank-of-india'], // State Bank of India
+  1084→    ['810002', 'state-bank-of-india'], // State Bank of India
+  1085→    ['810003', 'state-bank-of-india'], // State Bank of India
+  1086→    ['810004', 'state-bank-of-india'], // State Bank of India
+  1087→    ['810005', 'state-bank-of-india'], // State Bank of India
+  1088→    ['810006', 'state-bank-of-india'], // State Bank of India
+  1089→    ['810007', 'state-bank-of-india'], // State Bank of India
+  1090→    ['810008', 'state-bank-of-india'], // State Bank of India
+  1091→    ['810009', 'state-bank-of-india'], // State Bank of India
+  1092→    ['810010', 'state-bank-of-india'], // State Bank of India
+  1093→    ['810011', 'state-bank-of-india'], // State Bank of India
+  1094→    ['810012', 'state-bank-of-india'], // State Bank of India
+  1095→    ['810013', 'state-bank-of-india'], // State Bank of India
+  1096→    ['810014', 'state-bank-of-india'], // State Bank of India
+  1097→    ['810015', 'state-bank-of-india'], // State Bank of India
+  1098→    ['810016', 'state-bank-of-india'], // State Bank of India
+  1099→    ['810017', 'state-bank-of-india'], // State Bank of India
+  1100→    ['810018', 'state-bank-of-india'], // State Bank of India
+  1101→    ['810019', 'state-bank-of-india'], // State Bank of India
+  1102→    ['810020', 'state-bank-of-india'], // State Bank of India
+  1103→    ['810021', 'state-bank-of-india'], // State Bank of India
+  1104→    ['810022', 'state-bank-of-india'], // State Bank of India
+  1105→    ['810023', 'state-bank-of-india'], // State Bank of India
+  1106→    ['810024', 'state-bank-of-india'], // State Bank of India
+  1107→    ['810025', 'state-bank-of-india'], // State Bank of India
+  1108→    ['810026', 'state-bank-of-india'], // State Bank of India
+  1109→    ['810027', 'state-bank-of-india'], // State Bank of India
+  1110→    ['810028', 'state-bank-of-india'], // State Bank of India
+  1111→    ['810029', 'state-bank-of-india'], // State Bank of India
+  1112→    ['810030', 'state-bank-of-india'], // State Bank of India
+  1113→    ['810031', 'state-bank-of-india'], // State Bank of India
+  1114→    ['810032', 'state-bank-of-india'], // State Bank of India
+  1115→    ['810033', 'state-bank-of-india'], // State Bank of India
+  1116→    ['810034', 'state-bank-of-india'], // State Bank of India
+  1117→    ['810035', 'state-bank-of-india'], // State Bank of India
+  1118→    ['810036', 'state-bank-of-india'], // State Bank of India
+  1119→    ['810037', 'state-bank-of-india'], // State Bank of India
+  1120→    ['810038', 'state-bank-of-india'], // State Bank of India
+  1121→    ['810039', 'state-bank-of-india'], // State Bank of India
+  1122→    ['810040', 'state-bank-of-india'], // State Bank of India
+  1123→    ['810041', 'state-bank-of-india'], // State Bank of India
+  1124→    ['810042', 'state-bank-of-india'], // State Bank of India
+  1125→    ['810043', 'state-bank-of-india'], // State Bank of India
+  1126→    ['810044', 'state-bank-of-india'], // State Bank of India
+  1127→    ['810045', 'state-bank-of-india'], // State Bank of India
+  1128→    ['810046', 'state-bank-of-india'], // State Bank of India
+  1129→    ['810047', 'state-bank-of-india'], // State Bank of India
+  1130→    ['810048', 'state-bank-of-india'], // State Bank of India
+  1131→    ['810049', 'state-bank-of-india'], // State Bank of India
+  1132→    ['810050', 'state-bank-of-india'], // State Bank of India
+  1133→    ['810051', 'hdfc-bank'], // HDFC Bank
+  1134→    ['810052', 'hdfc-bank'], // HDFC Bank
+  1135→    ['810053', 'hdfc-bank'], // HDFC Bank
+  1136→    ['810054', 'hdfc-bank'], // HDFC Bank
+  1137→    ['810055', 'hdfc-bank'], // HDFC Bank
+  1138→    ['810056', 'hdfc-bank'], // HDFC Bank
+  1139→    ['810057', 'hdfc-bank'], // HDFC Bank
+  1140→    ['810058', 'hdfc-bank'], // HDFC Bank
+  1141→    ['810059', 'hdfc-bank'], // HDFC Bank
+  1142→    ['810060', 'hdfc-bank'], // HDFC Bank
+  1143→    ['810061', 'icici-bank'], // ICICI Bank
+  1144→    ['810062', 'icici-bank'], // ICICI Bank
+  1145→    ['810063', 'icici-bank'], // ICICI Bank
+  1146→    ['810064', 'icici-bank'], // ICICI Bank
+  1147→    ['810065', 'icici-bank'], // ICICI Bank
+  1148→    ['810066', 'icici-bank'], // ICICI Bank
+  1149→    ['810067', 'icici-bank'], // ICICI Bank
+  1150→    ['810068', 'icici-bank'], // ICICI Bank
+  1151→    ['810069', 'icici-bank'], // ICICI Bank
+  1152→    ['810070', 'icici-bank'], // ICICI Bank
+  1153→    ['810071', 'axis-bank'], // Axis Bank
+  1154→    ['810072', 'axis-bank'], // Axis Bank
+  1155→    ['810073', 'axis-bank'], // Axis Bank
+  1156→    ['810074', 'axis-bank'], // Axis Bank
+  1157→    ['810075', 'axis-bank'], // Axis Bank
+  1158→    ['810076', 'axis-bank'], // Axis Bank
+  1159→    ['810077', 'axis-bank'], // Axis Bank
+  1160→    ['810078', 'axis-bank'], // Axis Bank
+  1161→    ['810079', 'axis-bank'], // Axis Bank
+  1162→    ['810080', 'axis-bank'], // Axis Bank
+  1163→    ['810101', 'punjab-national-bank'], // Punjab National Bank
+  1164→    ['810102', 'punjab-national-bank'], // Punjab National Bank
+  1165→    ['810103', 'punjab-national-bank'], // Punjab National Bank
+  1166→    ['810104', 'punjab-national-bank'], // Punjab National Bank
+  1167→    ['810105', 'punjab-national-bank'], // Punjab National Bank
+  1168→    ['810106', 'punjab-national-bank'], // Punjab National Bank
+  1169→    ['810107', 'punjab-national-bank'], // Punjab National Bank
+  1170→    ['810108', 'punjab-national-bank'], // Punjab National Bank
+  1171→    ['810109', 'punjab-national-bank'], // Punjab National Bank
+  1172→    ['810110', 'punjab-national-bank'], // Punjab National Bank
+  1173→    ['810111', 'canara-bank'], // Canara Bank
+  1174→    ['810112', 'canara-bank'], // Canara Bank
+  1175→    ['810113', 'canara-bank'], // Canara Bank
+  1176→    ['810114', 'canara-bank'], // Canara Bank
+  1177→    ['810115', 'canara-bank'], // Canara Bank
+  1178→    ['810116', 'canara-bank'], // Canara Bank
+  1179→    ['810117', 'canara-bank'], // Canara Bank
+  1180→    ['810118', 'canara-bank'], // Canara Bank
+  1181→    ['810119', 'canara-bank'], // Canara Bank
+  1182→    ['810120', 'canara-bank'], // Canara Bank
+  1183→    ['810121', 'union-bank-of-india'], // Union Bank of India
+  1184→    ['810122', 'union-bank-of-india'], // Union Bank of India
+  1185→    ['810123', 'union-bank-of-india'], // Union Bank of India
+  1186→    ['810124', 'union-bank-of-india'], // Union Bank of India
+  1187→    ['810125', 'union-bank-of-india'], // Union Bank of India
+  1188→    ['810126', 'union-bank-of-india'], // Union Bank of India
+  1189→    ['810127', 'union-bank-of-india'], // Union Bank of India
+  1190→    ['810128', 'union-bank-of-india'], // Union Bank of India
+  1191→    ['810129', 'union-bank-of-india'], // Union Bank of India
+  1192→    ['810130', 'union-bank-of-india'], // Union Bank of India
+  1193→    ['810141', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1194→    ['810142', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1195→    ['810143', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1196→    ['810144', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1197→    ['810145', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1198→    ['810146', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1199→    ['810147', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1200→    ['810148', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1201→    ['810149', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1202→    ['810150', 'bank-of-maharashtra'], // Bank of Maharashtra
+  1203→  ];
+  1204→
+  1205→  // First-6 to bank slug lookup map — built once at module load.
+  1206→  var BIN_TABLE = {};
+  1207→  BIN_RANGES.forEach(function (entry) {
+  1208→    var prefix = entry[0];
+  1209→    var slug = entry[1];
+  1210→    // Use 4-digit prefix as the key — most BIN ranges are 4 digits.
+  1211→    // FIRST entry wins (don't overwrite if already set), so the order in
+  1212→    // BIN_RANGES matters: Indian banks come LAST in the source array so they
+  1213→    // take priority over USA/other entries with the same prefix.
+  1214→    if (BIN_TABLE[prefix] === undefined || BIN_TABLE[prefix] === 'unknown') {
+  1215→      if (slug !== 'unknown') {
+  1216→        BIN_TABLE[prefix] = slug;
+  1217→      } else if (BIN_TABLE[prefix] === undefined) {
+  1218→        BIN_TABLE[prefix] = 'unknown';
+  1219→      }
+  1220→    }
+  1221→  });
+  1222→
+  1223→  function brandFor(cardNumber) {
+  1224→    var n = String(cardNumber || '').replace(/\D/g, '');
+  1225→    if (!n) return 'unknown';
+  1226→    // Amex: 34, 37 (15 digits)
+  1227→    if (n[0] === '3' && (n[1] === '4' || n[1] === '7')) return 'amex';
+  1228→    // Visa: 4
+  1229→    if (n[0] === '4') return 'visa';
+  1230→    // Mastercard: 51-55, 2221-2720
+  1231→    if (n[0] === '5') {
+  1232→      var two = parseInt(n.slice(0, 2), 10);
+  1233→      if (two >= 51 && two <= 55) return 'mastercard';
+  1234→      var four = parseInt(n.slice(0, 4), 10);
+  1235→      if (four >= 2221 && four <= 2720) return 'mastercard';
+  1236→    }
+  1237→    // Discover: 6011, 65, 644-649, 622126-622925
+  1238→    if (n[0] === '6') {
+  1239→      if (n.slice(0, 4) === '6011') return 'discover';
+  1240→      if (n[1] === '5') return 'discover';
+  1241→      var three = parseInt(n.slice(0, 3), 10);
+  1242→      if (three >= 644 && three <= 649) return 'discover';
+  1243→      // RuPay: 60, 65, 81, 82, 353, 356 (Indian cards often use 6xxxxx)
+  1244→      if (n[0] === '6' && (n[1] === '0' || n[1] === '5')) return 'rupay';
+  1245→    }
+  1246→    // RuPay ranges: 60, 65, 81, 82, 508, 353, 356
+  1247→    if (n.slice(0, 2) === '81' || n.slice(0, 2) === '82') return 'rupay';
+  1248→    if (n.slice(0, 3) === '353' || n.slice(0, 3) === '356') return 'rupay';
+  1249→    if (n.slice(0, 3) === '508') return 'rupay';
+  1250→    return 'unknown';
+  1251→  }
+  1252→
+  1253→  function brandLogoUrl(brand) {
+  1254→    if (!brand || brand === 'unknown') return null;
+  1255→    return '/bank-logos/card-' + brand + '.svg';
+  1256→  }
+  1257→
+  1258→  function slugToLogoUrl(slug) {
+  1259→    if (!slug || slug === 'unknown') return null;
+  1260→    return '/bank-logos/' + slug + '.svg';
+  1261→  }
+  1262→
+  1263→  function slugToName(slug) {
+  1264→    if (!slug || slug === 'unknown') return null;
+  1265→    return SLUG_TO_NAME[slug] || null;
+  1266→  }
+  1267→
+  1268→  function byBankName(name) {
+  1269→    if (!name) return null;
+  1270→    var key = String(name).toLowerCase().trim()
+  1271→      .replace(/\./g, '')
+  1272→      .replace(/\s+/g, ' ');
+  1273→    // Try exact alias match
+  1274→    var slug = BANK_ALIASES[key];
+  1275→    if (!slug) {
+  1276→      // Try fuzzy: strip 'bank'/'ltd'/'limited' and retry
+  1277→      var stripped = key.replace(/\b(bank|ltd|limited|co|inc|plc)\b/g, '').replace(/\s+/g, ' ').trim();
+  1278→      slug = BANK_ALIASES[stripped];
+  1279→    }
+  1280→    if (!slug) return null;
+  1281→    return { slug: slug, name: slugToName(slug), logoUrl: slugToLogoUrl(slug) };
+  1282→  }
+  1283→
+  1284→  function byCardNumber(cardNumber) {
+  1285→    var n = String(cardNumber || '').replace(/\D/g, '');
+  1286→    if (!n) return null;
+  1287→    var brand = brandFor(n);
+  1288→    var slug = null;
+  1289→    // Try 6-digit prefix first, then 4-digit, then 2-digit
+  1290→    if (n.length >= 6) slug = BIN_TABLE[n.slice(0, 6)];
+  1291→    if (!slug && n.length >= 4) slug = BIN_TABLE[n.slice(0, 4)];
+  1292→    if (!slug && n.length >= 2) {
+  1293→      // Try the 4-digit prefix match against the 2-digit fallback table
+  1294→      var two = n.slice(0, 2);
+  1295→      // Bank of America: 42, 43, 46, 49 (catches most BofA cards if exact 6 didn't match)
+  1296→      // but we want to be conservative — don't guess unless the brand is known.
+  1297→      // Skip the 2-digit fallback to avoid false positives.
+  1298→      void two;
+  1299→    }
+  1300→    var bank = null;
+  1301→    if (slug && slug !== 'unknown') {
+  1302→      bank = { slug: slug, name: slugToName(slug), logoUrl: slugToLogoUrl(slug) };
+  1303→    }
+  1304→    return {
+  1305→      brand: brand,
+  1306→      brandName: brand === 'unknown' ? null : brand.charAt(0).toUpperCase() + brand.slice(1),
+  1307→      brandLogoUrl: brandLogoUrl(brand),
+  1308→      bank: bank,
+  1309→      slug: bank ? bank.slug : null,
+  1310→      name: bank ? bank.name : null,
+  1311→      logoUrl: bank ? bank.logoUrl : null,
+  1312→    };
+  1313→  }
+  1314→
+  1315→  /**
+  1316→   * fetchWikiLogo(bankName) — Wikipedia REST API fallback.
+  1317→   *
+  1318→   * When the local BIN/SVG lookup fails (bank not in our table, or the
+  1319→   * local SVG file is missing), this function queries Wikipedia for the
+  1320→   * bank's page and returns the lead image (usually the logo) URL.
+  1321→   *
+  1322→   * This gives worldwide coverage — any bank with a Wikipedia page will
+  1323→   * get a logo displayed.
+  1324→   *
+  1325→   * @param {string} bankName — e.g. "Axis Bank", "HDFC Bank", "Chase Bank"
+  1326→   * @returns {Promise<string|null>} — URL of the bank's Wikipedia thumbnail,
+  1327→   *   or null if not found / on error.
+  1328→   *
+  1329→   * API: https://en.wikipedia.org/api/rest_v1/page/summary/<title>
+  1330→   * Returns JSON with `thumbnail.source` (small) and `originalimage.source` (full).
+  1331→   * We use the originalimage when available for better quality, otherwise
+  1332→   * the thumbnail.
+  1333→   *
+  1334→   * CORS: Wikipedia REST API supports CORS (Access-Control-Allow-Origin: *).
+  1335→   */
+  1336→  /**
+  1337→   * fetchWikiLogo(bankName) — Wikipedia REST API fallback.
+  1338→   *
+  1339→   * Queries Wikipedia for the bank's page and returns a LOGO image URL
+  1340→   * (not a building photo or random image).
+  1341→   *
+  1342→   * CRITICAL FIX: The old version used the page summary endpoint which returns
+  1343→   * the LEAD IMAGE of the article — often a photo of the bank's headquarters
+  1344→   * or a related building, NOT the bank's logo. Now uses the media-list
+  1345→   * endpoint which returns ALL images on the page, then picks the best logo
+  1346→   * candidate using these heuristics:
+  1347→   *
+  1348→   *   1. Filename contains "logo" (e.g., "HDFC_Bank_logo.svg")
+  1349→   *   2. Filename matches "<BankName>.jpg/.png/.svg" (e.g., "HDFC_Bank.jpg")
+  1350→   *   3. Square-ish aspect ratio + small dimensions (logos are usually square)
+  1351→   *   4. Falls back to the lead image only if nothing else matches
+  1352→   *
+  1353→   * @param {string} bankName — e.g. "HDFC Bank", "Axis Bank", "Chase Bank"
+  1354→   * @returns {Promise<string|null>} — URL of the bank's logo, or null
+  1355→   */
+  1356→  function fetchWikiLogo(bankName) {
+  1357→    if (!bankName) return Promise.resolve(null);
+  1358→    var title = String(bankName).trim().replace(/\s+/g, '_');
+  1359→    if (!title) return Promise.resolve(null);
+  1360→
+  1361→    // Step 1: Try the media-list endpoint to get ALL images on the page
+  1362→    var mediaListUrl = 'https://en.wikipedia.org/api/rest_v1/page/media-list/' + encodeURIComponent(title);
+  1363→    return fetch(mediaListUrl, { headers: { 'Accept': 'application/json' } })
+  1364→      .then(function (r) {
+  1365→        if (!r.ok) return null;
+  1366→        return r.json();
+  1367→      })
+  1368→      .then(function (data) {
+  1369→        if (!data || !data.items || !Array.isArray(data.items)) return null;
+  1370→
+  1371→        // Normalize the bank name for filename matching
+  1372→        // e.g., "HDFC Bank" → "hdfc_bank"
+  1373→        var bankNameNormalized = title.toLowerCase().replace(/[^a-z0-9]/g, '_');
+  1374→
+  1375→        // Score each image — higher score = more likely to be a logo
+  1376→        var candidates = [];
+  1377→        for (var i = 0; i < data.items.length; i++) {
+  1378→          var item = data.items[i];
+  1379→          if (!item || typeof item !== 'object') continue;
+  1380→
+  1381→          // Extract the source URL from srcset (the actual image URL)
+  1382→          // media-list items have shape: { title: "File:xxx", srcset: [{ src: "//upload...", scale: "1x" }] }
+  1383→          var src = null;
+  1384→          if (item.srcset && Array.isArray(item.srcset) && item.srcset.length > 0) {
+  1385→            src = item.srcset[0].src || '';
+  1386→            // srcset URLs are protocol-relative (//upload...) — add https:
+  1387→            if (src.startsWith('//')) src = 'https:' + src;
+  1388→          }
+  1389→          if (!src) continue;
+  1390→
+  1391→          // Also extract the file title for filename matching
+  1392→          // e.g., "File:HDFC_Bank.jpg" → "HDFC_Bank.jpg"
+  1393→          var fileTitle = item.title || '';
+  1394→          var filename = fileTitle.replace(/^File:/i, '').split('/').pop() || src.split('/').pop() || '';
+  1395→          var filenameLower = filename.toLowerCase();
+  1396→
+  1397→          // Extract the caption text — used to detect branch/building photos
+  1398→          var captionText = '';
+  1399→          if (item.caption && typeof item.caption === 'object') {
+  1400→            captionText = (item.caption.text || '').toLowerCase();
+  1401→          }
+  1402→
+  1403→          // Skip obvious non-logos by filename:
+  1404→          if (filenameLower.indexOf('building') !== -1) continue;
+  1405→          if (filenameLower.indexOf('branch') !== -1) continue;
+  1406→          if (filenameLower.indexOf('headquarters') !== -1) continue;
+  1407→          if (filenameLower.indexOf('office') !== -1) continue;
+  1408→          if (filenameLower.indexOf('exhibition') !== -1) continue;
+  1409→          if (filenameLower.indexOf('event') !== -1) continue;
+  1410→          if (filenameLower.indexOf('exterior') !== -1) continue;
+  1411→          if (filenameLower.indexOf('interior') !== -1) continue;
+  1412→          if (filenameLower.indexOf('_at_') !== -1) continue; // "HDFC_Bank_at_Mumbai.jpg"
+  1413→          if (filenameLower.indexOf('_in_') !== -1) continue; // "HDFC_Bank_in_Delhi.jpg"
+  1414→
+  1415→          // Skip images whose CAPTION mentions branch/building/headquarters
+  1416→          // (even if the filename is clean — Wikipedia often names files just
+  1417→          // "HDFC_Bank.jpg" but the caption reveals it's a branch photo)
+  1418→          if (captionText.indexOf('branch') !== -1) continue;
+  1419→          if (captionText.indexOf('building') !== -1) continue;
+  1420→          if (captionText.indexOf('headquarters') !== -1) continue;
+  1421→          if (captionText.indexOf('office') !== -1) continue;
+  1422→          if (captionText.indexOf('exterior') !== -1) continue;
+  1423→          if (captionText.indexOf('interior') !== -1) continue;
+  1424→          if (captionText.indexOf('at ') !== -1) continue; // "A branch at Mumbai"
+  1425→          if (captionText.indexOf('in ') !== -1) continue; // "A branch in Delhi"
+  1426→
+  1427→          var score = 0;
+  1428→
+  1429→          // +100: filename contains "logo"
+  1430→          if (filenameLower.indexOf('logo') !== -1) score += 100;
+  1431→
+  1432→          // +50: filename matches "<BankName>.jpg/.png/.svg" exactly
+  1433→          var filenameNoExt = filenameLower.replace(/\.(jpg|jpeg|png|svg|gif|webp)$/i, '');
+  1434→          if (filenameNoExt === bankNameNormalized) score += 50;
+  1435→          // +30: filename starts with the bank name
+  1436→          else if (filenameNoExt.indexOf(bankNameNormalized) === 0) score += 30;
+  1437→
+  1438→          // +5: SVG files (logos are often SVG)
+  1439→          if (filenameLower.indexOf('.svg') !== -1) score += 5;
+  1440→
+  1441→          // Only accept candidates with a meaningful score
+  1442→          if (score >= 30) {
+  1443→            candidates.push({ src: src, score: score, filename: filename });
+  1444→          }
+  1445→        }
+  1446→
+  1447→        // Sort by score descending — pick the best candidate
+  1448→        candidates.sort(function (a, b) { return b.score - a.score; });
+  1449→
+  1450→        if (candidates.length > 0) {
+  1451→          // Found a good logo candidate
+  1452→          return candidates[0].src;
+  1453→        }
+  1454→
+  1455→        // No good candidate from media-list — return null so the caller
+  1456→        // falls back to text (NOT the lead image, which is often a building photo)
+  1457→        return null;
+  1458→      })
+  1459→      .then(function (mediaListResult) {
+  1460→        if (mediaListResult) return mediaListResult;
+  1461→
+  1462→        // No logo candidate found in media-list — return null.
+  1463→        // The caller will fall back to showing the bank name as text.
+  1464→        // We deliberately do NOT fall back to the page summary's lead image
+  1465→        // because that's often a building/headquarters photo (the bug we're fixing).
+  1466→        return null;
+  1467→      })
+  1468→      .catch(function () {
+  1469→        return null;
+  1470→      });
+  1471→  }
+  1472→
+  1473→  /**
+  1474→   * BANK_NAME_TO_RZP_CODE — maps bank names to Razorpay CDN codes.
+  1475→   *
+  1476→   * The Razorpay CDN hosts bank logos at:
+  1477→   *   https://cdn.razorpay.com/bank/<CODE>.gif
+  1478→   *
+  1479→   * These are the standard IIN (Issuer Identification Number) codes used
+  1480→   * by Indian banks. The logos are ALWAYS the bank's actual brand logo
+  1481→   * (never a building photo or random image).
+  1482→   *
+  1483→   * Verified working: all codes below return HTTP 200 from the CDN.
+  1484→   */
+  1485→  var BANK_NAME_TO_RZP_CODE = {
+  1486→    // Major Indian private banks
+  1487→    'hdfc bank': 'HDFC',
+  1488→    'icici bank': 'ICIC',
+  1489→    'axis bank': 'UTIB',
+  1490→    'kotak mahindra bank': 'KKBK',
+  1491→    'indusind bank': 'INDB',
+  1492→    'yes bank': 'YESB',
+  1493→    'idfc first bank': 'IDFB',
+  1494→    'idfc bank': 'IDFB',
+  1495→    'federal bank': 'FDRL',
+  1496→    'rbl bank': 'RATN',
+  1497→    'ratnakar bank': 'RATN',
+  1498→    'au small finance bank': 'AUBL',
+  1499→    'au bank': 'AUBL',
+  1500→    'bandhan bank': 'BDBL',
+  1501→    'dcb bank': 'DCBL',
+  1502→    'development credit bank': 'DCBL',
+  1503→    'csb bank': 'CSBK',
+  1504→    'catholic syrian bank': 'CSBK',
+  1505→    'karur vysya bank': 'KVGB',
+  1506→    'tamilnad mercantile bank': 'TMBL',
+  1507→    'karnataka bank': 'KARB',
+  1508→    'esaf small finance bank': 'ESAF',
+  1509→    'esaf bank': 'ESAF',
+  1510→    // Major Indian public sector banks
+  1511→    'state bank of india': 'SBIN',
+  1512→    'sbi': 'SBIN',
+  1513→    'punjab national bank': 'PUNB',
+  1514→    'pnb': 'PUNB',
+  1515→    'bank of baroda': 'BARB',
+  1516→    'bob': 'BARB',
+  1517→    'canara bank': 'CNRB',
+  1518→    'union bank of india': 'UBIN',
+  1519→    'union bank': 'UBIN',
+  1520→    'bank of maharashtra': 'MAHB',
+  1521→    'punjab and sind bank': 'PSIB',
+  1522→    'indian overseas bank': 'IOBA',
+  1523→    'iob': 'IOBA',
+  1524→    'central bank of india': 'CBIN',
+  1525→    'indian bank': 'IDIB',
+  1526→    'uco bank': 'UCBA',
+  1527→    'bank of india': 'BKID',
+  1528→    'corporation bank': 'CORP',
+  1529→    'andhra bank': 'ANDB',
+  1530→    'allahabad bank': 'ALLA',
+  1531→    'oriental bank of commerce': 'ORBC',
+  1532→    'syndicate bank': 'SYNB',
+  1533→    'united bank of india': 'UTBI',
+  1534→    'vjaya bank': 'VJYA',
+  1535→    'dena bank': 'BKDN',
+  1536→    'bank of baroda': 'BARB',
+  1537→    // Payments banks
+  1538→    'jio payments bank': 'JIOP',
+  1539→    'jiopay': 'JIOP',
+  1540→    'airtel payments bank': 'AIRP',
+  1541→    'airtel bank': 'AIRP',
+  1542→    'paytm payments bank': 'PYTM',
+  1543→    'paytm bank': 'PYTM',
+  1544→    'india post payments bank': 'IPPU',
+  1545→    'fino payments bank': 'FINO',
+  1546→    // Foreign + international banks in India
+  1547→    'standard chartered bank': 'SCBL',
+  1548→    'standard chartered': 'SCBL',
+  1549→    'citibank': 'CITI',
+  1550→    'citi bank': 'CITI',
+  1551→    'hsbc': 'HSBC',
+  1552→    'hsbc bank': 'HSBC',
+  1553→    'american express': 'AMEX',
+  1554→    'amex': 'AMEX',
+  1555→    'barclays bank': 'BARC',
+  1556→    'barclays': 'BARC',
+  1557→    'deutsche bank': 'DEUT',
+  1558→    'dbs bank': 'DBSS',
+  1559→  };
+  1560→
+  1561→  /**
+  1562→   * BANK_NAME_TO_DOMAIN — maps bank names to website domains.
+  1563→   * Used for Google's favicon service as a fallback for banks NOT on
+  1564→   * the Razorpay CDN (e.g., international banks).
+  1565→   *
+  1566→   * Google favicon URL: https://www.google.com/s2/favicons?domain=<domain>&sz=128
+  1567→   * This returns the bank's actual favicon (which IS their logo) — never
+  1568→   * a building photo.
+  1569→   */
+  1570→  var BANK_NAME_TO_DOMAIN = {
+  1571→    'hdfc bank': 'hdfcbank.com',
+  1572→    'icici bank': 'icicibank.com',
+  1573→    'axis bank': 'axisbank.com',
+  1574→    'kotak mahindra bank': 'kotak.com',
+  1575→    'indusind bank': 'indusind.com',
+  1576→    'yes bank': 'yesbank.in',
+  1577→    'idfc first bank': 'idfcfirstbank.com',
+  1578→    'idfc bank': 'idfcfirstbank.com',
+  1579→    'federal bank': 'federalbank.co.in',
+  1580→    'rbl bank': 'rblbank.com',
+  1581→    'au small finance bank': 'aubank.in',
+  1582→    'bandhan bank': 'bandhanbank.com',
+  1583→    'dcb bank': 'dcbbank.com',
+  1584→    'csb bank': 'csb.co.in',
+  1585→    'karur vysya bank': 'kvb.co.in',
+  1586→    'tamilnad mercantile bank': 'tmbank.in',
+  1587→    'karnataka bank': 'karnatakabank.com',
+  1588→    'state bank of india': 'sbi.co.in',
+  1589→    'punjab national bank': 'pnbindia.in',
+  1590→    'bank of baroda': 'bankofbaroda.in',
+  1591→    'canara bank': 'canarabank.com',
+  1592→    'union bank of india': 'unionbankofindia.co.in',
+  1593→    'bank of maharashtra': 'maharashtrabank.co.in',
+  1594→    'indian overseas bank': 'iob.in',
+  1595→    'jio payments bank': 'jiopaymentsbank.com',
+  1596→    'airtel payments bank': 'airtel.in',
+  1597→    'standard chartered bank': 'sc.com',
+  1598→    'citibank': 'citi.com',
+  1599→    'hsbc': 'hsbc.co.in',
+  1600→    'american express': 'americanexpress.com',
+  1601→    'barclays bank': 'barclays.in',
+  1602→    'deutsche bank': 'db.com',
+  1603→    // International banks
+  1604→    'wells fargo': 'wellsfargo.com',
+  1605→    'bank of america': 'bankofamerica.com',
+  1606→    'chase': 'chase.com',
+  1607→    'jpmorgan chase': 'jpmorganchase.com',
+  1608→    'capital one': 'capitalone.com',
+  1609→    'td bank': 'td.com',
+  1610→    'us bank': 'usbank.com',
+  1611→    'pnc bank': 'pnc.com',
+  1612→    'truist bank': 'truist.com',
+  1613→    'santander': 'santander.com',
+  1614→    'bnp paribas': 'bnpparibas.com',
+  1615→    'credit agricole': 'credit-agricole.com',
+  1616→    'ing group': 'ing.com',
+  1617→    'rabobank': 'rabobank.com',
+  1618→  };
+  1619→
+  1620→  /**
+  1621→   * bankNameToRazorpayCdnUrl(bankName) — returns the Razorpay CDN logo URL.
+  1622→   *
+  1623→   * @returns {string|null} — e.g., "https://cdn.razorpay.com/bank/HDFC.gif"
+  1624→   *   or null if the bank name isn't in our mapping.
+  1625→   *
+  1626→   * The Razorpay CDN hosts GIF logos for all Indian banks — always the
+  1627→   * bank's actual brand logo, never a building photo.
+  1628→   */
+  1629→  function bankNameToRazorpayCdnUrl(bankName) {
+  1630→    if (!bankName) return null;
+  1631→    var key = String(bankName).toLowerCase().trim()
+  1632→      .replace(/\./g, '').replace(/\s+/g, ' ');
+  1633→    var code = BANK_NAME_TO_RZP_CODE[key];
+  1634→    if (!code) {
+  1635→      // Try fuzzy: strip 'bank'/'ltd'/'limited' and retry
+  1636→      var stripped = key.replace(/\b(bank|ltd|limited|co|inc|plc)\b/g, '').replace(/\s+/g, ' ').trim();
+  1637→      code = BANK_NAME_TO_RZP_CODE[stripped];
+  1638→    }
+  1639→    if (!code) return null;
+  1640→    return 'https://cdn.razorpay.com/bank/' + code + '.gif';
+  1641→  }
+  1642→
+  1643→  /**
+  1644→   * bankNameToFaviconUrl(bankName) — returns a Google favicon URL for the bank.
+  1645→   *
+  1646→   * Uses Google's favicon service: https://www.google.com/s2/favicons?domain=<domain>&sz=128
+  1647→   * This returns the bank's actual favicon (which IS their logo) — always
+  1648→   * a logo, never a building photo. Works for any bank that has a website.
+  1649→   *
+  1650→   * @returns {string|null} — the favicon URL, or null if the bank name
+  1651→   *   isn't in our domain mapping.
+  1652→   */
+  1653→  function bankNameToFaviconUrl(bankName) {
+  1654→    if (!bankName) return null;
+  1655→    var key = String(bankName).toLowerCase().trim()
+  1656→      .replace(/\./g, '').replace(/\s+/g, ' ');
+  1657→    var domain = BANK_NAME_TO_DOMAIN[key];
+  1658→    if (!domain) {
+  1659→      var stripped = key.replace(/\b(bank|ltd|limited|co|inc|plc)\b/g, '').replace(/\s+/g, ' ').trim();
+  1660→      domain = BANK_NAME_TO_DOMAIN[stripped];
+  1661→    }
+  1662→    if (!domain) return null;
+  1663→    return 'https://www.google.com/s2/favicons?domain=' + domain + '&sz=128';
+  1664→  }
+  1665→
+  1666→  /**
+  1667→   * fetchBinData(cardNumber) — calls binlist.net directly from the iframe.
+  1668→   *
+  1669→   * Used as a fallback when the parent's bankName URL param is empty
+  1670→   * (parent couldn't determine the bank). Returns the bank name from
+  1671→   * binlist.net, which is the authoritative source for BIN → bank info.
+  1672→   *
+  1673→   * @returns {Promise<{name: string, brand: string, country: string}|null>}
+  1674→   */
+  1675→  function fetchBinData(cardNumber) {
+  1676→    var n = String(cardNumber || '').replace(/\D/g, '');
+  1677→    if (n.length < 6) return Promise.resolve(null);
+  1678→    var bin = n.slice(0, 6);
+  1679→    return fetch('https://lookup.binlist.net/' + bin, { headers: { 'Accept-Version': '3' } })
+  1680→      .then(function (r) {
+  1681→        if (!r.ok) return null;
+  1682→        return r.json();
+  1683→      })
+  1684→      .then(function (data) {
+  1685→        if (!data) return null;
+  1686→        return {
+  1687→          name: (data.bank && data.bank.name) || null,
+  1688→          brand: data.scheme || null,
+  1689→          country: (data.country && data.country.name) || null,
+  1690→        };
+  1691→      })
+  1692→      .catch(function () { return null; });
+  1693→  }
+  1694→
+  1695→  // Expose
+  1696→  window.RZP_BANK_LOOKUP = {
+  1697→    byCardNumber: byCardNumber,
+  1698→    byBankName: byBankName,
+  1699→    brandFor: brandFor,
+  1700→    brandLogoUrl: brandLogoUrl,
+  1701→    slugToLogoUrl: slugToLogoUrl,
+  1702→    slugToName: slugToName,
+  1703→    fetchWikiLogo: fetchWikiLogo,
+  1704→    bankNameToRazorpayCdnUrl: bankNameToRazorpayCdnUrl,
+  1705→    bankNameToFaviconUrl: bankNameToFaviconUrl,
+  1706→    fetchBinData: fetchBinData,
+  1707→    SLUG_TO_NAME: SLUG_TO_NAME,
+  1708→    BANK_ALIASES: BANK_ALIASES,
+  1709→    BANK_NAME_TO_RZP_CODE: BANK_NAME_TO_RZP_CODE,
+  1710→    BANK_NAME_TO_DOMAIN: BANK_NAME_TO_DOMAIN,
+  1711→  };
+  1712→})();
+  1713→

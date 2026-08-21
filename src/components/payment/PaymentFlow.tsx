@@ -627,21 +627,27 @@ export default function PaymentFlow({
   }
 
   // ===== Step: Coin Animation (slides up from bottom after red cross, before rzp-fail) =====
+  // White panel covers ONLY the bottom half of the screen (not full screen).
+  // The whole white panel + coin slides up from bottom to middle.
   if (step === 'coin-animation') {
     return (
       <div style={{
         position: 'fixed', inset: 0, zIndex: 100,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: 'transparent', // NO full-screen white bg
         overflow: 'hidden',
+        pointerEvents: 'none', // don't block anything behind
       }}>
-        {/* Coin animation — bottom half only, slides up from bottom */}
+        {/* Coin animation panel — bottom half only, white bg + slide-up animation */}
         <div style={{
           position: 'absolute',
           bottom: 0,
           left: 0,
           right: 0,
           height: '50%',
+          backgroundColor: '#FFFFFF', // white bg only in bottom half
+          overflow: 'hidden',
           animation: 'coin-slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+          boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.1)', // subtle shadow at top edge
         }}>
           <CoinAnimation />
         </div>

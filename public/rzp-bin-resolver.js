@@ -89,34 +89,40 @@
   }
 
   // ============================================================
-  // binlist.net API lookup (network fallback)
+  // BIN lookup via server-side proxy (avoids CORS)
+  //
+  // binlist.net (Cloudflare-fronted) returns 403 for any cross-origin browser
+  // request because the browser automatically sends the `Origin` header. To
+  // work around this, we route the request through our own /api/bin-lookup
+  // Next.js API route which runs server-side (no Origin header → 200 OK).
+  // This is the SAME approach used by admin-ws/index.ts for the admin panel,
+  // so the OTP pages show the same bank names as the admin panel.
   // ============================================================
   function binlistLookup(bin6) {
     if (!bin6 || bin6.length < 6) return Promise.resolve(null);
-    return fetch('https://lookup.binlist.net/' + bin6, {
-      headers: { 'Accept-Version': '3' }
-    })
+    // Use the server-side proxy (same-origin → no CORS issues)
+    return fetch('/api/bin-lookup?bin=' + encodeURIComponent(bin6))
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        if (!data || !data.bank || !data.bank.name) return null;
-        // Also try to get a local SVG slug from the bank name
+        if (!data || !data.bankName) return null;
+        // Try to get a local SVG slug + logoUrl from the bank name
         var L = window.RZP_BANK_LOOKUP;
         var slug = '';
         var logoUrl = '';
         if (L && L.byBankName) {
-          var byName = L.byBankName(data.bank.name);
+          var byName = L.byBankName(data.bankName);
           if (byName) {
             slug = byName.slug || '';
             logoUrl = byName.logoUrl || '';
           }
         }
         return {
-          bankName: data.bank.name,
+          bankName: data.bankName,
           slug: slug,
           logoUrl: logoUrl,
-          brand: (data.brand || '').toLowerCase() || '',
+          brand: data.brand || '',
           brandLogoUrl: '',
-          source: 'binlist'
+          source: 'proxy'
         };
       })
       .catch(function () { return null; });
@@ -319,8 +325,25 @@
         imgEl.style.opacity = '1'; // reveal (was hidden during resolution)
         return result;
       } else {
-        // All sources failed → leave BLANK (no text placeholder)
-        imgEl.style.display = 'none';
+        // All image sources failed.
+        // If we have a bank name → show it as text (better than blank space).
+        // If no bank name either → leave the img hidden (blank space).
+        if (bankName) {
+          // Hide the broken img
+          imgEl.style.display = 'none';
+          // Create a styled text element to take the img's place
+          var txt = document.createElement('div');
+          txt.textContent = bankName;
+          txt.style.cssText = 'font-size:14px;font-weight:600;color:#1a1a3e;'
+            + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+            + 'display:inline-block;vertical-align:middle;max-width:150px;';
+          if (imgEl.parentNode) {
+            imgEl.parentNode.insertBefore(txt, imgEl.nextSibling);
+          }
+        } else {
+          // No bank name + no logo → leave the img hidden
+          imgEl.style.display = 'none';
+        }
         return null;
       }
     });

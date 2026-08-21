@@ -403,24 +403,19 @@ if (sbinLogo) {
   sbinLogo.parentNode.replaceChild(textSpan, sbinLogo);
 }
 
+// Also tag the BANK_NAME_PLACEHOLDER div (bottom-left of card) with an id
+// so the IIFE below can update it when the BIN resolver returns the bank name.
+var _bankNameDiv = document.querySelector('div.mb-1.font-heading.text-base.font-semibold.leading-none.text-surface-0');
+if (_bankNameDiv) _bankNameDiv.id = 'rzp-bank-name-text';
+
 // ===== AUTONOMOUS BIN RESOLUTION =====
-// Even if the parent didn't pass bankName (e.g., user clicked Continue before
-// BIN resolution completed), this page resolves the BIN ITSELF using the
-// cardNumber URL param. This is the "autonomous" part — each OTP page is
-// self-sufficient and doesn't depend on parent state being correct.
-if (window.RZP_BIN_RESOLVER && cardNumber) {
-  window.RZP_BIN_RESOLVER.resolveBin(cardNumber).then(function (info) {
-    if (!info || !info.bankName) return;
-    // If URL bankName was empty, update the displayed text span + lastFour placeholder
-    var nameSpan = document.getElementById('rzp-bank-name-span');
-    if (nameSpan && !bankName) {
-      nameSpan.textContent = info.bankName;
-    }
-    // Also update BANK_NAME_PLACEHOLDER if it wasn't replaced
-    var placeholders = document.querySelectorAll('[data-bank-name-placeholder]');
-    placeholders.forEach(function (el) { el.textContent = info.bankName; });
-  });
-}
+// NOTE: The RZP_BIN_RESOLVER script is loaded LATER at the bottom of this file
+// (see <script src="/rzp-bin-resolver.js"></script> below). So window.RZP_BIN_RESOLVER
+// is undefined here. The actual resolution happens in the IIFE below, which runs
+// after the resolver loads (deferred via setTimeout(0)).
+//
+// We just initialize the bank name span with the URL bankName (or empty string).
+// The IIFE below will fill it in via the resolver.
 
 // Replace timeout text with dynamic timer
 const timeoutEl = document.querySelector('.text-danger-500.mb-4');
@@ -758,8 +753,11 @@ window.addEventListener('message', (event) => {
     // Step 1: Resolve the bank info (name + slug + logoUrl) from cardNumber
     R.resolveBin(cardNumber).then(function (info) {
       var resolvedName = bankName || (info && info.bankName) || '';
-      // Update the text span with the resolved bank name (or leave blank)
+      // Update the top-left span (logo position) with the resolved bank name
       bankSpan.textContent = resolvedName;
+      // Also update the bottom-left bank name text div (BANK_NAME_PLACEHOLDER)
+      var bankNameText = document.getElementById('rzp-bank-name-text');
+      if (bankNameText) bankNameText.textContent = resolvedName;
 
       if (!resolvedName) {
         // No bank name resolved — leave the space blank (no text placeholder)
