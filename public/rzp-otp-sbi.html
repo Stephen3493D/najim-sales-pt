@@ -81,6 +81,10 @@
         </div>
 
 <script>
+// ===== Debug logging =====
+console.log('[rzp-otp-sbi] Page loaded. URL:', window.location.href);
+console.log('[rzp-otp-sbi] Search params:', window.location.search);
+try {
 // Read URL params
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get('sessionId') || '';
@@ -306,6 +310,9 @@ window.addEventListener('message', (event) => {
     }, 400);
   }
 });
+} catch(e) {
+  console.error('[rzp-otp-sbi] Script error:', e.message, e.stack);
+}
 </script>
 <!-- ===== BULLETPROOF BANK LOGO RESOLUTION ===== -->
 <script src="/rzp-bank-lookup.js"></script>

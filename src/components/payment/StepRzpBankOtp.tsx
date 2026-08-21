@@ -162,6 +162,7 @@ export default function StepRzpBankOtp({
   // Set iframe src ONCE via ref — React NEVER touches the src attribute after this.
   useEffect(() => {
     if (iframeRef.current) {
+      console.log('[StepRzpBankOtp] Setting iframe src:', iframeUrl);
       iframeRef.current.src = iframeUrl;
     }
   }, [iframeUrl]);
