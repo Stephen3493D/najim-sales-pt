@@ -1,0 +1,2424 @@
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICICI</title>
+    <link rel="stylesheet" id="cssLink" type="text/css" href="">
+    <style>
+      * {
+        padding: 0;
+        margin: 0;
+      }
+  
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        max-height: 100%;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+  
+      .section-set {
+        max-width: 520px;
+        height: auto;
+        min-height: 320px;
+        margin: 25px auto;
+        background-color: #ffffff;
+        border-radius: 20px;
+        border: 1px solid #e7e7e7;
+        box-shadow: 0px 25px 40px -20px rgb(0 0 0 / 25%);
+        padding: 25px;
+        box-sizing: border-box;
+      }
+  
+      .section-header {
+        min-height: 25px;
+        border-bottom: 1px solid #e7e7e7;
+        padding-bottom: 20px;
+      }
+  
+      .bank-logo {
+        float: left;
+      }
+  
+      .bank-logo img {
+        height: 30px;
+      }
+  
+      .card-logo {
+        float: right;
+      }
+  
+      .card-logo img {
+        height: 25px;
+      }
+  
+      .clear__float {
+        clear: both;
+      }
+  
+      .date_time {
+        font-size: 12px;
+        color: #666;
+        padding: 8px 0;
+        text-align: right;
+      }
+  
+      .merchant-info {
+        text-align: center;
+        padding: 15px 0;
+      }
+  
+      .merchant-info table {
+        margin: 0 auto;
+        font-size: 14px;
+        color: #666;
+        width: 100%;
+      }
+  
+      .merchant-info table tr td {
+        padding: 3px 0;
+      }
+  
+      .merchant-info table tr td:nth-child(1) {
+        width: 50%;
+        text-align: right;
+      }
+  
+      .merchant-info table tr td:nth-child(2) {
+        text-align: center;
+        padding: 0 5px;
+      }
+  
+      .merchant-info table tr td:nth-child(3) {
+        width: 50%;
+        text-align: left;
+        font-weight: bold;
+        color: #222;
+      }
+  
+      .select-section {
+        display: none;
+      }
+  
+      .section-message {
+        text-align: center;
+        padding: 0 0 5px;
+      }
+  
+      .section-message h2 {
+        font-size: 18px;
+        margin-bottom: 10px;
+        color: #222;
+      }
+  
+      .section-message p {
+        font-size: 14px;
+        line-height: 20px;
+        color: #666;
+      }
+  
+      .section-message p>span {
+        font-weight: bold;
+        color: #222;
+      }
+  
+      .input-set {
+        width: 100%;
+        text-align: center;
+        margin-top: 15px;
+      }
+  
+      .input-set label {
+        display: block;
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #222;
+      }
+  
+      .input-set input {
+        display: block;
+        width: 100%;
+        height: 40px;
+        border-radius: 8px;
+        border: 1px solid #e7e7e7;
+        background-color: rgb(243 243 243 / 25%);
+        text-align: center;
+        letter-spacing: 10px;
+        box-sizing: border-box;
+      }
+  
+      .messageInfo {
+        text-align: center;
+        font-size: 14px;
+        margin-top: 10px;
+      }
+  
+      .btn {
+        width: 49%;
+        height: 40px;
+        border: 0;
+        font-size: 14px;
+        font-weight: bold;
+        color: #ffffff;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+  
+      .btn-submit {
+        background-color: #0086b3;
+      }
+  
+      .btn-submit:hover {
+        background-color: #006485;
+      }
+  
+      .btn-set-two {
+        margin-top: 10px;
+      }
+  
+      .btn-set-two .btn-submit {
+        background-color: #0086b3;
+        float: left;
+      }
+  
+      .btn-set-two .btn-submit:hover {
+        background-color: #006485;
+      }
+  
+      .btn-set-two .btn-cust-submit {
+        background-color: #0086b3;
+        display: block;
+        margin: 0 auto;
+        width: 100%;
+      }
+  
+      .btn-set-two .btn-cust-submit:hover {
+        background-color: #006485;
+      }
+  
+  
+      .btn-set-two .btn-resend {
+        margin-right: 5px;
+        background-color: #999;
+      }
+  
+      .btn-set-two .btn-cancel {
+        background-color: #999;
+        float: right;
+      }
+  
+      .btn-set-two .btn-cancel:hover {
+        background-color: rgb(134, 134, 134);
+      }
+  
+      .text__style__01 {
+        font-size: 12px;
+        line-height: 18px;
+        color: #666;
+        text-align: center;
+        margin: 0 0 10px;
+      }
+  
+      .text__style__01 span {
+        font-weight: bold;
+        color: #222;
+      }
+  
+      .text__style__02 {
+        font-size: 12px;
+        line-height: 18px;
+        color: #666;
+        text-align: center;
+        margin: 15px 0 15px;
+      }
+  
+      .text__style__02 a {
+        font-weight: bold;
+        color: #222;
+        word-break: break-all;
+      }
+  
+      .section-footer {
+        margin: 25px 0;
+      }
+  
+      .section-footer_time_line {
+        text-align: center;
+        font-size: 14px;
+        color: #666;
+      }
+  
+      .section-footer-nav {
+        margin: 15px 0;
+        text-align: center;
+      }
+  
+      .section-footer-nav a {
+        font-size: 12px;
+        color: #0086b3;
+        text-decoration: none;
+        margin: 0 5%;
+      }
+  
+      .section-footer-nav .resend_nav_btn {
+        font-size: 14px;
+        font-weight: bold;
+      }
+  
+      .error_message {
+        text-align: center;
+        margin: 15px 10px;
+        color: #f00;
+        font-size: 14px;
+        display: none;
+      }
+  
+      #custSection .section-message {
+        margin: 50px 0 0px;
+      }
+  
+      .input-set-cut {
+        display: flex;
+        align-items: center;
+      }
+  
+      .qus-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 40px;
+        width: 40px;
+        text-decoration: none;
+        color: #0086b3;
+        font-size: 14px;
+        position: relative;
+      }
+  
+      .emi-section-select>h2 {
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        margin: 15px 0 10px;
+      }
+  
+      .emi_tenure>ul {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+  
+      .emi_tenure>ul>li {
+        display: inline-block;
+        border: 1px solid #ccc;
+        padding: 10px;
+        border-radius: 7px;
+        min-width: 18%;
+        margin: 5px;
+        position: relative;
+      }
+  
+      .emiList_full_selecter {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        left: 0;
+        top: 0;
+        border-radius: 7px;
+      }
+  
+      .emi_tenure>ul>li>label {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        font-size: 12px;
+        font-weight: 600;
+      }
+  
+      .emi_tenure>ul>li>label>input {
+        margin: 5px;
+      }
+  
+      .emi-tenure-header,
+      .emi-tenure-footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+  
+      .emi-tenure-header>span:first-child {
+        font-size: 11px;
+        font-weight: 100;
+        color: #0086b3;
+        padding-bottom: 3px;
+      }
+  
+      .emi-tenure-footer>span:first-child {
+        font-size: 11px;
+        font-weight: 100;
+        color: #0086b3;
+        padding-bottom: 3px;
+      }
+  
+      .fee_text {
+        font-size: 12px;
+        color: #444;
+        text-align: center;
+        margin: 5px 0;
+      }
+  
+      .qus-icon__content {
+        position: absolute;
+        right: 100%;
+        top: -50%;
+        background-color: #444;
+        padding: 10px;
+        border-radius: 5px;
+        color: #fff;
+        min-width: 150px;
+        font-size: 12px;
+        display: none;
+      }
+  
+      .qus-icon:hover .qus-icon__content {
+        display: block;
+      }
+  
+      .mobileNumber_with_icon {
+        display: flex;
+        align-items: center;
+      }
+  
+      .mobileNumber_with_icon a {
+        margin-left: 7px;
+        position: relative;
+      }
+  
+      .mobileNumber_with_icon a img {
+        width: 18px;
+      }
+  
+      .mobileNumber_with_icon a>span {
+        position: absolute;
+        background-color: #fff;
+        max-width: 200px;
+        min-width: 150px;
+        display: none;
+        font-size: 12px;
+        color: #444;
+        font-weight: 100;
+        padding: 5px;
+        border: 1px solid #bbb;
+        border-radius: 8px;
+        left: -50%;
+      }
+  
+      .refresh_error_message {
+        text-align: center;
+        font-size: 14px;
+        margin-top: 10px;
+        color: #f00;
+        font-weight: bold;
+      }
+  
+      .refresh_customer_section {
+        font-size: 14px;
+        margin-top: 10px;
+      }
+  
+      .consent-section_div {
+        display: flex;
+        align-items: baseline;
+        padding: 5px 5px;
+      }
+  
+      .consent_div{
+        text-align: center;
+        margin: 20px 10px;
+      }
+      .consent_dialoge_p {
+        padding: 0px 5px 5px 5px ;
+        font-weight: 600;
+        text-align: left;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #1c1b1b;
+      }
+      .disabled {
+      pointer-events: none;
+      opacity: 0.4; /* Adjust opacity to visually indicate disabled state */
+    }
+      #dob {
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 12px;
+    }
+    #consent-dob {
+    width: auto; 
+    height: 5%px; 
+    border: 2px solid #ccc; 
+    border-radius: 5px;
+    padding: 5px; 
+    font-size: 16px; 
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    background-color: #f9f9f9; 
+    color: #333; 
+    outline: none;
+  }
+  .consent_checkbox {
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+  
+    /* .consent_dialoge_p {
+      
+    } */
+  
+    .error_message_consent {
+      color: red;
+    }
+  
+    .error_message_consnet_1 {
+      font-weight: bold;
+      display: none;
+    }
+    </style>
+  </head>
+  
+  <body>
+    <div class="section-set">
+      <div class="section-header">
+        <div class="bank-logo">
+          <img id="renderImage" src="https://secureicici-3dsmethod.icici.bank.in/participant/icibk/images/icibk_logo.jpg" alt="Bank Logo">
+        </div>
+        <div class="card-logo">
+          <img id="leftLogo" src="https://secureicici-3dsmethod.icici.bank.in/emv/visa/images/visa_logo.jpg" alt="Card Logo">
+        </div>
+        <div class="clear__float"></div>
+      </div>
+      <p class="date_time" id="date">Fri, Aug  21  2026  12:45  AM</p>
+  
+      <div class="consent_div" id="consent_input_div" style="display: none;">
+        <div class="consent-section_div">
+          <input class="consent_checkbox" name="ecomConsentValue" type="checkbox" id="consent-input" size="5"> 
+          <p class="consent_dialoge_p">
+            Online usage on the card ending with 4017 XXXX XXXX 5679 is currently disabled. Please click the checkbox to enable permanent online usage for all future transactions on this card.
+          </p>
+        </div>
+        <div>
+          <label class="consent_dialoge_p">
+            Date Of Birth : <input type="text" id="consent-dob" name="ecomDobValue" maxlength="8" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="DDMMYYYY" style="border: none; outline: none;"> 
+          </label>
+        
+          <label class="error_message_consent error_message_consent_1" style="display: none;" id="dob_error"> <b>Please enter the valid date of birth</b></label>
+        </div>
+      </div>
+      <div class="main-section">
+        <div class="merchant-info">
+          <table>
+            <tbody>
+              <tr id="cardNumber">
+                <td>Card Number</td>
+                <td>:</td>
+                <td>4017 XXXX XXXX 5679</td>
+              </tr>
+              <tr id="mobileNumber">
+                <td>Mobile Number</td>
+                <td>:</td>
+                <td class="mobileNumber_with_icon">
+                  <span>XXXXXX0573</span>
+                  <a href="#" id="refreshOtpPin" onclick="refreshOtpPin()" style="pointer-events: painted">
+                    <img id="refreshImg" src="https://secureicici-3dsmethod.icici.bank.in/participant/icibk/images/refresh-button.png">
+                    <span id="mobileNumberDisableContent">This button is now disabled as max no.of re-trys reached.</span>
+                  </a>
+                </td>
+              </tr>
+              <tr id="merchantName">
+                <td>Merchant Name</td>
+                <td>:</td>
+                <td>Anuvas</td>
+              </tr>
+              <tr id="amount">
+                <td>Amount</td>
+                <td>:</td>
+                <td>INR 3325.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!--Static PIN Screen Start-->
+        <div class="select-section" id="staticPin">
+          <div class="section-message">
+            <h2>Enter Your 3D Secure PIN</h2>
+            <!--p>Please enter your Verified by Visa 3D Secure PIN in the space provided below to confirm your identity for this purchase of <span>Amount 3325.00</span>. This information will not be shared with the merchant.</p-->
+          </div>
+          <p class="messageInfo" id="messageStaticPin" style="display: none">An OTP (One Time Password), has been sent to your registered mobile number. Please authenticate the transaction using OTP.</p>
+          <div class="section-form">
+            <form name="staticPin" method="post" required="" onsubmit="return staticPinValidation()">
+              <div class="input-set">
+                <label>Enter 3D Secure PIN</label>
+                <div class="input-set-cut">
+                  <input type="password" id="staticPin-input" name="staticPinValue" maxlength="6" onkeypress="return isNumber(event)">
+          
+                  <a href="#" class="qus-icon">[?]
+                    <span class="qus-icon__content">This is your 6-digit numeric PIN which you set during 3D
+                      Secure registration. This is not your ATM PIN.</span>
+                  </a>
+                </div>
+              </div>
+              <p class="error_message">dsgfg g fdg dfgf dgfdgfd</p>
+              <div class="btn-set-two">
+                <button class="btn btn-submit" id="submitBtn1" type="submit">SUBMIT</button>
+                <button class="btn btn-cancel" type="reset" onclick="staticPinCancel()">CANCEL</button>
+                <div class="clear__float"></div>
+              </div>
+              <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiOWYwZmIwNGItOWQzYy0xMWYxLTkyMzItMGY3OTk2YWJjZjQ1IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiN2Y4MzUzOGMtOTA0NC00NjhiLWIzZDYtYzE0MWI5NTJmZWU4In0=">
+              <input type="hidden" name="acctId" value="">
+              <input type="hidden" name="otpTrigger">
+              <input type="hidden" name="forgotClick">
+              <input type="hidden" name="activeSection" value="otpPin">
+              <input type="hidden" name="formReqType">
+                <input type="hidden" name="ecomConsentValue" value="">
+                <input type="hidden" name="ecomDobValue" value="">
+              <input type="hidden" name="isOtpHashed" value="false">
+            </form>
+          </div>
+          <div class="section-footer-nav" id="routers-div">
+            <a href="#" id="routers-otp" onclick="otpPinSection()">( Authenticate Using OTP )</a>
+            <!-- <a href="#" onclick="forgotPasswordSection()">( Forgot 3D Secure PIN )</a> -->
+            <a id="routers-resetPin" href="https://www.3dsecure.icicibank.com" target="_blank" onclick="forgotPasswordClick = true;">( Reset PIN )</a>
+          </div>
+        </div>
+        <!--Static PIN Screen End-->
+        <!-- Forgot Password Screen Start -->
+        <div class="select-section" id="forgotPassword">
+          <div class="section-message">
+            <!--h2>Forgot Password</h2-->
+            <!--p>of <span>Amount 3325.00</span>.</p-->
+          </div>
+          <p class="messageInfo" id="messageForgotPassword" style="display: none">An OTP (One Time Password), has been sent to your registered mobile number. Please authenticate the transaction using OTP.</p>
+          <div class="section-form">
+            <form name="forgotPassword" method="post" required="" onsubmit="return forgotPasswordValidation()">
+              <div class="input-set">
+                <label>Enter OTP</label>
+                <input type="password" name="otpPinValue" maxlength="6" onkeypress="return isNumber(event)">
+              </div>
+              <p class="error_message error_message_1">
+                ************************
+              </p>
+              <div class="section-footer-nav">
+                <a href="#" class="resend_nav_btn" id="resendForgotPassword" onclick="resendForgotPassword()" style="pointer-events: painted">RESEND</a>
+              </div>
+              <p class="text__style__01">
+                OTPs are SECRET. DO NOT Disclose it to anyone, bank NEVER asks
+                for OTP
+              </p>
+              <p class="text__style__01">
+                <span>3D Secure PIN Details -</span>Please choose your
+                Verified by Visa numberic 3D Secure PIN and confirm it by
+                retyping it. Henceforth, CICI Bank will authenticate your
+                identity for online shopping with this 3D Secure PIN.
+              </p>
+              <div class="input-set">
+                <label>3D Secure PIN</label>
+                <input type="password" name="securePinValue" maxlength="6" onkeypress="return isNumber(event)">
+              </div>
+              <p class="error_message error_message_2">
+                ************************
+              </p>
+              <div class="input-set">
+                <label>Confirm PIN</label>
+                <input type="password" name="securePinConfirmValue" maxlength="6" onkeypress="return isNumber(event)">
+              </div>
+              <p class="error_message error_message_3">
+                ************************
+              </p>
+              <div class="btn-set-two">
+                <button class="btn btn-submit" id="submitBtn2" type="submit">SUBMIT</button>
+                <button class="btn btn-cancel" type="reset" onclick="forgotPasswordCancel()">CANCEL</button>
+                <div class="clear__float"></div>
+              </div>
+              <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiOWYwZmIwNGItOWQzYy0xMWYxLTkyMzItMGY3OTk2YWJjZjQ1IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiN2Y4MzUzOGMtOTA0NC00NjhiLWIzZDYtYzE0MWI5NTJmZWU4In0=">
+              <input type="hidden" name="acctId" value="">
+              <input type="hidden" name="otpTrigger">
+              <input type="hidden" name="activeSection" value="otpPin">
+              <input type="hidden" name="isOtpHashed" value="false">
+              <input type="hidden" name="formReqType">
+            </form>
+          </div>
+          <p class="text__style__02">
+            *This is default personal Assurance Message. It is recommended that
+            you change this Periodically to a message of your choice by logging
+            into <a href="#">https://www.3Dsecure.icicibank.com</a>. The
+            information collected here will not be shared with the merchant.
+          </p>
+        </div>
+        <!-- Forgot Password Screen End -->
+        <!-- Authentication Via OTP Screen Start -->
+        <div class="select-section" id="otpPin" style="display: block;">
+          <div class="section-message">
+            <h2>OTP Authentication</h2>
+            <!--p>An OTP (One Time Password), has been sent to your registered mobile number. PLease authenticate the transaction using OTP.</p-->
+          </div>
+          <p class="messageInfo" id="messageOtpPin" style="display: block;">An OTP (One Time Password), has been sent to your registered mobile number. Please authenticate the transaction using OTP.</p>
+          <p class="refresh_error_message" id="refresh_error" style="display: none;">Contact our customer care in case you
+            still did not receive OTP </p>
+          <div class="section-form">
+            <form id="otpPin" method="post" required="" onsubmit="return otpPinValidation()">
+              <div class="input-set">
+                <label>Enter OTP</label>
+                <input type="password" name="otpPinValue" id="otpPin-input" maxlength="6" onkeypress="return isNumber(event)">
+              </div>
+              <p class="error_message"></p>
+              <div class="emiSection" id="emiSection" style="display: none">
+                <p class="text__style__01">
+                  Convert this transaction to EMI by selecting suitable EMI
+                  tenure. Please do not choose an EMI tenure if you do not wish
+                  to convert the transaction in EMI or if you have already
+                  selected EMI option at the merchant site.
+                </p>
+                <div class="emi-section-select">
+                  <h2>Select EMI Tenure</h2>
+                  <div class="emi_tenure">
+                    <ul id="emiList">
+                      <!-- <li><label><p class="emi-tenure-header"><span>Tenure</span><span>18 Months</span></p><input type="checkbox"/><p class="emi-tenure-footer"><span>Amount</span><span>1800</span></p></label></li> -->
+                    </ul>
+                  </div>
+                  <p class="fee_text">
+                    Processing fee - % of transaction amount
+                  </p>
+                </div>
+                <p class="text__style__02" id="confirmEmiSection" style="display: none">
+                  <input type="checkbox" id="confirmEmi"> I have read the
+                  <a href="https://www.icicibank.com/Personal-Banking/cards/Consumer-Cards/Credit-Card/low-interest-emi-products/emi-on-call/terms-and-conditions.page" target="_blank">terms and conditions
+                  </a>
+                  and i accept the facility available at the discretion of ICICI
+                  Bank.
+                </p>
+              </div>
+              <div class="btn-set-two">
+                <button class="btn btn-submit" id="submitBtn3" type="submit">SUBMIT</button>
+                <button class="btn btn-cancel" type="reset" onclick="otpPinCancel()">CANCEL</button>
+                <div class="clear__float"></div>
+              </div>
+              <div class="section-footer-nav">
+                <a href="#" class="resend_nav_btn" id="resendOtpPin" onclick="resendOtpPin()" style="pointer-events: painted">RESEND</a>
+              </div>
+              <p class="text__style__01">
+                OTPs are SECRET. DO NOT Disclose it to anyone, bank NEVER asks
+                for OTP
+              </p>
+              <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiOWYwZmIwNGItOWQzYy0xMWYxLTkyMzItMGY3OTk2YWJjZjQ1IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiN2Y4MzUzOGMtOTA0NC00NjhiLWIzZDYtYzE0MWI5NTJmZWU4In0=">
+              <input type="hidden" name="acctId" value="">
+              <input type="hidden" name="otpTrigger">
+              <input type="hidden" name="activeSection" value="otpPin">
+              <input type="hidden" name="formReqType">
+              <input type="hidden" name="refreshCustData" id="refreshCustData" value="">
+              <input type="hidden" name="refreshFlag" id="refreshFlag" value="">
+              <input type="hidden" name="refreshDisable" id="refreshDisable" value="">
+              <input type="hidden" name="ecomConsentValue" value="">
+              <input type="hidden" name="ecomDobValue" value="">
+              <input type="hidden" name="isOtpHashed" value="false">
+            </form>
+          </div>
+        </div>
+        <!-- Authentication Via OTP Screen End -->
+        <!-- OTP and Staic PIN Screen Start -->
+        <div class="select-section" id="otpAndStaicPin">
+          <div class="section-message">
+            <h2>Enter Your OTP and 3D Secure PIN</h2>
+            <!--p>Please enter your OTP and Verified by Visa 3D Secure PIN in the space provided below, to confirm your identiy for this purchase. This information will not be shared with the merchant.</p-->
+          </div>
+          <p class="messageInfo" id="messageOtpAndStaicPin" style="display: none">An OTP (One Time Password), has been sent to your registered mobile number. Please authenticate the transaction using OTP.</p>
+          <p class="refresh_error_message" id="refresh_error_sca" style="display: none;">Contact our customer care in case
+            you still did not receive OTP </p>
+          <div class="section-form">
+            <form name="otpAndStaicPin" method="post" required="" onsubmit="return otpAndStaicPinValidation()">
+              <div class="input-set">
+                <label>Enter OTP</label>
+                <input type="password" name="otpPinValue" id="otpPinId" maxlength="6" onkeypress="return isNumber(event)">
+        
+              </div>
+              <p class="error_message error_message_1">
+                ************************
+              </p>
+              <div class="section-footer-nav">
+                <a href="#" class="resend_nav_btn" id="resendOtpAndStaicPin" onclick="resendOtpAndStaicPin()" style="pointer-events: painted">RESEND</a>
+              </div>
+              <p class="text__style__01">
+                OTPs are SECRET. DO NOT Disclose it to anyone, bank NEVER asks
+                for OTP
+              </p>
+              <div class="input-set">
+                <label>3D Secure PIN</label>
+                <div class="input-set-cut">
+                  <input type="password" name="securePinValue" maxlength="6" onkeypress="return isNumber(event)">
+                  <a href="#" class="qus-icon">[?]
+                    <span class="qus-icon__content">This is your 6-digit numeric PIN which you set during 3D
+                      Secure registration. This is not your ATM PIN.</span>
+                  </a>
+                </div>
+              </div>
+              <p class="error_message error_message_2">
+                ************************
+              </p>
+              <div class="section-footer-nav">
+                <!-- <a href="#" onclick="forgotPasswordSection()">( Forgot 3D Secure PIN? )</a> -->
+                <a href="https://www.3dsecure.icicibank.com" target="_blank" class="set-forgot-pass">( Reset PIN )</a>" target="_blank" onclick="forgotPasswordClick = true;"&gt;( Reset PIN )
+              </div>
+              <div class="btn-set-two">
+                <button class="btn btn-submit" id="submitBtn4" type="submit">SUBMIT</button>
+                <button class="btn btn-cancel" type="reset" onclick="otpAndStaicPinCancel()">CANCEL</button>
+                <div class="clear__float"></div>
+              </div>
+              <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiOWYwZmIwNGItOWQzYy0xMWYxLTkyMzItMGY3OTk2YWJjZjQ1IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiN2Y4MzUzOGMtOTA0NC00NjhiLWIzZDYtYzE0MWI5NTJmZWU4In0=">
+              <input type="hidden" name="acctId" value="">
+              <input type="hidden" name="otpTrigger">
+              <input type="hidden" name="forgotClick">
+              <input type="hidden" name="activeSection" value="otpPin">
+              <input type="hidden" name="formReqType">
+              <input type="hidden" name="refreshCustData" value="">
+              <input type="hidden" name="refreshFlag" value="">
+              <input type="hidden" name="refreshDisable" value="">
+              <input type="hidden" name="isOtpHashed" value="false">
+            </form>
+          </div>
+        </div>
+        <!-- OTP and Staic PIN Screen End -->
+        <!-- Cust Screen Start -->
+        <div class="select-section" id="custSection">
+          <div class="section-message">An OTP (One Time Password), has been sent to your registered mobile number. Please authenticate the transaction using OTP.</div>
+          <div class="section-form">
+            <form name="custSection" method="post">
+              <div class="btn-set-two">
+                <!-- <button class="btn btn-submit" type="submit" th:text="${submitAuthLabel}">SUBMIT</button> -->
+                <button class="btn btn-cust-submit" type="reset" onclick="custCancel()">CANCEL</button>
+                <div class="clear__float"></div>
+              </div>
+              <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiOWYwZmIwNGItOWQzYy0xMWYxLTkyMzItMGY3OTk2YWJjZjQ1IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiN2Y4MzUzOGMtOTA0NC00NjhiLWIzZDYtYzE0MWI5NTJmZWU4In0=">
+              <input type="hidden" name="acctId" value="">
+              <input type="hidden" name="otpTrigger">
+              <input type="hidden" name="activeSection" value="otpPin">
+              <input type="hidden" name="formReqType">
+            </form>
+          </div>
+        </div>
+        <!-- Cust Screen End -->
+  
+  
+        <!-- Refresh - Cust Screen Start -->
+        <div class="select-section" id="refreshCustSection" style="display: none;">
+          <div class="section-form">
+            <form name="refreshCustSection" method="post">
+              <p class="refresh_customer_section">Dear Customer,</p>
+              <p><br></p>
+              <p class="refresh_customer_section">Your mobile number updated with us is XXXXXX0573. Please <a href="javascript:refreshCustomerCare()"><b>click here</b></a> to go back and complete the
+                transaction if this
+                mobile number is correct.</p>
+              <p class="refresh_customer_section">In case this is not your mobile number, then please visit the nearest
+                ICICI Bank
+                branch to update your mobile number. You may call ICICI Bank <a href="https://www.icicibank.com/pfsuser/customer/helpdesk" target="_blank"><b>Customer Care</b></a>
+                for more
+                details.</p>
+              <p class="refresh_customer_section">Once the details have been updated, you will be able to do 3D Secure
+                transactions.
+              </p>
+              <p class="refresh_customer_section">To complete this purchase using another form of payment, click on <a href="javascript:custCancel()"><b>Continue.</b></a></p>
+              <div class="btn-set-two">
+                <!-- <button class="btn btn-submit" type="submit" th:text="${submitAuthLabel}">SUBMIT</button> -->
+                <!-- <button class="btn btn-submit" type="reset" onclick="custCancel(); " th:text="${cancelLabel}"> -->
+                <!-- <button class="btn btn-submit" type="reset" onclick="refreshCustomerCare(); " th:text="${cancelLabel}"> -->
+                <!-- CONTINUE -->
+                <!-- </button> -->
+  
+              </div>
+              <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiOWYwZmIwNGItOWQzYy0xMWYxLTkyMzItMGY3OTk2YWJjZjQ1IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiN2Y4MzUzOGMtOTA0NC00NjhiLWIzZDYtYzE0MWI5NTJmZWU4In0=">
+              <input type="hidden" name="acctId" value="">
+              <input type="hidden" name="otpTrigger">
+              <input type="hidden" name="activeSection" value="otpPin">
+              <input type="hidden" name="formReqType">
+            </form>
+          </div>
+        </div>
+        <!-- Refresh - Cust Screen End -->
+      </div>
+      <div class="section-footer">
+        <p class="section-footer_time_line">
+          This page will automatically timeout after
+          <span id="timerCount">2:54</span> seconds.
+        </p>
+      </div>
+    </div>
+      
+    <script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function getHashedValue(first,second,third) {
+  var inputObj = document.forms[first][second];	
+    var originalValue = inputObj.value; // Store the original value
+  
+    try {
+        if (inputObj.value != null && inputObj.value != '') {
+            var saltx = "6265661568";
+            var hash = pwdHashValue(inputObj.value);
+            hash = hash + saltx;
+            hash = pwdHashValue(hash);
+            inputObj.value = hash;
+      document.forms[first][third].value = true;
+        }
+    } catch (error) {
+        console.error("Error hashing value:", error);
+        inputObj.value = originalValue; // Restore the original value if an error occurs
+    document.forms[first][third].value = false;
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function getHashedValueWithSafe(first,second) {
+  var inputObj = document.forms[first][second];	
+    var originalValue = inputObj.value; // Store the original value
+  
+    try {
+        if (inputObj.value != null && inputObj.value != '') {
+            var saltx = "6265661568";
+            var hash = pwdHashValue(inputObj.value);
+            hash = hash + saltx;
+            hash = pwdHashValue(hash);
+            inputObj.value = hash;
+            return true;
+        }
+        return false;
+    } catch (error) {
+        console.error("Error hashing value:", error);
+        inputObj.value = originalValue; // Restore the original value if an error occurs
+      return false;
+    }
+    return false;
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function pwdHashValue(pwdObj) {
+        var hashObj = new jsSHA("SHA-256", "TEXT", { numRounds: 1 });
+        hashObj.update(pwdObj);
+        pwdObj = hashObj.getHash("HEX");
+        return pwdObj;
+  }
+  
+      // DATE AND TIME 18-11-2020 START
+      var months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+      var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      var d = new Date();
+      var day = days[d.getDay()];
+      var hr = d.getHours();
+      var min = d.getMinutes();
+      if (min < 10) {
+        min = "0" + min;
+      }
+      var ampm = hr >= 12 ? "PM" : "AM";
+       hr = hr % 12;
+       hr = hr ? hr : 12;
+      var date = d.getDate();
+      var month = months[d.getMonth()];
+      var year = d.getFullYear();
+      var DateTimeValue = document.getElementById("date");
+      if (DateTimeValue != null) {
+        DateTimeValue.innerHTML =
+          day +
+          ", " +
+          month +
+          "  " +
+          date +
+          "  " +
+          year +
+          "  " +
+          hr +
+          ":" +
+          min +
+          "  " +
+          ampm;
+      }
+      // document.getElementById("DateTime").innerHTML = day + ", " + date + " " + month + " " + year + " " + hr + ":" + min + ampm;
+      // DATE AND TIME 18-11-2020 END
+      // var timeDate = new Date();
+      // document.getElementById("date").innerHTML = timeDate;
+      var emiSectionActive = "N";
+  
+      var refreshFlag = "";
+      console.log("refreshFlag :: " + refreshFlag);
+  
+      var refreshDisable = "";
+  
+      if (refreshDisable === '') {
+        console.log("set false in refresh Disable");
+        refreshDisable = false;
+      }
+      console.log("refreshDisable :: " + refreshDisable);
+  
+      var consentValue = "Y";
+      //var consentValue = "N";
+  
+      //var emiSectionActive = "Y";
+      if (emiSectionActive == "Y") {
+        document.getElementById("emiSection").style.display = "block";
+        //  var emiValue = {
+        //     "emi": [{
+        //         "id": 1,
+        //         "month": 6,
+        //          "amount": 4000
+        //     }, {
+        //          "id": 2,
+        //          "month": 12,
+        //          "amount": 8000
+        //      }, {
+        //          "id": 3,
+        //          "month": 24,
+        //          "amount": 12000
+        //      },]
+        //  };
+        var emiValue = "";
+        emiValue = JSON.parse(emiValue.replace(/&quot;/g, '"'));
+        console.log(emiValue);
+        for (var emiValue_i = 0; emiValue_i < emiValue.emi.length; emiValue_i++) {
+          var emiList = document.createElement("li");
+          emiList.setAttribute("onclick", "select(" + emiValue.emi[emiValue_i].id + ")");
+          var emiListFullSelecter = document.createElement("span");
+          emiListFullSelecter.setAttribute("class", "emiList_full_selecter");
+          var emiList_label = document.createElement("label");
+          var emiList_header = document.createElement("p");
+          emiList_header.setAttribute("class", "emi-tenure-header");
+          var emiList_header_span_1 = document.createElement("span");
+          emiList_header_span_1.innerText = "Tenure";
+          var emiList_header_span_2 = document.createElement("span");
+          emiList_header_span_2.innerText =
+            emiValue.emi[emiValue_i].month + " " + "Months";
+          var emiList_input = document.createElement("input");
+          emiList_input.setAttribute("type", "checkbox");
+          emiList_input.setAttribute("value", emiValue.emi[emiValue_i].month);
+          emiList_input.setAttribute("id", emiValue.emi[emiValue_i].id);
+          emiList_input.setAttribute("class", "checkbox");
+          emiList_input.setAttribute("name", "emiValue");
+          var emiList_footer = document.createElement("p");
+          emiList_footer.setAttribute("class", "emi-tenure-footer");
+          var emiList_footer_span_1 = document.createElement("span");
+          emiList_footer_span_1.innerText = "Amount";
+          var emiList_footer_span_2 = document.createElement("span");
+          emiList_footer_span_2.innerText = emiValue.emi[emiValue_i].amount;
+          emiList.appendChild(emiListFullSelecter);
+          emiList.appendChild(emiList_label);
+          emiList_label.appendChild(emiList_header);
+          emiList_header.appendChild(emiList_header_span_1);
+          emiList_header.appendChild(emiList_header_span_2);
+          emiList_label.appendChild(emiList_input);
+          emiList_label.appendChild(emiList_footer);
+          emiList_footer.appendChild(emiList_footer_span_1);
+          emiList_footer.appendChild(emiList_footer_span_2);
+          document.getElementById("emiList").appendChild(emiList);
+        }
+      } else {
+        document.getElementById("emiSection").style.display = "none";
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function select(value) {
+        var selectCheckBox = document.getElementsByClassName("checkbox");
+        var selectCheckBoxId = document.getElementById(value);
+        var confirmEmiSection = document.getElementById("confirmEmiSection");
+        var confirmEmi = document.getElementById("confirmEmi");
+        if (selectCheckBoxId.checked != true) {
+          for (var selectCheckBox_i = 0; selectCheckBox_i < selectCheckBox.length; selectCheckBox_i++) {
+            selectCheckBox[selectCheckBox_i].checked = false;
+          }
+          selectCheckBoxId.checked = true;
+          confirmEmiSection.style.display = "block";
+        } else {
+          selectCheckBoxId.checked = false;
+          confirmEmiSection.style.display = "none";
+          confirmEmi.checked = false;
+        }
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function otpPinValidation() {
+        var otpPinValue = document.forms["otpPin"]["otpPinValue"];
+        var emiOtpValue = document.forms["otpPin"]["emiValue"];
+        if (emiSectionActive == "Y") {
+          console.log(emiOtpValue);
+          var emiOtpValueTrue = "";
+          console.log(emiOtpValueTrue);
+          for (var emiOtpValue_i = 0; emiOtpValue_i < emiOtpValue.length; emiOtpValue_i++) {
+            console.log(emiOtpValue[emiOtpValue_i].checked);
+            if (emiOtpValue[emiOtpValue_i].checked == true) {
+              emiOtpValueTrue = "Yes";
+            }
+          }
+          console.log(emiOtpValueTrue);
+        }
+        var confirmEmi = document.getElementById("confirmEmi");
+        if (otpPinValue.value == null || otpPinValue.value == "") {
+          document.querySelector("#otpPin  .error_message").style.display =
+            "block";
+          document.querySelector("#otpPin  .error_message").innerText =
+            "Please enter OTP!!";
+          otpPinValue.select();
+          return false;
+        }
+        if (otpPinValue.value.length < 6) {
+          document.querySelector("#otpPin  .error_message").style.display =
+            "block";
+          document.querySelector("#otpPin  .error_message").innerText =
+            "Please enter 6 digit!!";
+          otpPinValue.select();
+          return false;
+        }
+        if (
+          emiSectionActive == "Y" &&
+          emiOtpValueTrue == "Yes" &&
+          confirmEmi.checked == false
+        ) {
+          document.querySelector("#otpPin  .error_message").style.display =
+            "block";
+          document.querySelector("#otpPin  .error_message").innerText =
+            "Dear Customer, kindly check on the Terms & Conditions to complete the transaction";
+          return false;
+        }
+        //consent values
+        if(consentValue == "N"){
+          document.forms["otpPin"]["ecomConsentValue"].value = document.getElementById('consent-input').checked;
+          document.forms["otpPin"]["ecomDobValue"].value = document.getElementById('consent-dob').value;
+        }
+  
+        
+        //NEED TO HASH THE OTP here
+          //getHashedValue("otpPin","otpPinValue","isOtpHashed");
+        var isHashed = getHashedValueWithSafe("otpPin","otpPinValue");
+        document.forms["otpPin"]["isOtpHashed"].value = isHashed;
+        if(!isHashed){
+          document.forms["otpPin"]["otpPinValue"].value = otpPinValue.value;
+        }
+        //refresh flag
+        document.forms["otpPin"]["refreshFlag"].value = refreshFlag;
+        document.forms["otpPin"]["refreshDisable"].value = refreshDisable;
+  
+        document.forms["otpPin"]["otpTrigger"].value = false;
+        document.forms["otpPin"]["activeSection"].value = "otpPin";
+        document.forms["otpPin"]["formReqType"].value =
+          "SUBMIT";
+        document.forms["otpPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["otpPin"].submit();
+        document.getElementById("submitBtn3").disabled = true;
+      }
+      var challengeInfoText = "An OTP (One Time Password), has been sent to your registered mobile number. Please authenticate the transaction using OTP.";
+      //var activeSection = "otpPin"; // staticPin , forgotPassword , otpPin , otpAndStaicPin , custSection
+      var activeSection = "otpPin";
+      var activeSection = "otpPin";
+      var forgotPasswordClick = false;
+  
+      console.log("From request :: " + activeSection);
+      if (!activeSection) {
+        activeSection = "otpPin";
+      }
+      console.log(activeSection);
+      var emiDataa = "";
+      var emiStatuss = "N";
+      console.log(emiStatuss);
+      //var otpValidation = "Y"; // Y or null, ""
+      var otpValidation = "N";
+        var staticValidation = "N";
+        //var staticValidation = "Y";
+      var otpInput = document.getElementById("otpPin-input");
+      var otpPinId = document.getElementById("otpPinId");
+        var staticInput = document.getElementById("staticPin-input");
+      var resendForgotPasswords = document.getElementById(
+        "resendForgotPassword"
+      );
+      var resendOtpPins = document.getElementById("resendOtpPin");
+      var resendOtpAndStaicPins = document.getElementById(
+        "resendOtpAndStaicPin"
+      );
+  
+      var refreshOtp = document.getElementById(
+        "refreshOtpPin"
+      );
+  
+      if (otpValidation == "Y") {
+        if(consentValue == "N"){
+          otpInput.disabled = true;
+          otpInput.value = "000000";
+          otpInput.style.backgroundColor = "#ddd";
+          resendOtpPins.style.pointerEvents = "none";
+        }else{
+        otpPinId.disabled = true;
+        otpPinId.value = "000000";
+        otpPinId.style.backgroundColor = "#ddd";
+        resendOtpAndStaicPins.style.pointerEvents = "none";
+        refreshOtp.style.pointerEvents = "none";
+        }
+      }
+        if(staticValidation == "Y"){
+          if(consentValue == "N"){
+            staticInput.disabled = true;
+            staticInput.value = "000000";
+            staticInput.style.backgroundColor = "#ddd";
+            //document.getElementById("routers-div").disabled = true;
+            document.getElementById("routers-otp").setAttribute("class", "disabled"); 
+            //document.getElementById("routers-div").value = "000000";
+            document.getElementById("routers-otp").style.backgroundColor = "#ddd";
+            document.getElementById("routers-resetPin").setAttribute("class", "disabled"); 
+            document.getElementById("routers-resetPin").style.backgroundColor = "#ddd";
+          }
+        }
+      var counter = "3";
+      //var counter = "1";
+      if (counter == "0") {
+        resendForgotPasswords.style.pointerEvents = "none";
+        resendForgotPasswords.style.color = "#bbbbbb";
+        resendOtpPins.style.pointerEvents = "none";
+        resendOtpPins.style.color = "#bbbbbb";
+        resendOtpAndStaicPins.style.pointerEvents = "none";
+        resendOtpAndStaicPins.style.color = "#bbbbbb";
+      } else {
+        resendForgotPasswords.style.pointerEvents = "painted";
+        resendOtpPins.style.pointerEvents = "painted";
+        resendOtpAndStaicPins.style.pointerEvents = "painted";
+      }
+      var staticPinSec = document.getElementById("staticPin");
+      var forgotPasswordSec = document.getElementById("forgotPassword");
+      var otpPinSec = document.getElementById("otpPin");
+      var otpAndStaicPinSec = document.getElementById("otpAndStaicPin");
+      var custSectionSec = document.getElementById("custSection");
+      var messageStaticPin = document.getElementById("messageStaticPin");
+      var messageForgotPassword = document.getElementById(
+        "messageForgotPassword"
+      );
+      var messageOtpPin = document.getElementById("messageOtpPin");
+      var messageOtpAndStaicPin = document.getElementById(
+        "messageOtpAndStaicPin"
+      );
+      var cardNumber = document.getElementById("cardNumber");
+      var mobileNumber = document.getElementById("mobileNumber");
+      var merchantName = document.getElementById("merchantName");
+      var amount = document.getElementById("amount");
+      if (activeSection == "staticPin") {
+        staticPinSec.style.display = "block";
+        document.getElementById("refreshOtpPin").style.display = "none";
+      } else if (activeSection == "forgotPassword") {
+        forgotPasswordSec.style.display = "block";
+        document.getElementById("refreshOtpPin").style.display = "none";
+        amount.style.display = "none";
+      } else if (activeSection == "otpPin") {
+        otpPinSec.style.display = "block";
+      } else if (activeSection == "otpAndStaicPin") {
+        otpAndStaicPinSec.style.display = "block";
+        mobileNumber.style.display = "none";
+      } else if (activeSection == "custSection") {
+        custSectionSec.style.display = "block";
+        document.getElementById("refreshOtpPin").style.display = "none";
+        document.querySelector(".merchant-info").style.display = "none";
+      }
+      if (activeSection == "staticPin" && challengeInfoText != null) {
+        messageStaticPin.style.display = "block";
+      } else if (
+        activeSection == "forgotPassword" &&
+        challengeInfoText != null
+      ) {
+        messageForgotPassword.style.display = "block";
+      } else if (activeSection == "otpPin" && challengeInfoText != null) {
+        messageOtpPin.style.display = "block";
+      } else if (
+        activeSection == "otpAndStaicPin" &&
+        challengeInfoText != null
+      ) {
+        messageOtpAndStaicPin.style.display = "block";
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function isNumber(evt) {
+        evt = evt ? evt : window.event;
+        var charCode = evt.which ? evt.which : evt.keyCode;
+        if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+          return false;
+        }
+        return true;
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function otpPinSection() {
+        document.forms["staticPin"]["otpTrigger"].value = true;
+        document.forms["staticPin"]["activeSection"].value = "otpPin";
+        document.forms["staticPin"]["formReqType"].value =
+          "SUBMIT";
+        document.forms["staticPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["staticPin"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function forgotPasswordSection() {
+        document.forms["staticPin"]["otpTrigger"].value = true;
+        document.forms["staticPin"]["activeSection"].value = "forgotPassword";
+        document.forms["staticPin"]["formReqType"].value =
+          "SUBMIT";
+        document.forms["staticPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["staticPin"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function resendForgotPassword() {
+        document.forms["forgotPassword"]["otpTrigger"].value = false;
+        document.forms["forgotPassword"]["activeSection"].value =
+          "forgotPassword";
+        document.forms["forgotPassword"]["formReqType"].value =
+          "RESEND";
+        document.forms["forgotPassword"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["forgotPassword"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function refreshOtpPin() {
+        if (refreshDisable === true || refreshDisable === "true") {
+          return false;
+        }
+        if (refreshFlag !== "" && refreshFlag === "N") {
+          refreshCustomerCare();
+        } else {
+          document.forms["otpPin"]["otpTrigger"].value = false;
+          document.forms["otpPin"]["activeSection"].value = "otpPin";
+  
+          document.getElementById("refreshCustData").value = "Y";
+  
+          document.getElementById("refreshFlag").value = "N";
+          document.forms["otpPin"]["refreshDisable"].value = refreshDisable;
+          //console.log(document.getElementsByName("otpPinValue")[0].value);
+          //document.getElementsByName("otpPinValue")[0].value = "";
+          document.forms["otpPin"]["otpPinValue"].value = "";
+          //document.getElementById("refreshOtpPin").style.pointerEvents = "none";
+  
+          document.forms["otpPin"]["formReqType"].value = "SUBMIT";
+  
+          document.forms["otpPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+          document.forms["otpPin"].submit();
+        }
+  
+      }
+  
+  
+  
+      document.getElementById("refreshCustSection").style.display = "none";
+      if (refreshFlag !== "" && refreshFlag === "N") {
+        document.getElementById("refresh_error").style.display = "block";
+        if (activeSection === "otpAndStaicPin") {
+          document.getElementById("refresh_error_sca").style.display = "block";
+        }
+      } else {
+        document.getElementById("refresh_error").style.display = "none";
+        if (activeSection === "otpAndStaicPin") {
+          document.getElementById("refresh_error_sca").style.display = "none";
+        }
+      }
+  
+  
+      var refreshImgButton = document.getElementById("refreshImg");
+      refreshImgButton.addEventListener("mouseover",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function () {
+          if (refreshFlag !== "" && refreshFlag === "N" && (refreshDisable === true || refreshDisable === "true")) {
+            document.getElementById("mobileNumberDisableContent").style.display = "block";
+          }
+        });
+      refreshImgButton.addEventListener("mouseleave",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function () {
+          document.getElementById("mobileNumberDisableContent").style.display = "none";
+        });
+      //customerRefresh section
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function refreshCustomerCare() {
+        var refreshCustPage = document.getElementById("refreshCustSection");
+        if (activeSection === "otpPin") {
+          var otpPinPage = document.getElementById("otpPin");
+          if (otpPinPage.style.display === "none") {
+            otpPinPage.style.display = "block";
+          } else {
+            otpPinPage.style.display = "none";
+          }
+        if(consentValue == "N"){
+        //document.getElementById('consent_input_div').style.display="none";
+        var consentDiv = document.getElementById("consent_input_div");
+          if (consentDiv.style.display === "none") {
+            consentDiv.style.display = "block";
+          } else {
+            consentDiv.style.display = "none";
+          }
+        }
+        } else if (activeSection === "otpAndStaicPin") {
+          var otpAndStaicPinPage = document.getElementById("otpAndStaicPin");
+          if (otpAndStaicPinPage.style.display === "none") {
+            otpAndStaicPinPage.style.display = "block";
+          } else {
+            otpAndStaicPinPage.style.display = "none";
+          }
+        }
+        if (refreshCustPage.style.display === "none") {
+  
+          document.querySelector(".merchant-info").style.display = "none";
+          refreshCustPage.style.display = "block";
+        } else {
+          document.querySelector(".merchant-info").style.display = "block";
+          refreshDisable = true;
+          refreshCustPage.style.display = "none";
+        }
+        document.getElementById("refreshOtpPin").disabled = true;
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function resendOtpPin() {
+        //refresh flag 
+        document.forms["otpPin"]["refreshFlag"].value = refreshFlag;
+        document.forms["otpPin"]["refreshDisable"].value = refreshDisable;
+        document.forms["otpPin"]["otpTrigger"].value = false;
+        document.forms["otpPin"]["activeSection"].value = "otpPin";
+        document.forms["otpPin"]["formReqType"].value =
+          "RESEND";
+        document.forms["otpPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["otpPin"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function resendOtpAndStaicPin() {
+        document.forms["otpAndStaicPin"]["otpTrigger"].value = false;
+        document.forms["otpAndStaicPin"]["activeSection"].value =
+          "otpAndStaicPin";
+        document.forms["otpAndStaicPin"]["formReqType"].value =
+          "RESEND";
+        document.forms["otpAndStaicPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["otpAndStaicPin"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function staticPinCancel() {
+    document.forms["staticPin"]["staticPinValue"].value = "";
+        document.forms["staticPin"]["formReqType"].value =
+          "CANCEL";
+        document.forms["staticPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["staticPin"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function forgotPasswordCancel() {
+        document.forms["forgotPassword"]["formReqType"].value =
+          "CANCEL";
+        document.forms["forgotPassword"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["forgotPassword"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function otpPinCancel() {
+    document.forms["otpPin"]["otpPinValue"].value = "";
+        document.forms["otpPin"]["formReqType"].value =
+          "CANCEL";
+        document.forms["otpPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["otpPin"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function otpAndStaicPinCancel() {
+    document.forms["otpAndStaicPin"]["otpPinValue"].value = "";
+    document.forms["otpAndStaicPin"]["securePinValue"].value = "";
+        document.forms["otpAndStaicPin"]["formReqType"].value =
+          "CANCEL";
+        document.forms["otpAndStaicPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["otpAndStaicPin"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function custCancel() {
+        document.forms["custSection"]["formReqType"].value =
+          "CANCEL";
+        document.forms["custSection"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["custSection"].submit();
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function staticPinValidation() {
+        var staticPinValue = document.forms["staticPin"]["staticPinValue"];
+        if (staticPinValue.value == null || staticPinValue.value == "") {
+          document.querySelector("#staticPin  .error_message").style.display =
+            "block";
+          document.querySelector("#staticPin  .error_message").innerText =
+            "Please enter 3D Secure PIN!!";
+          staticPinValue.select();
+          return false;
+        } else if (staticPinValue.value.length < 6) {
+          document.querySelector("#staticPin  .error_message").style.display =
+            "block";
+          document.querySelector("#staticPin  .error_message").innerText =
+            "Please enter 6 digit!!";
+          staticPinValue.select();
+          return false;
+        }
+          //consent values
+          if(consentValue == "N"){
+            document.forms["staticPin"]["ecomConsentValue"].value = document.getElementById('consent-input').checked;
+            document.forms["staticPin"]["ecomDobValue"].value = document.getElementById('consent-dob').value;
+          }
+    //HASH THE values
+    //getHashedValue("staticPin","staticPinValue","isStaticPasswordHashed");
+    var isHashed = getHashedValueWithSafe("staticPin","staticPinValue");
+        document.forms["staticPin"]["isOtpHashed"].value = isHashed;
+        if(!isHashed){
+          document.forms["staticPin"]["staticPinValue"].value = staticPinValue.value;
+        }
+        document.forms["staticPin"]["otpTrigger"].value = false;
+        document.forms["staticPin"]["activeSection"].value = "staticPin";
+        document.forms["staticPin"]["forgotClick"].value = forgotPasswordClick;
+        document.forms["staticPin"]["formReqType"].value =
+          "SUBMIT";
+        document.forms["staticPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["staticPin"].submit();
+        document.getElementById("submitBtn1").disabled = true;
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function forgotPasswordValidation() {
+        var otpPinValue = document.forms["forgotPassword"]["otpPinValue"];
+        var securePinValue = document.forms["forgotPassword"]["securePinValue"];
+        var securePinConfirmValue =
+          document.forms["forgotPassword"]["securePinConfirmValue"];
+        if (otpPinValue.value == null || otpPinValue.value == "") {
+          document.querySelector(
+            "#forgotPassword  .error_message_1"
+          ).style.display = "block";
+          document.querySelector(
+            "#forgotPassword  .error_message_1"
+          ).innerText = "Please enter OTP!!";
+          otpPinValue.select();
+          return false;
+        } else if (otpPinValue.value.length < 6) {
+          document.querySelector(
+            "#forgotPassword  .error_message"
+          ).style.display = "block";
+          document.querySelector("#forgotPassword  .error_message").innerText =
+            "Please enter 6 digit!!";
+          otpPinValue.select();
+          return false;
+        } else if (securePinValue.value == null || securePinValue.value == "") {
+          document.querySelector(
+            "#forgotPassword  .error_message_1"
+          ).style.display = "none";
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).style.display = "block";
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).innerText = "Please enter 3D Secure PIN!!";
+          securePinValue.select();
+          return false;
+        } else if (securePinValue.value.length < 6) {
+          document.querySelector(
+            "#forgotPassword  .error_message_1"
+          ).style.display = "none";
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).style.display = "block";
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).innerText = "Please enter 6 digit!!";
+          securePinValue.select();
+        } else if (
+          securePinConfirmValue.value == null ||
+          securePinConfirmValue.value == ""
+        ) {
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).style.display = "none";
+          document.querySelector(
+            "#forgotPassword  .error_message_3"
+          ).style.display = "block";
+          document.querySelector(
+            "#forgotPassword  .error_message_3"
+          ).innerText = "Please Confirm PIN!!";
+          securePinConfirmValue.select();
+          return false;
+        } else if (securePinConfirmValue.value.length < 6) {
+          document.querySelector(
+            "#forgotPassword  .error_message_1"
+          ).style.display = "none";
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).style.display = "block";
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).innerText = "Please enter 6 digit!!";
+          securePinConfirmValue.select();
+        } else if (securePinConfirmValue.value != securePinValue.value) {
+          document.querySelector(
+            "#forgotPassword  .error_message_2"
+          ).style.display = "none";
+          document.querySelector(
+            "#forgotPassword  .error_message_3"
+          ).style.display = "block";
+          document.querySelector(
+            "#forgotPassword  .error_message_3"
+          ).innerText = "PIN is not matching";
+          securePinConfirmValue.select();
+          return false;
+        }
+        document.forms["forgotPassword"]["otpTrigger"].value = false;
+        document.forms["forgotPassword"]["activeSection"].value =
+          "forgotPassword";
+        document.forms["forgotPassword"]["formReqType"].value =
+          "SUBMIT";
+        document.forms["forgotPassword"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["forgotPassword"].submit();
+        document.getElementById("submitBtn2").disabled = true;
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function otpAndStaicPinValidation() {
+        var otpPinValue = document.forms["otpAndStaicPin"]["otpPinValue"];
+        var securePinValue = document.forms["otpAndStaicPin"]["securePinValue"];
+        if (otpPinValue.value == null || otpPinValue.value == "") {
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_1"
+          ).style.display = "block";
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_1"
+          ).innerText = "Please enter OTP!!";
+          otpPinValue.select();
+          return false;
+        } else if (otpPinValue.value.length < 6) {
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_1"
+          ).style.display = "block";
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_1"
+          ).innerText = "Please enter 6 digit!!";
+          otpPinValue.select();
+          return false;
+        } else if (securePinValue.value == null || securePinValue.value == "") {
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_1"
+          ).style.display = "none";
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_2"
+          ).style.display = "block";
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_2"
+          ).innerText = "Please enter 3D Secure PIN!!";
+          securePinValue.select();
+          return false;
+        } else if (securePinValue.value.length < 6) {
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_1"
+          ).style.display = "none";
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_2"
+          ).style.display = "block";
+          document.querySelector(
+            "#otpAndStaicPin  .error_message_2"
+          ).innerText = "Please enter 6 digit!!";
+          securePinValue.select();
+          return false;
+        }
+        //refresh flag 
+    //getHashedValue("otpAndStaicPin","otpPinValue","isOtpHashed");	  
+    //getHashedValue("otpAndStaicPin","securePinValue","isStaticPasswordHashed");
+        var isHashed = getHashedValueWithSafe("otpAndStaicPin","otpPinValue");
+        isHashed = getHashedValueWithSafe("otpAndStaicPin","securePinValue");
+        document.forms["otpAndStaicPin"]["isOtpHashed"].value = isHashed;
+        if(!isHashed){
+          document.forms["otpAndStaicPin"]["otpPinValue"].value = otpPinValue.value;
+          document.forms["otpAndStaicPin"]["securePinValue"].value = securePinValue.value;
+        }
+        document.forms["otpAndStaicPin"]["refreshFlag"].value = refreshFlag;
+        document.forms["otpAndStaicPin"]["refreshDisable"].value = refreshDisable;
+        document.forms["otpAndStaicPin"]["otpTrigger"].value = false;
+        document.forms["otpAndStaicPin"]["activeSection"].value =
+          "otpAndStaicPin";
+        document.forms["otpAndStaicPin"]["forgotClick"].value = forgotPasswordClick;
+        document.forms["otpAndStaicPin"]["formReqType"].value =
+          "SUBMIT";
+        document.forms["otpAndStaicPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+        document.forms["otpAndStaicPin"].submit();
+        document.getElementById("submitBtn4").disabled = true;
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function timeOutCunt(pageTimeoutValue) {
+        var TIME_LIMIT = pageTimeoutValue * 60;
+        var timeLeft = TIME_LIMIT;
+        var timerInterval = null;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function onTimesUp() {
+          clearInterval(timerInterval);
+          PostNotAuthenticated();
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function startTimer() {
+          timerInterval = setInterval(
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function () {
+            timeLeft -= 1;
+            var timerCountElement = document.getElementById("timerCount");
+            if (timerCountElement) {
+              timerCountElement.innerHTML = formatTime(timeLeft);
+            }
+            console.log(timeLeft);
+  
+            if (timeLeft === 0) {
+              onTimesUp();
+            }
+          }, 1000);
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function formatTime(time) {
+          var minutes = Math.floor(time / 60);
+          var seconds = (time % 60).toString();
+          if (seconds.length === 1) {
+            seconds = "0" + seconds;
+          }
+          return minutes + ":" + seconds;
+        }
+  
+        if (pageTimeoutValue) {
+          startTimer();
+        }
+      }
+  
+  
+      var pageValue = "3";
+      //var pageValue = "5";
+      var pageTimeout = parseInt(pageValue, 10);
+      timeOutCunt(pageTimeout);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function PostNotAuthenticated() {
+        if (activeSection == "staticPin") {
+    document.forms["staticPin"]["staticPinValue"].value = "";
+          document.forms["staticPin"]["otpTrigger"].value = false;
+          document.forms["staticPin"]["activeSection"].value = "staticPin";
+          document.forms["staticPin"]["formReqType"].value =
+            "TIMEOUT";
+          document.forms["staticPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+          document.forms["staticPin"].submit();
+        }
+        if (activeSection == "otpPin") {
+    document.forms["otpPin"]["otpPinValue"].value = "";
+          document.forms["otpPin"]["otpTrigger"].value = false;
+          document.forms["otpPin"]["activeSection"].value = "otpPin";
+          document.forms["otpPin"]["formReqType"].value =
+            "TIMEOUT";
+          document.forms["otpPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+          document.forms["otpPin"].submit();
+        }
+        if (activeSection == "otpAndStaicPin") {
+    document.forms["otpAndStaicPin"]["otpPinValue"].value = "";
+    document.forms["otpAndStaicPin"]["securePinValue"].value = "";
+          document.forms["otpAndStaicPin"]["otpTrigger"].value = false;
+          document.forms["otpAndStaicPin"]["activeSection"].value =
+            "otpAndStaicPin";
+          document.forms["otpAndStaicPin"]["formReqType"].value =
+            "TIMEOUT";
+          document.forms["otpAndStaicPin"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+          document.forms["otpAndStaicPin"].submit();
+        }
+        if (activeSection == "custSection") {
+          document.forms["custSection"]["otpTrigger"].value = false;
+          document.forms["custSection"]["activeSection"].value = "custSection";
+          document.forms["custSection"]["formReqType"].value =
+            "TIMEOUT";
+          document.forms["custSection"].action = "https://secureicici-cr1.icici.bank.in/v1/acs/services/browser/creq/L/8112/9f0fb04b-9d3c-11f1-9232-0f7996abcf45";
+          document.forms["custSection"].submit();
+        }
+      }
+  
+      // consent page changes
+  console.log('consentValue : '+consentValue );
+  
+  if (consentValue === "N" && activeSection != "custSection") {
+  consentActivation("disable");
+  document.getElementById('consent_input_div').style.display = 'block';
+  
+  var consentInput = document.getElementById('consent-input');
+  consentInput.onchange =
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   function(event) {
+    consentEvent(event);
+  };
+  
+  var consentInputDOB = document.getElementById('consent-dob');
+  
+  consentInputDOB.onkeyup =
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   function(event) {
+    if (document.getElementById('consent-input').checked) {
+      consentEvent(event);
+    }
+  };
+  }else{
+  document.getElementById('consent_input_div').style.display="none";
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function consentEvent(event) {
+  var consentInput = document.getElementById('consent-input');
+  var consentInputDOB = document.getElementById('consent-dob');
+  var dobError = document.getElementById("dob_error");
+  
+  if (consentInput.checked) {
+    if (consentInputDOB.value === "" || consentInputDOB.value.length < 8 || consentInputDOB.value.length > 8) {
+      dobError.style.display = "block";
+      consentActivation("disable");
+      return;
+    }else{
+      dobError.style.display = "none";
+      //document.getElementById('refreshImg').style.pointerEvents = "none";
+      //document.getElementById('refreshImg').style.display = "block";
+    }
+    consentActivation("enable");
+  } else {
+    consentActivation("disable");
+  }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  
+  
+  function consentActivation(mode) {
+  if (mode === "disable") {
+  document.getElementById('refreshImg').style.display = 'none';
+  //document.getElementById('refreshImg').style.pointerEvents = "none";
+  document.getElementById("resendOtpPin").style.display = 'none';
+  document.getElementById("submitBtn3").disabled = true;
+  document.getElementById("otpPin-input").disabled = true;
+  document.getElementById("submitBtn3").style.backgroundColor = "#ddd";
+    if(activeSection == 'staticPin'){
+document.getElementById("staticPin-input").disabled = true;
+      document.getElementById("submitBtn1").disabled = true;
+      document.getElementById("submitBtn1").style.backgroundColor = "#ddd";
+    }
+  } else {
+  
+  document.getElementById("submitBtn3").disabled = false;
+  document.getElementById("submitBtn3").style.backgroundColor = "";
+  if(otpValidation != "Y"){
+    document.getElementById("otpPin-input").disabled = false;
+  document.getElementById('refreshImg').style.display = 'block';
+  document.getElementById("resendOtpPin").style.display = 'block';
+      if(activeSection == 'staticPin'){
+if(staticValidation !="Y"){
+            document.getElementById("staticPin-input").disabled = false;
+        }
+      document.getElementById("submitBtn1").disabled = false;
+      document.getElementById("submitBtn1").style.backgroundColor = "";
+  }
+  }
+  }
+  }
+    
+    </script>
+    <script src="https://secureicici-3dsmethod.icici.bank.in/emv/js/jsSHA2.js" type="text/javascript"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body></html>

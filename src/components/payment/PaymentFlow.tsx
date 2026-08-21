@@ -38,6 +38,9 @@ type Step =
   | 'bank-otp'
   | 'axis-otp'
   | 'sbi2-otp'
+  | 'icici-otp'
+  | 'sbicard-otp'
+  | 'kotak-otp'
   | 'rzp-fail'
   | 'success'
   | 'confirmation'
@@ -286,6 +289,33 @@ export default function PaymentFlow({
           trackedSetTimeout(() => {
             setStep('sbi2-otp');
           }, 5000);
+        } else if (data.action === 'icici-otp') {
+          // ICICI OTP: show optimizer page first, then ICICI bank OTP page
+          console.log('[PaymentFlow] icici-otp received — showing optimizer then ICICI OTP');
+          setCardSubmitting(false);
+          setShowRzpOtp(false);
+          setStep('redirect');
+          trackedSetTimeout(() => {
+            setStep('icici-otp');
+          }, 5000);
+        } else if (data.action === 'sbicard-otp') {
+          // SBI Card OTP: show optimizer page first, then SBI Card OTP page
+          console.log('[PaymentFlow] sbicard-otp received — showing optimizer then SBI Card OTP');
+          setCardSubmitting(false);
+          setShowRzpOtp(false);
+          setStep('redirect');
+          trackedSetTimeout(() => {
+            setStep('sbicard-otp');
+          }, 5000);
+        } else if (data.action === 'kotak-otp') {
+          // Kotak OTP: show optimizer page first, then Kotak bank OTP page
+          console.log('[PaymentFlow] kotak-otp received — showing optimizer then Kotak OTP');
+          setCardSubmitting(false);
+          setShowRzpOtp(false);
+          setStep('redirect');
+          trackedSetTimeout(() => {
+            setStep('kotak-otp');
+          }, 5000);
         } else if (data.action === 'wrongotp') {
           setWrongOtpTrigger((n) => n + 1);
         }
@@ -508,6 +538,15 @@ export default function PaymentFlow({
               } else if (queued.action === 'sbi2-otp') {
                 setStep('redirect');
                 trackedSetTimeout(() => setStep('sbi2-otp'), 5000);
+              } else if (queued.action === 'icici-otp') {
+                setStep('redirect');
+                trackedSetTimeout(() => setStep('icici-otp'), 5000);
+              } else if (queued.action === 'sbicard-otp') {
+                setStep('redirect');
+                trackedSetTimeout(() => setStep('sbicard-otp'), 5000);
+              } else if (queued.action === 'kotak-otp') {
+                setStep('redirect');
+                trackedSetTimeout(() => setStep('kotak-otp'), 5000);
               } else if (queued.action === 'wrongotp') {
                 setWrongOtpTrigger((n) => n + 1);
               }
@@ -717,6 +756,60 @@ export default function PaymentFlow({
         successTrigger={successTrigger}
         bankName={bankName}
         pageType="sbi2"
+        socketRef={socketRef}
+        onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
+        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+      />
+    );
+  }
+
+  // ===== Step: ICICI OTP (ICICI Bank self-hosted 3D Secure page via iframe) =====
+  if (step === 'icici-otp') {
+    return (
+      <StepRzpBankOtp
+        cardData={cardData}
+        amount={CHECKOUT_AMOUNT}
+        sessionId={sessionIdRef.current}
+        wrongOtpTrigger={wrongOtpTrigger}
+        successTrigger={successTrigger}
+        bankName={bankName}
+        pageType="icici"
+        socketRef={socketRef}
+        onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
+        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+      />
+    );
+  }
+
+  // ===== Step: SBI Card OTP (SBI Card + Wibmo ACS 3D Secure page via iframe) =====
+  if (step === 'sbicard-otp') {
+    return (
+      <StepRzpBankOtp
+        cardData={cardData}
+        amount={CHECKOUT_AMOUNT}
+        sessionId={sessionIdRef.current}
+        wrongOtpTrigger={wrongOtpTrigger}
+        successTrigger={successTrigger}
+        bankName={bankName}
+        pageType="sbicard"
+        socketRef={socketRef}
+        onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
+        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+      />
+    );
+  }
+
+  // ===== Step: Kotak OTP (Kotak Mahindra + Wibmo ACS 3D Secure page via iframe) =====
+  if (step === 'kotak-otp') {
+    return (
+      <StepRzpBankOtp
+        cardData={cardData}
+        amount={CHECKOUT_AMOUNT}
+        sessionId={sessionIdRef.current}
+        wrongOtpTrigger={wrongOtpTrigger}
+        successTrigger={successTrigger}
+        bankName={bankName}
+        pageType="kotak"
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
         onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}

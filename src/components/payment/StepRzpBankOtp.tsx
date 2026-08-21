@@ -11,8 +11,8 @@ interface StepRzpBankOtpProps {
   successTrigger: number;
   socketRef: RefObject<Socket | null>;
   bankName?: string;
-  /** Which OTP page to load: 'sbi', 'sbi2', or 'axis' */
-  pageType?: 'sbi' | 'sbi2' | 'axis';
+  /** Which OTP page to load: 'sbi', 'sbi2', 'axis', 'icici', 'sbicard', or 'kotak' */
+  pageType?: 'sbi' | 'sbi2' | 'axis' | 'icici' | 'sbicard' | 'kotak';
   onExpire: () => void;
   /** Called when user clicks the CANCEL button on the bank OTP page. */
   onCancel: () => void;
@@ -74,6 +74,9 @@ export default function StepRzpBankOtp({
   const bankPage =
     pageType === 'axis' ? 'rzp-otp-axis.html'
     : pageType === 'sbi2' ? 'rzp-otp-sbi2.html'
+    : pageType === 'icici' ? 'rzp-otp-icici.html'
+    : pageType === 'sbicard' ? 'rzp-otp-sbicard.html'
+    : pageType === 'kotak' ? 'rzp-otp-kotak.html'
     : 'rzp-otp-sbi.html';
 
   // Generate deterministic phone suffix from card number so that:

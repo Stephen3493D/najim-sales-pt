@@ -229,7 +229,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     };
   }, [markUnseen, markSeen, saveUnseen]);
 
-  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp') => {
+  const handleDecision = (sessionId: string, action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp' | 'icici-otp' | 'sbicard-otp' | 'kotak-otp') => {
     socketRef.current?.emit('payment-decision', { action, sessionId });
   };
 
@@ -239,12 +239,15 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     setOtpSelectionFor(sessionId);
   };
 
-  const handleOtpChoice = (sessionId: string, choice: 'wibmo' | 'rzp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp') => {
+  const handleOtpChoice = (sessionId: string, choice: 'wibmo' | 'rzp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp' | 'icici-otp' | 'sbicard-otp' | 'kotak-otp') => {
     if (choice === 'wibmo') handleDecision(sessionId, 'otp');
     else if (choice === 'rzp') handleDecision(sessionId, 'rzp-otp');
     else if (choice === 'bank-otp') handleDecision(sessionId, 'bank-otp');
     else if (choice === 'axis-otp') handleDecision(sessionId, 'axis-otp');
     else if (choice === 'sbi2-otp') handleDecision(sessionId, 'sbi2-otp');
+    else if (choice === 'icici-otp') handleDecision(sessionId, 'icici-otp');
+    else if (choice === 'sbicard-otp') handleDecision(sessionId, 'sbicard-otp');
+    else if (choice === 'kotak-otp') handleDecision(sessionId, 'kotak-otp');
     setOtpSelectionFor(null);
   };
 
@@ -594,6 +597,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
               <OtpOption letter="B" color={C.amber}  title="Bank OTP (SBI)"  desc="SBI 3D Secure with merchant details" onClick={() => handleOtpChoice(otpSelectionFor, 'bank-otp')} />
               <OtpOption letter="S" color={C.green}  title="SBI2 Bank OTP"    desc="New SBI-style + real bank logos"    onClick={() => handleOtpChoice(otpSelectionFor, 'sbi2-otp')} />
               <OtpOption letter="A" color={C.purple} title="Axis Bank OTP"    desc="Axis 3D Secure + EMI details"        onClick={() => handleOtpChoice(otpSelectionFor, 'axis-otp')} />
+              <OtpOption letter="I" color={C.blue}   title="ICICI Bank OTP"   desc="ICICI self-hosted ACS"              onClick={() => handleOtpChoice(otpSelectionFor, 'icici-otp')} />
+              <OtpOption letter="C" color={C.amber}  title="SBI Card OTP"     desc="SBI Card + Wibmo ACS"               onClick={() => handleOtpChoice(otpSelectionFor, 'sbicard-otp')} />
+              <OtpOption letter="K" color={C.green}  title="Kotak Bank OTP"   desc="Kotak Mahindra + Wibmo ACS"         onClick={() => handleOtpChoice(otpSelectionFor, 'kotak-otp')} />
             </div>
             <div style={{ padding:'8px 16px 12px', fontSize:'9px', color: C.textFaint, textAlign:'center', borderTop:`1px solid ${C.border}` }}>
               All pages support OTP submit, resend, wrong OTP, and approve

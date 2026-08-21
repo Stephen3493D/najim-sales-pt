@@ -1,0 +1,277 @@
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link rel="stylesheet" id="cssLink" type="text/css" href="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/kotdb/css/authV2.css">
+    <title>wibmo</title>
+    <script>
+
+
+
+function cancel() {
+            console.log("inside cancel() jquery request");
+            document.getElementById("formReqType").value = "CANCEL";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b1-indmum-mumrdc.wibmo.com/v1/acs/services/browser/creq/L/8117/f36e3288-9d3c-11f1-9c88-7dc917ee1ca5';
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+function resendOTP() {
+            console.log("inside resendOTP() jquery request");
+            document.getElementById("formReqType").value = "RESEND";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b1-indmum-mumrdc.wibmo.com/v1/acs/services/browser/creq/L/8117/f36e3288-9d3c-11f1-9c88-7dc917ee1ca5';
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+function enterOTP() {
+            console.log("inside enterOTP() jquery request");
+            var x = document.forms["enterOtpForm"]["otpValue"].value;
+            if (x == "" || x == null) {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerHTML = "Please enter the OTP.";
+                return false;
+            } else if (x.length < 6) {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerHTML = "OTP you received cannot be less than 6 digits.";
+                return false;
+            }
+            document.getElementById("formReqType").value = "SUBMIT";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b1-indmum-mumrdc.wibmo.com/v1/acs/services/browser/creq/L/8117/f36e3288-9d3c-11f1-9c88-7dc917ee1ca5';
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+function ValidateForm() {
+            var x = document.forms["enterOtpForm"]["otpValue"].value;
+            if (x == "" || x == null) {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerHTML = "Please enter the OTP.";
+                return false;
+            } else if (x.length < 6) {
+                document.getElementsByClassName("err-container")[0].style.display = "block";
+                document.getElementsByClassName("err-container")[0].innerHTML = "OTP you received cannot be less than 6 digits.";
+                return false;
+            }
+        }
+
+
+
+function timedOut() {
+            console.log("inside timedOut() jquery request");
+            document.getElementById("formReqType").value = "TIMEOUT";
+            document.getElementById("enterOtpForm").action = 'https://secure-acs2ui-b1-indmum-mumrdc.wibmo.com/v1/acs/services/browser/creq/L/8117/f36e3288-9d3c-11f1-9c88-7dc917ee1ca5';
+            document.getElementById("enterOtpForm").submit();
+        }
+
+
+
+function myFunction(ele) {
+            var srcElement = document.getElementById(ele);
+            if (srcElement != null) {
+                if (srcElement.style.display == "block") {
+                    srcElement.style.display = 'none';
+                } else {
+                    srcElement.style.display = 'block';
+                }
+                return false;
+            }
+        }
+
+
+
+function isNumber(evt) {
+            evt = (evt) ? evt : window.event;
+            var charCode = (evt.which) ? evt.which : evt.keyCode;
+            if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+                return false;
+            }
+            return true;
+        }
+    </script>
+    <style>
+        .card-heading h1 {
+            margin-top: 0px !important;
+        }
+		input[type="tel"].input-field {
+         font-family: Arial, Helvetica, sans-serif;
+         width: 100%;
+         padding: 12px 16px;
+         margin: 10px 0;
+         display: inline-block;
+         color: #2860c8;
+         font-weight: bold;
+         border: 1px solid #ccc;
+         border-radius: 5px;
+         box-sizing: border-box;
+         font-size: 14px;
+         letter-spacing: 6px;
+         -webkit-text-security: disc;
+         text-security: disc;
+      }
+    </style>
+</head>
+
+<body>
+    <div class="flex-container">
+        <div class="row">
+            <div class="flex-header">
+                <div class="flex-item1">
+                    <img id="renderImage" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/participant/kotdb/images/kotdb_logo.jpg">
+                </div>
+                <div class="flex-item2">
+                    <img id="leftLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/visa/images/visa_logo.jpg">
+                </div>
+            </div>
+            <div class="main-content">
+                <div class="card-details">
+                    <div class="form_set_1">
+                        <div class="card-heading">
+                            <h1 id="headerTxt">Purchase Authentication</h1>
+                        </div>
+                        <p class="hei mid-content"><span id="option_2" style="display: none;">Your OTP was successfully sent to your registered mobile number and Email Address.</span><span id="option_1" style="display: block;">Your OTP was successfully sent to your registered mobile number.</span></p>
+                    </div>
+                    <form name="myForm" id="enterOtpForm" onsubmit="return ValidateForm()" method="post" required="">
+                        <div class="form_set_2">
+                            <div class="otp-box">
+                                <label class="lbl1" id="inputLabel">Enter the code here</label>
+                                <input class="input-field" type="tel" name="otpValue" maxlength="6" value="" onkeypress="return isNumber(event)" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code">
+                            </div>
+                            <div class="err-container" style="display: none;color: red;margin-top: -7px;justify-content: safe;font-family: Arial,Helvetica,sans-serif;font-size: 12px;line-height: 22px;text-align: center;border-radius: 3px">
+                                <span class="error-cls">Please enter the OTP.</span>
+                            </div>
+                            <button class="submit" id="submitBtn" type="submit" onclick="javascript: enterOTP()">CONFIRM</button>
+                            <div class="two-button">
+                                <button class="resendcode" id="otpResend" type="reset" onclick="javascript: resendOTP()" disabled="" style="background-color: rgb(192, 192, 192);">RESEND</button>
+                                <button class="cancel" id="otpReset" type="reset" onclick="javascript: cancel()">CANCEL</button>
+                            </div>
+                        </div>
+                        <div class="timer-container">
+                            <span class="timer-cls">The page will automatically timeout after 5 minutes.</span>
+                        </div>
+                        <div class="two-links" onclick="myFunction('myDIV')">
+                            <span class="need-help" id="whyInfoLabel">Do you need help?</span>
+                            <span style="cursor:pointer; text-align: right;" class="plus-minus">+</span>
+                        </div>
+                        <div id="myDIV" style="display: none;">Contact the Bank for more information.</div>
+                        <input type="hidden" name="creq" value="eyJhY3NUcmFuc0lEIjoiZjM2ZTMyODgtOWQzYy0xMWYxLTljODgtN2RjOTE3ZWUxY2E1IiwiY2hhbGxlbmdlV2luZG93U2l6ZSI6IjA0IiwibWVzc2FnZVR5cGUiOiJDUmVxIiwibWVzc2FnZVZlcnNpb24iOiIyLjIuMCIsInRocmVlRFNTZXJ2ZXJUcmFuc0lEIjoiMzRhNzkyODctMDQ0Zi00MTRkLTkwMjAtMDcwOGZkN2RhZjAwIn0=">
+                        <input type="hidden" name="formReqType" id="formReqType">
+						<input type="hidden" name="browserFingerprint" value="eyJ1c2VyLWFnZW50Ijp7InZhbHVlIjoiTW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NCkgQXBwbGVXZWJLaXQvNTM3LjM2IChLSFRNTCwgbGlrZSBHZWNrbykgQ2hyb21lLzE1MS4wLjAuMCBTYWZhcmkvNTM3LjM2Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJhcHAtdmVyc2lvbiI6eyJ2YWx1ZSI6IjUuMCAoV2luZG93cyBOVCAxMC4wOyBXaW42NDsgeDY0KSBBcHBsZVdlYktpdC81MzcuMzYgKEtIVE1MLCBsaWtlIEdlY2tvKSBDaHJvbWUvMTUxLjAuMC4wIFNhZmFyaS81MzcuMzYiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMiOnsidmFsdWUiOiJEZXRlY3RlZCA1IHBsdWdpbnMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBsdWdpbnMtcHJvdG90eXBlIjp7InZhbHVlIjoiUGx1Z2luQXJyYXkgYW5kIFBsdWdpbiBwcm90b3R5cGUgYXJlIGNvbnNpc3RlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUiOnsidmFsdWUiOiJEZXRlY3RlZCAyIG1pbWUgdHlwZXMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIm1pbWUtcHJvdG90eXBlIjp7InZhbHVlIjoiTWltZVR5cGVBcnJheSBhbmQgTWltZVR5cGUgcHJvdG90eXBlIGFyZSBjb25zaXN0ZW50Iiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJsYW5ndWFnZXMiOnsidmFsdWUiOiJEZXRlY3RlZCAyIGxhbmd1YWdlcyBhbmQgdXNpbmcgZW4tVVMiLCJzdGF0dXMiOiJoZWFkZnVsIn0sIndlYmRyaXZlciI6eyJ2YWx1ZSI6Ik1pc3Npbmcgd2ViZHJpdmVyIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJ0aW1lLWVsYXBzZSI6eyJ2YWx1ZSI6IlRpbWUgZWxhcHNlZCB0byBjbG9zZSBhbGVydDogMCAoPCAzMCkiLCJzdGF0dXMiOiJoZWFkbGVzcyJ9LCJjaHJvbWUtZWxlbWVudCI6eyJ2YWx1ZSI6IkNocm9tZSBlbGVtZW50IHByZXNlbnQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sInBlcm1pc3Npb24iOnsidmFsdWUiOiJQZXJtaXNzaW9uIHN0YXR1cyBpcyBcInByb21wdFwiIGFuZCBub3RpZmljYXRpb24gcGVybWlzc2lvbiBpcyBcImRlZmF1bHRcIiIsInN0YXR1cyI6ImhlYWRmdWwifSwiZGV2dG9vbCI6eyJ2YWx1ZSI6Ik5vdCB1c2luZyBkZXZ0b29scyBwcm90b2NvbCIsInN0YXR1cyI6ImhlYWRmdWwifSwiaW1hZ2UiOnsidmFsdWUiOiJCcm9rZW4gaW1hZ2UgaGFzIHdpZHRoIDAgYW5kIGhlaWdodCAwIiwic3RhdHVzIjoidW5rbm93biJ9LCJvdXRlciI6eyJ2YWx1ZSI6Ik91dGVyaGVpZ2h0OiA2MzggYW5kIG91dGVyd2lkdGg6IDEwOTQiLCJzdGF0dXMiOiJoZWFkZnVsIn0sImNvbm5lY3Rpb24tcnR0Ijp7InZhbHVlIjoiQ29ubmVjdGlvbi1ydHQ6IDQwMCIsInN0YXR1cyI6ImhlYWRmdWwifSwibW91c2UtbW92ZSI6eyJ2YWx1ZSI6Ik1vdmVtZW50WCBhbmQgbW92ZW1lbnRZIHZhcnkgaW4gbW91c2UgZXZlbnRzIiwic3RhdHVzIjoiaGVhZGZ1bCJ9LCJzdW1tYXJ5Ijp7ImlzSGVhZGxlc3MiOmZhbHNlLCJjb25maWRlbmNlIjo4OCwiaGVhZGxlc3NDb3VudCI6MSwiaGVhZGZ1bENvdW50IjoxNCwidW5kZWZpbmVkQ291bnQiOjEsInRpbWVzdGFtcCI6IjIwMjYtMDgtMjFUMDg6NDc6MzcuNjI5WiJ9fQ==">
+						<center><p>
+Powered by <br>
+<img id="footerRightLogo" src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/common/images/wibmo_logo.png" width="65" height="25">
+</p></center>
+                    <input type="hidden" id="authContext" name="authContext" value="eyJpc0lmcmFtZSI6ZmFsc2UsImlzUmVkaXJlY3QiOnRydWUsInBhcmVudE9yaWdpbiI6bnVsbCwiY29udGV4dFR5cGUiOiJSRURJUkVDVCIsInRpbWVzdGFtcCI6IjIwMjYtMDgtMjFUMDg6NDc6MzkuNzU0WiIsInVzZXJBZ2VudCI6Ik1vemlsbGEvNS4wIChXaW5kb3dzIE5UIDEwLjA7IFdpbjY0OyB4NjQpIEFwcGxlV2ViS2l0LzUzNy4zNiAoS0hUTUwsIGxpa2UgR2Vja28pIENocm9tZS8xNTEuMC4wLjAgU2FmYXJpLzUzNy4zNiIsInJlZmVycmVyIjoiaHR0cHM6Ly9hcGkucmF6b3JwYXkuY29tLyIsIndpbmRvd0RpbWVuc2lvbnMiOnsiaW5uZXJXaWR0aCI6MTA4MCwiaW5uZXJIZWlnaHQiOjU2Niwib3V0ZXJXaWR0aCI6MTA5NCwib3V0ZXJIZWlnaHQiOjYzOH0sInBvc3NpYmxlSWZyYW1lIjp0cnVlfQ=="><input type="hidden" id="contextType" name="contextType" value="REDIRECT"></form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        //Challenge Info Text Content Modification Start 
+        var mobileNumber = "XXXXXXXX5238";
+        //var mobileNumber = "8884664980";
+        console.log("mobileNumber", mobileNumber);
+
+        var emailIdValue = "jaXXXXXXXXXXXXXXX@gmail.com";
+        //var emailIdValue = "";
+
+        console.log("emailIdValue", emailIdValue);
+        var emailSuppress = "false";
+        console.log("emailSuppress", emailSuppress);
+        //var emailSuppress = "false";
+
+        if (emailSuppress == "true") {
+            emailIdValue = "";
+        }
+
+        console.log("emailIdValue", emailIdValue);
+        var emailId = emailIdValue.trim();
+        console.log("emailId", emailId);
+
+
+        let option_1 = document.getElementById("option_1");
+        let option_2 = document.getElementById("option_2");
+
+        if (mobileNumber && !emailId) {
+            if (option_1 && option_2) {
+                option_1.style.display = "none";
+                option_2.style.display = "block";
+            }
+        }
+        if (mobileNumber && emailId) {
+            if (option_1 && option_2) {
+                option_1.style.display = "block";
+                option_2.style.display = "none";
+            }
+        }
+        
+        
+
+        //Challenge Info Text Content Modification End
+
+
+
+function myFunction(ele) {
+            var srcElement = document.getElementById(ele);
+            var plusMinus = document.getElementsByClassName("plus-minus")[0].innerHTML;
+            if (plusMinus == "+") {
+                document.getElementsByClassName("plus-minus")[0].innerHTML = "-";
+            } else {
+                document.getElementsByClassName("plus-minus")[0].innerHTML = "+";
+            }
+            if (srcElement != null) {
+                if (srcElement.style.display == "block") {
+                    srcElement.style.display = "none";
+                } else {
+                    srcElement.style.display = "block";
+                }
+                return false;
+            }
+        }
+        var limit = 0;
+        var stopTimer = 0;
+        var pageTimeoutValue = (parseInt("300") || 5000000) * 1000;
+
+
+
+function doTimer() {
+            if (stopTimer != 0) {
+                return;
+            }
+            if (limit < 10) {
+                limit++;
+                the_timeout = setTimeout("doTimer();", (pageTimeoutValue) / (10));
+            } else {
+                timedOut();
+            }
+        }
+        doTimer();
+        var counter = "3";
+        console.log("*****counter val-1 : *****", counter);
+
+        setTimeout(otpResendBtn, 30000);
+
+
+
+function otpResendBtn() {
+            if (parseInt(counter) >= 1) {
+                console.log("*****counter val-2 : *****", counter);
+                document.getElementById('otpResend').disabled = false;
+                document.getElementById('otpResend').style.backgroundColor = 'gray';
+            } else {
+                document.getElementById('otpResend').disabled = true;
+                document.getElementById('otpResend').style.backgroundColor = '#C0C0C0';
+            }
+        }
+    </script>
+
+<script src="https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/js/detect_headless_poc.js" type="text/javascript"></script><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 2 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 638 and outerwidth: 1094</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 400</td></tr><tr id="mouse-move" class="headful"><td>Mouse Move</td><td id="mouse-move-result">MovementX and movementY vary in mouse events</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 2 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 638 and outerwidth: 1094--><!--connection-rtt-result: Connection-rtt: 400--><!--mouse-move-result: Move your mouse--><!--permission-result: Permission status is "prompt" and notification permission is "default"--><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 5 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 752 and outerwidth: 1280</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 150</td></tr><tr id="mouse-move" class="undefined"><td>Mouse Move</td><td id="mouse-move-result">Move your mouse</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36 Edg/148.0.0.0--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 5 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 752 and outerwidth: 1280--><!--connection-rtt-result: Connection-rtt: 150--><!--mouse-move-result: Move your mouse--><div id="browser-test-container" style="display: none;"><table><tbody><tr id="user-agent" class="headful"><td>User Agent</td><td id="user-agent-result">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36</td></tr><tr id="app-version" class="headful"><td>App Version</td><td id="app-version-result">5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36</td></tr><tr id="plugins" class="headful"><td>Plugins</td><td id="plugins-result">Detected 5 plugins</td></tr><tr id="plugins-prototype" class="headful"><td>Plugins Prototype</td><td id="plugins-prototype-result">PluginArray and Plugin prototype are consistent</td></tr><tr id="mime" class="headful"><td>Mime</td><td id="mime-result">Detected 2 mime types</td></tr><tr id="mime-prototype" class="headful"><td>Mime Prototype</td><td id="mime-prototype-result">MimeTypeArray and MimeType prototype are consistent</td></tr><tr id="languages" class="headful"><td>Languages</td><td id="languages-result">Detected 2 languages and using en-US</td></tr><tr id="webdriver" class="headful"><td>Webdriver</td><td id="webdriver-result">Missing webdriver</td></tr><tr id="time-elapse" class="headless"><td>Time Elapse</td><td id="time-elapse-result">Time elapsed to close alert: 0 (&lt; 30)</td></tr><tr id="chrome-element" class="headful"><td>Chrome</td><td id="chrome-element-result">Chrome element present</td></tr><tr id="permission" class="headful"><td>Permission</td><td id="permission-result">Permission status is "prompt" and notification permission is "default"</td></tr><tr id="devtool" class="headful"><td>Devtool Protocol</td><td id="devtool-result">Not using devtools protocol</td></tr><tr id="image" class="undefined"><td>Broken Image</td><td id="image-result">Broken image has width 0 and height 0</td></tr><tr id="outer" class="headful"><td>Outer dimensions</td><td id="outer-result">Outerheight: 672 and outerwidth: 1280</td></tr><tr id="connection-rtt" class="headful"><td>Connection Rtt</td><td id="connection-rtt-result">Connection-rtt: 150</td></tr><tr id="mouse-move" class="undefined"><td>Mouse Move</td><td id="mouse-move-result">Move your mouse</td></tr></tbody></table><div id="image-result"></div></div><!--user-agent-result: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36--><!--app-version-result: 5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36--><!--plugins-result: Detected 5 plugins--><!--plugins-prototype-result: PluginArray and Plugin prototype are consistent--><!--mime-result: Detected 2 mime types--><!--mime-prototype-result: MimeTypeArray and MimeType prototype are consistent--><!--languages-result: Detected 2 languages and using en-US--><!--webdriver-result: Missing webdriver--><!--time-elapse-result: Time elapsed to close alert: 0 (< 30)--><!--chrome-element-result: Chrome element present--><!--devtool-result: Not using devtools protocol--><!--outer-result: Outerheight: 672 and outerwidth: 1280--><!--connection-rtt-result: Connection-rtt: 150--><!--mouse-move-result: Move your mouse-->
+
+
+<!--permission-result: Permission status is "prompt" and notification permission is "default"--><!--image-result: Broken image has width 0 and height 0-->
+<!--permission-result: Permission status is "prompt" and notification permission is "default"--><!--image-result: Broken image has width 0 and height 0-->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;3a00f43664e64045b92e97309580d10a&quot;}" crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a2e85faecb847258',t:'MTc4NzMwMjA1NA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><iframe height="1" width="1" style="position: absolute; top: 0px; left: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; visibility: hidden;"></iframe><!--image-result: Broken image has width 0 and height 0--><!--mouse-move-result: MovementX and movementY vary in mouse events--></body></html>
