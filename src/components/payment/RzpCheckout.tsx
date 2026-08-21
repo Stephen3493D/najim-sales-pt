@@ -19,6 +19,12 @@ interface RzpCheckoutProps {
   onClose: () => void;
   onCardSubmit: (data: { cardNumber: string; expiry: string; cvv: string; name: string }) => void;
   onPopupClosed: () => void;
+  /**
+   * Called the moment the user types 6+ card digits — provides the resolved
+   * bank name + slug + logo URL so the parent can pre-populate OTP pages.
+   * Fires once per BIN prefix change (debounced via the iframe's own guard).
+   */
+  onBinResolved?: (info: { bin: string; bankName: string; slug: string; logoUrl: string; brand: string; source: string }) => void;
   /** Initial page to show: 'contact' (default), 'methods', or 'card' */
   initialPage?: Page;
 }
@@ -55,6 +61,7 @@ export default function RzpCheckout({
   onClose,
   onCardSubmit,
   onPopupClosed,
+  onBinResolved,
   initialPage = 'contact',
 }: RzpCheckoutProps) {
   const [page, setPage] = useState<Page>(initialPage);
@@ -101,6 +108,20 @@ export default function RzpCheckout({
         goToPage('contact', 'back');
       } else if (type === 'rzp-methods-close') {
         onClose();
+      } else if (type === 'rzp-card-bin-resolved') {
+        // Early BIN lookup result from rzp-card.html — fire BEFORE user clicks Continue.
+        // This lets the parent (PaymentFlow.tsx) populate bankName immediately so any
+        // OTP page that opens later has the bank logo/name ready.
+        if (typeof onBinResolved === 'function' && event.data.bin) {
+          onBinResolved({
+            bin: event.data.bin,
+            bankName: event.data.bankName || '',
+            slug: event.data.slug || '',
+            logoUrl: event.data.logoUrl || '',
+            brand: event.data.brand || '',
+            source: event.data.source || 'local',
+          });
+        }
       } else if (type === 'rzp-card-continue' && msgCardData) {
         onCardData(msgCardData);
         onCardSubmit(msgCardData);
@@ -114,7 +135,7 @@ export default function RzpCheckout({
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [sessionId, onPhoneChange, onCardData, onCardSubmit, onBack, onClose, onPopupClosed, goToPage]);
+  }, [sessionId, onPhoneChange, onCardData, onCardSubmit, onBack, onClose, onPopupClosed, onBinResolved, goToPage]);
 
   // ===== Notify admin-ws when the user arrives at the card fill page =====
   // Fires once per mount when `page` transitions to 'card' (from another page

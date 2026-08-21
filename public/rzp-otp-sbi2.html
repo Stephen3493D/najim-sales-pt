@@ -245,35 +245,101 @@ try {
 
   console.log('[rzp-otp-sbi2] Dynamic data injected:', { maskedMobile: maskedMobile, maskedEmail: maskedEmail, maskedCard: maskedCard, formattedAmount: formattedAmount, dateStr: dateStr });
 
-  // ===== Bank logo + card brand logo via BIN lookup + Wikipedia fallback =====
-  var binResult = window.RZP_BANK_LOOKUP ? window.RZP_BANK_LOOKUP.byCardNumber(cardNumber) : null;
+  // ===== Bank logo + card brand logo via BIN lookup + fallback chain =====
+  // Strategy: prefer the bankName from URL param (early BIN resolution by parent),
+  // then fall back to rzp-bank-lookup.js byCardNumber, then byBankName.
+  // If the local SVG fails to load → try Razorpay CDN → Google favicon → Wikipedia.
+  // If ALL sources fail → leave the logo area BLANK (no text placeholder).
+  var L = window.RZP_BANK_LOOKUP;
+  var binResult = L && L.byCardNumber ? L.byCardNumber(cardNumber) : null;
 
-  // Bank logo (left): from BIN lookup first, then by bankName URL param, then hide
-  var bankInfo = null;
-  if (binResult && binResult.slug) {
-    bankInfo = { name: binResult.name, url: binResult.logoUrl };
-  } else if (bankName && window.RZP_BANK_LOOKUP) {
-    var byName = window.RZP_BANK_LOOKUP.byBankName(bankName);
-    if (byName) bankInfo = byName;
-  }
   var bankLogoEl = document.getElementById('renderImage');
-  if (bankInfo && bankInfo.url) {
-    bankLogoEl.src = bankInfo.url;
-    bankLogoEl.alt = bankInfo.name || 'Bank logo';
-    bankLogoEl.onerror = function () {
-      bankLogoEl.style.display = 'none';
-      var txt = document.createElement('div');
-      txt.textContent = bankInfo.name || bankName || 'Bank';
-      txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-      bankLogoEl.parentElement.appendChild(txt);
+  var resolvedBankName = bankName || (binResult && binResult.name) || '';
+  var resolvedLogoUrl = (binResult && binResult.logoUrl) || '';
+
+  // Helper: try an image URL, fallback to next strategy on error.
+  function tryBankImage(url, alt, onFail) {
+    if (!url) { if (onFail) onFail(); return; }
+    var test = new Image();
+    test.onload = function () {
+      if (test.naturalWidth > 1 && test.naturalHeight > 1) {
+        bankLogoEl.src = url;
+        bankLogoEl.alt = alt || 'Bank logo';
+        bankLogoEl.style.maxHeight = '60px';
+        bankLogoEl.style.maxWidth = '150px';
+        bankLogoEl.style.objectFit = 'contain';
+        bankLogoEl.style.display = '';
+      } else { if (onFail) onFail(); }
     };
-  } else if (bankName) {
-    bankLogoEl.style.display = 'none';
-    var txt = document.createElement('div');
-    txt.textContent = bankName;
-    txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-    bankLogoEl.parentElement.appendChild(txt);
+    test.onerror = function () { if (onFail) onFail(); };
+    test.src = url;
   }
+
+  // Helper: leave the bank logo area BLANK (no text fallback).
+  function leaveBlank() {
+    console.log('[rzp-otp-sbi2] Bank logo: all sources failed → leaving blank');
+    bankLogoEl.style.display = 'none';
+  }
+
+  // Main resolution chain.
+  function resolveBankLogo(name, logoUrl) {
+    // Step 1: Local SVG from rzp-bank-lookup.js
+    if (logoUrl) {
+      tryBankImage(logoUrl, name, function () {
+        // Step 2: Razorpay CDN
+        var cdn = L && L.bankNameToRazorpayCdnUrl ? L.bankNameToRazorpayCdnUrl(name) : null;
+        if (cdn) {
+          tryBankImage(cdn, name, function () {
+            // Step 3: Google favicon
+            var fav = L && L.bankNameToFaviconUrl ? L.bankNameToFaviconUrl(name) : null;
+            if (fav) {
+              tryBankImage(fav, name, function () { tryWikipedia(name); });
+            } else { tryWikipedia(name); }
+          });
+        } else { tryWikipedia(name); }
+      });
+      return;
+    }
+    // No local logo URL — try byBankName to get one
+    if (name && L && L.byBankName) {
+      var byName = L.byBankName(name);
+      if (byName && byName.logoUrl) {
+        tryBankImage(byName.logoUrl, byName.name || name, function () {
+          var cdn = L.bankNameToRazorpayCdnUrl ? L.bankNameToRazorpayCdnUrl(name) : null;
+          if (cdn) tryBankImage(cdn, name, function () { leaveBlank(); });
+          else leaveBlank();
+        });
+        return;
+      }
+    }
+    // Step 4: If we have a name, try Razorpay CDN directly
+    if (name && L && L.bankNameToRazorpayCdnUrl) {
+      var cdn2 = L.bankNameToRazorpayCdnUrl(name);
+      if (cdn2) {
+        tryBankImage(cdn2, name, function () {
+          var fav2 = L.bankNameToFaviconUrl ? L.bankNameToFaviconUrl(name) : null;
+          if (fav2) tryBankImage(fav2, name, function () { tryWikipedia(name); });
+          else tryWikipedia(name);
+        });
+        return;
+      }
+    }
+    // Step 5: Try Wikipedia if we have a name
+    if (name) { tryWikipedia(name); return; }
+    // No name and no logo → blank
+    leaveBlank();
+  }
+
+  function tryWikipedia(name) {
+    if (!L || !L.fetchWikiLogo) { leaveBlank(); return; }
+    L.fetchWikiLogo(name).then(function (url) {
+      if (url) tryBankImage(url, name, function () { leaveBlank(); });
+      else leaveBlank();
+    }).catch(function () { leaveBlank(); });
+  }
+
+  // Resolve!
+  resolveBankLogo(resolvedBankName, resolvedLogoUrl);
 
   // Card brand logo (right)
   var brandName = binResult ? binResult.brand : 'unknown';

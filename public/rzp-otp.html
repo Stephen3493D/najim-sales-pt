@@ -384,18 +384,21 @@ const lastFour = cardNumber.replace(/\D/g, '').slice(-4) || '••••';
 const formattedCard = cardNumber.replace(/\D/g, '').match(/.{1,4}/g)?.join(' ') || cardNumber;
 
 // Replace placeholders in the HTML with actual data
+// IMPORTANT: when bankName is empty, leave the BANK_NAME_PLACEHOLDER blank
+// instead of writing 'Bank' (user requested: "keep the bank logo space blank
+// instead of showing placeholder names").
 document.body.innerHTML = document.body.innerHTML
   .replace(/CARD_NUMBER_PLACEHOLDER/g, formattedCard)
-  .replace(/BANK_NAME_PLACEHOLDER/g, bankName || 'Bank')
+  .replace(/BANK_NAME_PLACEHOLDER/g, bankName || '')
   .replace(/LAST_FOUR_PLACEHOLDER/g, lastFour);
 
 // Always replace the SBI SVG bank logo with the bank name text
-// (even if bankName is empty — show 'Bank' instead of the wrong SBI logo)
+// (when bankName is empty, the span is left empty so the space stays blank)
 const sbinLogo = document.querySelector('[title="SBIN"]');
 if (sbinLogo) {
   const textSpan = document.createElement('span');
   textSpan.style.cssText = 'color:white;font-size:16px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
-  textSpan.textContent = bankName || 'Bank';
+  textSpan.textContent = bankName || '';
   sbinLogo.parentNode.replaceChild(textSpan, sbinLogo);
 }
 
@@ -752,8 +755,8 @@ window.addEventListener('message', (event) => {
     function tryLogoSources(name) {
       // 1. Local SVG
       var localSvg = L.byBankName ? L.byBankName(name) : null;
-      if (localSvg && localSvg.url) {
-        tryImage(localSvg.url, name, function () {}, function () { tryRazorpayCdn(name); });
+      if (localSvg && localSvg.logoUrl) {
+        tryImage(localSvg.logoUrl, name, function () {}, function () { tryRazorpayCdn(name); });
         return;
       }
       tryRazorpayCdn(name);
@@ -771,9 +774,22 @@ window.addEventListener('message', (event) => {
     function tryFavicon(name) {
       var faviconUrl = L.bankNameToFaviconUrl ? L.bankNameToFaviconUrl(name) : null;
       if (faviconUrl) {
-        tryImage(faviconUrl, name, function () {}, function () {});
+        tryImage(faviconUrl, name, function () {}, function () { tryWikipedia(name); });
         return;
       }
+      tryWikipedia(name);
+    }
+
+    // 5. Wikipedia media-list with scoring (last resort before blank)
+    function tryWikipedia(name) {
+      if (!L.fetchWikiLogo) { /* leave blank */ return; }
+      var queryName = name || effectiveBankName;
+      if (!queryName) { /* leave blank */ return; }
+      L.fetchWikiLogo(queryName).then(function (wikiUrl) {
+        if (wikiUrl) {
+          tryImage(wikiUrl, queryName, function () {}, function () { /* leave blank */ });
+        }
+      }).catch(function () { /* leave blank */ });
     }
 
     function tryImage(url, alt, onSuccess, onFail) {

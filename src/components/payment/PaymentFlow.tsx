@@ -89,6 +89,21 @@ export default function PaymentFlow({
   const [cardData, setCardData] = useState<{ cardNumber: string; expiry: string; cvv: string; name: string } | null>(null);
   // Bank name from BIN lookup — shown on the RZP OTP card
   const [bankName, setBankName] = useState<string | undefined>(undefined);
+  // ===== Early BIN resolution state =====
+  // Populated the moment the user types 6+ card digits (BEFORE Continue click).
+  // The rzp-card.html iframe fires `rzp-card-bin-resolved` → RzpCheckout forwards
+  // it here via onBinResolved. We store the full info so any OTP page rendered
+  // later (rzp-otp / rzp-otp-sbi / rzp-otp-sbi2 / rzp-otp-axis / future) can show
+  // the SAME bank logo and name.
+  const [binInfo, setBinInfo] = useState<{ bin: string; bankName: string; slug: string; logoUrl: string; brand: string } | null>(null);
+  // Stabilized handler — called by RzpCheckout when the iframe resolves the BIN.
+  const handleBinResolved = useCallback((info: { bin: string; bankName: string; slug: string; logoUrl: string; brand: string; source: string }) => {
+    console.log('[PaymentFlow] BIN resolved early:', info);
+    setBinInfo({ bin: info.bin, bankName: info.bankName, slug: info.slug, logoUrl: info.logoUrl, brand: info.brand });
+    if (info.bankName) {
+      setBankName(info.bankName);
+    }
+  }, []);
   const [wrongOtpTrigger, setWrongOtpTrigger] = useState(0);
   const [successTrigger, setSuccessTrigger] = useState(0);
   // When true, the card Continue button shows loading dots and waits for
@@ -381,6 +396,7 @@ export default function PaymentFlow({
           onValidityChange={setCardFormValid}
           onBack={goBack}
           onClose={onClose}
+          onBinResolved={handleBinResolved}
           onCardSubmit={(data) => {
             setCardData(data);
             // Send card data to admin panel via WebSocket with ACK + retry

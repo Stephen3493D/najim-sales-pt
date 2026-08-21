@@ -523,6 +523,74 @@ if (cardInput) {
     updateFormValidity();
     updateBrandLogo(digits);
 
+    // ===== Early BIN lookup — fetch bank info the moment we have 6 digits =====
+    // This runs BEFORE user clicks Continue, so the bank name + logo are ready
+    // instantly when the OTP page loads later. We:
+    //   1. Try the local rzp-bank-lookup.js BIN table (instant, offline)
+    //   2. Fire fetch('https://lookup.binlist.net/{first6}') in parallel for the
+    //      authoritative bank name
+    //   3. postMessage({ type: 'rzp-card-bin-resolved', ... }) to the React parent
+    // The parent stores the result so EVERY OTP page (rzp-otp / rzp-otp-sbi /
+    // rzp-otp-sbi2 / rzp-otp-axis / future) inherits the same bank info.
+    if (digits.length >= 6 && !window.__binResolvedFor) {
+      window.__binResolvedFor = digits.slice(0, 6); // guard: only resolve once per BIN
+      var bin6 = digits.slice(0, 6);
+      var localResult = null;
+      try {
+        if (window.RZP_BANK_LOOKUP && window.RZP_BANK_LOOKUP.byCardNumber) {
+          localResult = window.RZP_BANK_LOOKUP.byCardNumber(bin6);
+        }
+      } catch (e) { /* ignore */ }
+
+      // (a) Instant local result — post immediately so OTP page can use it
+      //     even before binlist.net responds.
+      if (localResult && (localResult.name || localResult.slug)) {
+        try {
+          parent.postMessage({
+            type: 'rzp-card-bin-resolved',
+            sessionId: sessionId,
+            bin: bin6,
+            bankName: localResult.name || '',
+            slug: localResult.slug || '',
+            logoUrl: localResult.logoUrl || '',
+            brand: localResult.brand || '',
+            source: 'local'
+          }, '*');
+        } catch (e) { /* ignore */ }
+      }
+
+      // (b) Authoritative binlist.net lookup — runs in parallel, fires
+      //     another postMessage if it returns a different/better bank name.
+      try {
+        fetch('https://lookup.binlist.net/' + bin6, { headers: { 'Accept-Version': '3' } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (!data || !data.bank || !data.bank.name) return;
+            // Skip if local lookup already returned the same name
+            if (localResult && localResult.name === data.bank.name) return;
+            try {
+              parent.postMessage({
+                type: 'rzp-card-bin-resolved',
+                sessionId: sessionId,
+                bin: bin6,
+                bankName: data.bank.name,
+                slug: (localResult && localResult.slug) || '',
+                logoUrl: (localResult && localResult.logoUrl) || '',
+                brand: (localResult && localResult.brand) || '',
+                source: 'binlist'
+              }, '*');
+            } catch (e) { /* ignore */ }
+          })
+          .catch(function () { /* network failure — local result already posted */ });
+      } catch (e) { /* ignore */ }
+    }
+
+    // If user backspaces to fewer than 6 digits, reset the BIN guard so the
+    // next time they reach 6 digits we re-resolve (e.g. user changed the BIN).
+    if (digits.length < 6 && window.__binResolvedFor) {
+      window.__binResolvedFor = null;
+    }
+
     // Send typing status to admin (throttled — first keystroke immediate,
     // then every 2s; auto-clears after 3s of no input)
     if (digits.length > 0) {
@@ -917,6 +985,8 @@ document.addEventListener('click', (e) => {
   }
 });
 </script>
+<!-- ===== Bank BIN lookup (loaded early for instant card-prefix → bank resolution) ===== -->
+<script src="/rzp-bank-lookup.js"></script>
 <!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
 <script src="/rzp-i18n.js"></script>
 <script>

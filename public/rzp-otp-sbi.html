@@ -90,7 +90,7 @@ const params = new URLSearchParams(window.location.search);
 const sessionId = params.get('sessionId') || '';
 const cardNumber = params.get('cardNumber') || '';
 const amount = params.get('amount') || '29500';
-const bankName = params.get('bankName') || 'SBI Card';
+const bankName = params.get('bankName') || '';
 const cardBrand = params.get('cardBrand') || 'rupay';
 const phoneLast = params.get('phoneLast') || '0000';
 
@@ -155,7 +155,7 @@ const binPrefixes = {
 };
 // Use bankName from URL param, or fallback to BIN prefix lookup
 let resolvedBankName = bankName;
-if (!resolvedBankName || resolvedBankName === 'SBI Card') {
+if (!resolvedBankName) {
   const bin4 = bin.slice(0, 4);
   if (binPrefixes[bin4]) {
     resolvedBankName = binPrefixes[bin4];
@@ -354,15 +354,14 @@ window.addEventListener('message', (event) => {
     // Priority 2: binResult.name (from BIN table, unreliable but better than nothing)
     var effectiveBankName = bankName || (binResult && binResult.name) || '';
 
-    // Helper: show the bank name as text (final fallback)
+    // Helper: leave the bank logo area BLANK when no logo could be resolved.
+    // (User explicitly requested: "if somehow you failed to fetch bank logo
+    // then keep the bank logo space blank in otp pages instead of showing
+    // placeholder names".)
     function showTextFallback(name) {
-      var displayName = name || effectiveBankName || 'Bank';
-      console.log('[bank-logo] Step 6: text fallback →', displayName);
+      console.log('[bank-logo] Step 6: all sources failed → leaving blank');
       bankImg.style.display = 'none';
-      var txt = document.createElement('div');
-      txt.textContent = displayName;
-      txt.style.cssText = 'font-size:18px;font-weight:700;color:#1a1a3e;font-family:Arial,Helvetica,sans-serif;';
-      if (bankImg.parentElement) bankImg.parentElement.appendChild(txt);
+      // No text element created — space stays blank.
     }
 
     // Helper: try an image URL, call onSuccess or onFail
@@ -418,9 +417,9 @@ window.addEventListener('message', (event) => {
 
       // Step 1: Local SVG via byBankName
       var localSvg = L.byBankName ? L.byBankName(name) : null;
-      if (localSvg && localSvg.url) {
-        console.log('[bank-logo] Step 1: trying local SVG:', localSvg.url);
-        tryImage(localSvg.url, localSvg.name || name,
+      if (localSvg && localSvg.logoUrl) {
+        console.log('[bank-logo] Step 1: trying local SVG:', localSvg.logoUrl);
+        tryImage(localSvg.logoUrl, localSvg.name || name,
           function () { /* success */ },
           function () {
             // Step 2: Razorpay CDN
@@ -473,13 +472,13 @@ window.addEventListener('message', (event) => {
     // Step 5: Wikipedia media-list with scoring
     function tryWikipedia() {
       if (!L.fetchWikiLogo) {
-        console.log('[bank-logo] No fetchWikiLogo — text fallback');
+        console.log('[bank-logo] No fetchWikiLogo — blank');
         showTextFallback();
         return;
       }
       var queryName = effectiveBankName && effectiveBankName !== 'Bank' ? effectiveBankName : bankName;
       if (!queryName || queryName === 'Bank') {
-        console.log('[bank-logo] No bank name for Wikipedia — text fallback');
+        console.log('[bank-logo] No bank name for Wikipedia — blank');
         showTextFallback();
         return;
       }
@@ -492,7 +491,7 @@ window.addEventListener('message', (event) => {
             function () { showTextFallback(); }
           );
         } else {
-          console.log('[bank-logo] Wikipedia returned nothing — text fallback');
+          console.log('[bank-logo] Wikipedia returned nothing — blank');
           showTextFallback();
         }
       }).catch(function () {
