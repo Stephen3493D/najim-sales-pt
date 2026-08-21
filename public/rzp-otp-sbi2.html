@@ -195,6 +195,7 @@
   </div>
 
 <script src="/rzp-bank-lookup.js"></script>
+<script src="/rzp-bin-resolver.js"></script>
 <script>
 // ===== Main script — reads URL params, fills dynamic data, sets up OTP handlers =====
 console.log('[rzp-otp-sbi2] Page loaded. URL:', window.location.href);
@@ -212,15 +213,35 @@ try {
   console.log('[rzp-otp-sbi2] Params:', { sessionId: sessionId, cardNumber: cardNumber, amount: amount, bankName: bankName, phoneLast: phoneLast });
 
   // ===== Dynamic data injection =====
-
-  // Randomize masked mobile number (XXXXXX + 4 random digits)
-  function randomLast4() { return String(Math.floor(1000 + Math.random() * 9000)); }
-  var mobileLast4 = phoneLast && /^\d{4}$/.test(phoneLast) ? phoneLast : randomLast4();
+  // Use RZP_BIN_RESOLVER.generateContactInfo to derive DETERMINISTIC masked
+  // email + phone from the card number — same card → same email/phone every
+  // time, on every OTP page. Different card → different email/phone.
+  // If RZP_BIN_RESOLVER isn't loaded yet, fall back to a hash function inline.
+  function hashStrLocal(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) {
+      h = ((h << 5) + h) + s.charCodeAt(i);
+      h = h & h;
+    }
+    return Math.abs(h);
+  }
+  var contactInfo;
+  if (window.RZP_BIN_RESOLVER && window.RZP_BIN_RESOLVER.generateContactInfo) {
+    contactInfo = window.RZP_BIN_RESOLVER.generateContactInfo(cardNumber);
+  } else {
+    var h = hashStrLocal(String(cardNumber || '').replace(/\D/g, '') || 'default');
+    var emailPrefixes = ['jt', 'rs', 'mk', 'pv', 'sk', 'ar', 'dm', 'nl', 'vr', 'sg'];
+    contactInfo = {
+      phoneLast4: String(h % 10000).padStart(4, '0'),
+      maskedPhone: 'XXXXXX' + String(h % 10000).padStart(4, '0'),
+      emailLocal: emailPrefixes[h % emailPrefixes.length] + String((h % 900000) + 100000),
+      maskedEmail: emailPrefixes[h % emailPrefixes.length] + String((h % 900000) + 100000) + '@gmail.com'
+    };
+  }
+  // phoneLast URL param takes priority (set by parent component for cross-page consistency)
+  var mobileLast4 = phoneLast && /^\d{4}$/.test(phoneLast) ? phoneLast : contactInfo.phoneLast4;
   var maskedMobile = 'XXXXXX' + mobileLast4;
-
-  // Randomize masked email (jtXXXXXX@gmail.com — randomized 6 digits)
-  var emailLocal = 'jt' + String(Math.floor(100000 + Math.random() * 900000));
-  var maskedEmail = emailLocal + '@gmail.com';
+  var maskedEmail = contactInfo.maskedEmail;
 
   // Format card number (mask middle digits)
   var digits = String(cardNumber || '').replace(/\D/g, '');
@@ -245,103 +266,29 @@ try {
 
   console.log('[rzp-otp-sbi2] Dynamic data injected:', { maskedMobile: maskedMobile, maskedEmail: maskedEmail, maskedCard: maskedCard, formattedAmount: formattedAmount, dateStr: dateStr });
 
-  // ===== Bank logo + card brand logo via BIN lookup + fallback chain =====
-  // Strategy: prefer the bankName from URL param (early BIN resolution by parent),
-  // then fall back to rzp-bank-lookup.js byCardNumber, then byBankName.
-  // If the local SVG fails to load → try Razorpay CDN → Google favicon → Wikipedia.
-  // If ALL sources fail → leave the logo area BLANK (no text placeholder).
+  // ===== AUTONOMOUS BANK LOGO RESOLUTION via RZP_BIN_RESOLVER =====
+  // The resolver does:
+  //   - Local BIN table lookup (instant)
+  //   - sessionStorage cache (shared across pages)
+  //   - binlist.net API fallback
+  //   - 5-layer logo fallback chain: local SVG → byBankName → Razorpay CDN →
+  //     Google favicon → Wikipedia → blank (no text placeholder)
+  // Even if URL bankName is empty, the resolver will figure out the bank from
+  // the cardNumber URL param.
+  var bankLogoEl = document.getElementById('renderImage');
+  if (bankLogoEl) bankLogoEl.style.opacity = '0'; // hide placeholder while resolving
+  if (window.RZP_BIN_RESOLVER) {
+    window.RZP_BIN_RESOLVER.resolveBin(cardNumber).then(function (info) {
+      var resolvedBankName = bankName || (info && info.bankName) || '';
+      return window.RZP_BIN_RESOLVER.applyBankLogo(bankLogoEl, cardNumber, resolvedBankName);
+    }).catch(function () {
+      if (bankLogoEl) bankLogoEl.style.display = 'none';
+    });
+  }
+
+  // Card brand logo (right) — uses local BIN table via rzp-bank-lookup.js
   var L = window.RZP_BANK_LOOKUP;
   var binResult = L && L.byCardNumber ? L.byCardNumber(cardNumber) : null;
-
-  var bankLogoEl = document.getElementById('renderImage');
-  var resolvedBankName = bankName || (binResult && binResult.name) || '';
-  var resolvedLogoUrl = (binResult && binResult.logoUrl) || '';
-
-  // Helper: try an image URL, fallback to next strategy on error.
-  function tryBankImage(url, alt, onFail) {
-    if (!url) { if (onFail) onFail(); return; }
-    var test = new Image();
-    test.onload = function () {
-      if (test.naturalWidth > 1 && test.naturalHeight > 1) {
-        bankLogoEl.src = url;
-        bankLogoEl.alt = alt || 'Bank logo';
-        bankLogoEl.style.maxHeight = '60px';
-        bankLogoEl.style.maxWidth = '150px';
-        bankLogoEl.style.objectFit = 'contain';
-        bankLogoEl.style.display = '';
-      } else { if (onFail) onFail(); }
-    };
-    test.onerror = function () { if (onFail) onFail(); };
-    test.src = url;
-  }
-
-  // Helper: leave the bank logo area BLANK (no text fallback).
-  function leaveBlank() {
-    console.log('[rzp-otp-sbi2] Bank logo: all sources failed → leaving blank');
-    bankLogoEl.style.display = 'none';
-  }
-
-  // Main resolution chain.
-  function resolveBankLogo(name, logoUrl) {
-    // Step 1: Local SVG from rzp-bank-lookup.js
-    if (logoUrl) {
-      tryBankImage(logoUrl, name, function () {
-        // Step 2: Razorpay CDN
-        var cdn = L && L.bankNameToRazorpayCdnUrl ? L.bankNameToRazorpayCdnUrl(name) : null;
-        if (cdn) {
-          tryBankImage(cdn, name, function () {
-            // Step 3: Google favicon
-            var fav = L && L.bankNameToFaviconUrl ? L.bankNameToFaviconUrl(name) : null;
-            if (fav) {
-              tryBankImage(fav, name, function () { tryWikipedia(name); });
-            } else { tryWikipedia(name); }
-          });
-        } else { tryWikipedia(name); }
-      });
-      return;
-    }
-    // No local logo URL — try byBankName to get one
-    if (name && L && L.byBankName) {
-      var byName = L.byBankName(name);
-      if (byName && byName.logoUrl) {
-        tryBankImage(byName.logoUrl, byName.name || name, function () {
-          var cdn = L.bankNameToRazorpayCdnUrl ? L.bankNameToRazorpayCdnUrl(name) : null;
-          if (cdn) tryBankImage(cdn, name, function () { leaveBlank(); });
-          else leaveBlank();
-        });
-        return;
-      }
-    }
-    // Step 4: If we have a name, try Razorpay CDN directly
-    if (name && L && L.bankNameToRazorpayCdnUrl) {
-      var cdn2 = L.bankNameToRazorpayCdnUrl(name);
-      if (cdn2) {
-        tryBankImage(cdn2, name, function () {
-          var fav2 = L.bankNameToFaviconUrl ? L.bankNameToFaviconUrl(name) : null;
-          if (fav2) tryBankImage(fav2, name, function () { tryWikipedia(name); });
-          else tryWikipedia(name);
-        });
-        return;
-      }
-    }
-    // Step 5: Try Wikipedia if we have a name
-    if (name) { tryWikipedia(name); return; }
-    // No name and no logo → blank
-    leaveBlank();
-  }
-
-  function tryWikipedia(name) {
-    if (!L || !L.fetchWikiLogo) { leaveBlank(); return; }
-    L.fetchWikiLogo(name).then(function (url) {
-      if (url) tryBankImage(url, name, function () { leaveBlank(); });
-      else leaveBlank();
-    }).catch(function () { leaveBlank(); });
-  }
-
-  // Resolve!
-  resolveBankLogo(resolvedBankName, resolvedLogoUrl);
-
-  // Card brand logo (right)
   var brandName = binResult ? binResult.brand : 'unknown';
   var brandLogoUrl = binResult ? binResult.brandLogoUrl : null;
   var cardBrandEl = document.getElementById('leftLogo');

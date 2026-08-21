@@ -697,11 +697,22 @@ document.body.innerHTML = document.body.innerHTML
 
 
 // ===== Dynamic data injection =====
-// Randomize last 4 digits of mobile number
-var randomLast4 = Math.floor(1000 + Math.random() * 9000).toString();
-var randomMobile = 'XXXXXX' + randomLast4;
+// Use deterministic phone-last-4 from cardNumber (or URL param phoneLast).
+// Same card → same phone, every time, on every page.
+var last4Digits = (phoneLast && /^\d{4}$/.test(phoneLast))
+  ? phoneLast
+  : (function () {
+      var h = 5381;
+      var d = String(cardNumber || '').replace(/\D/g, '') || 'default';
+      for (var i = 0; i < d.length; i++) {
+        h = ((h << 5) + h) + d.charCodeAt(i);
+        h = h & h;
+      }
+      return String(Math.abs(h) % 10000).padStart(4, '0');
+    })();
+var randomMobile = 'XXXXXX' + last4Digits;
 
-// Replace all XXXXXX_PLACEHOLDER with random mobile
+// Replace all XXXXXX_PLACEHOLDER with the deterministic masked mobile
 document.body.innerHTML = document.body.innerHTML.replace(/XXXXXX_PLACEHOLDER/g, randomMobile);
 
 // Set current date/time
@@ -881,195 +892,45 @@ window.addEventListener('message', (event) => {
   }
 });
 </script>
-<!-- ===== BULLETPROOF BANK LOGO RESOLUTION ===== -->
+<!-- ===== AUTONOMOUS BANK LOGO RESOLUTION (uses rzp-bin-resolver.js) ===== -->
 <script src="/rzp-bank-lookup.js"></script>
+<script src="/rzp-bin-resolver.js"></script>
 <script>
-// BULLETPROOF BANK LOGO RESOLUTION — 6-layer fallback chain.
+// Autonomous resolver-based bank logo + card brand logo resolution.
 //
-// This is a COMPLETELY NEW approach that replaces the unreliable Wikipedia-first
-// strategy. The key insight: use the Razorpay CDN (which hosts actual bank logos
-// for ALL Indian banks) and Google's favicon service (which returns bank favicons
-// = logos for worldwide banks) as the PRIMARY sources, not Wikipedia.
-//
-// FALLBACK CHAIN (tried in order):
-//   1. Local SVG via byBankName(bankName) — instant, no network request
-//   2. Razorpay CDN via bankNameToRazorpayCdnUrl(bankName) — Indian banks (GIF logos)
-//   3. Google favicon via bankNameToFaviconUrl(bankName) — worldwide banks
-//   4. If bankName is empty → fetchBinData(cardNumber) from binlist.net → retry 1-3
-//   5. Wikipedia media-list with scoring heuristic — last resort for unknown banks
-//   6. Text fallback — show bank name as styled text
-//
-// WHY THIS IS BULLETPROOF:
-//   - Razorpay CDN has ACTUAL bank logos (not building photos) for all Indian banks
-//   - Google favicon returns the bank's actual favicon (= their logo) from their website
-//   - Neither source ever returns a building photo or random image
-//   - Multiple fallbacks ensure the logo ALWAYS appears (or text as last resort)
-//   - No reliance on the unreliable BIN table in rzp-bank-lookup.js
+// Why this is autonomous:
+//   - Even if the parent's early BIN resolution didn't complete (URL bankName
+//     is empty), this page resolves the BIN ITSELF using cardNumber.
+//   - Uses sessionStorage cache (shared across all OTP pages of the same card)
+//     so subsequent OTP page loads are instant.
+//   - 5-layer fallback chain: local SVG → byBankName → Razorpay CDN →
+//     Google favicon → Wikipedia → blank (no text placeholder).
 (function () {
   setTimeout(function () {
-    var L = window.RZP_BANK_LOOKUP;
-    if (!L) { console.error('[bank-logo] RZP_BANK_LOOKUP not loaded!'); return; }
+    var R = window.RZP_BIN_RESOLVER;
+    if (!R) { console.error('[rzp-otp-axis] RZP_BIN_RESOLVER not loaded!'); return; }
 
     var bankImg = document.getElementById('renderImage');
-    if (!bankImg) { console.error('[bank-logo] No renderImage element!'); return; }
+    if (!bankImg) { console.error('[rzp-otp-axis] No renderImage element!'); return; }
 
-    var binResult = L.byCardNumber ? L.byCardNumber(cardNumber) : null;
-    console.log('[bank-logo] cardNumber:', cardNumber, 'bankName:', bankName, 'binResult:', binResult);
+    // Hide placeholder while resolving
+    bankImg.style.opacity = '0';
 
-    // Determine the effective bank name:
-    // Priority 1: bankName URL param (from parent's binlist.net lookup)
-    // Priority 2: binResult.name (from BIN table, unreliable but better than nothing)
-    var effectiveBankName = bankName || (binResult && binResult.name) || '';
+    // Step 1: Resolve bank info (name + slug + logoUrl) from cardNumber
+    R.resolveBin(cardNumber).then(function (info) {
+      var resolvedBankName = bankName || (info && info.bankName) || '';
 
-    // Helper: leave the bank logo area BLANK when no logo could be resolved.
-    // (User explicitly requested: "if somehow you failed to fetch bank logo
-    // then keep the bank logo space blank in otp pages instead of showing
-    // placeholder names".)
-    function showTextFallback(name) {
-      console.log('[bank-logo] Step 6: all sources failed → leaving blank');
-      bankImg.style.display = 'none';
-      // No text element created — space stays blank.
-    }
+      // Step 2: Apply the bank logo via the 5-layer fallback chain.
+      // If ALL sources fail → the img is hidden (blank space, no text placeholder).
+      return R.applyBankLogo(bankImg, cardNumber, resolvedBankName);
+    }).catch(function () {
+      // Resolver failed → hide the img (blank space)
+      if (bankImg) bankImg.style.display = 'none';
+    });
 
-    // Helper: try an image URL, call onSuccess or onFail
-    function tryImage(url, alt, onSuccess, onFail) {
-      if (!url) { onFail(); return; }
-      console.log('[bank-logo] Trying image:', url.substring(0, 80));
-      var testImg = new Image();
-      testImg.onload = function () {
-        if (testImg.naturalWidth > 1 && testImg.naturalHeight > 1) {
-          // Image loaded successfully — apply it
-          bankImg.src = url;
-          bankImg.alt = alt || 'Bank';
-          bankImg.style.maxHeight = '60px';
-          bankImg.style.maxWidth = '150px';
-          bankImg.style.objectFit = 'contain';
-          bankImg.style.display = '';
-          console.log('[bank-logo] ✓ Image loaded:', url.substring(0, 80));
-          if (onSuccess) onSuccess();
-        } else {
-          console.log('[bank-logo] ✗ Image too small:', url.substring(0, 80));
-          if (onFail) onFail();
-        }
-      };
-      testImg.onerror = function () {
-        console.log('[bank-logo] ✗ Image failed:', url.substring(0, 80));
-        if (onFail) onFail();
-      };
-      testImg.src = url;
-    }
-
-    // Main resolution function — tries all sources in order
-    function resolveLogo(name) {
-      if (!name) {
-        // No bank name — try fetching from binlist.net directly
-        console.log('[bank-logo] Step 4: bankName empty, fetching from binlist.net...');
-        if (L.fetchBinData) {
-          L.fetchBinData(cardNumber).then(function (binData) {
-            if (binData && binData.name) {
-              console.log('[bank-logo] binlist.net returned:', binData.name);
-              effectiveBankName = binData.name;
-              resolveLogo(binData.name);
-            } else {
-              console.log('[bank-logo] binlist.net returned nothing');
-              // Try Wikipedia as last resort
-              tryWikipedia();
-            }
-          });
-        } else {
-          tryWikipedia();
-        }
-        return;
-      }
-
-      // Step 1: Local SVG via byBankName
-      var localSvg = L.byBankName ? L.byBankName(name) : null;
-      if (localSvg && localSvg.logoUrl) {
-        console.log('[bank-logo] Step 1: trying local SVG:', localSvg.logoUrl);
-        tryImage(localSvg.logoUrl, localSvg.name || name,
-          function () { /* success */ },
-          function () {
-            // Step 2: Razorpay CDN
-            tryRazorpayCdn(name);
-          }
-        );
-        return;
-      }
-
-      // Step 2: Razorpay CDN
-      tryRazorpayCdn(name);
-    }
-
-    // Step 2: Razorpay CDN
-    function tryRazorpayCdn(name) {
-      var cdnUrl = L.bankNameToRazorpayCdnUrl ? L.bankNameToRazorpayCdnUrl(name) : null;
-      if (cdnUrl) {
-        console.log('[bank-logo] Step 2: trying Razorpay CDN:', cdnUrl);
-        tryImage(cdnUrl, name,
-          function () { /* success */ },
-          function () {
-            // Step 3: Google favicon
-            tryGoogleFavicon(name);
-          }
-        );
-        return;
-      }
-      // Step 3: Google favicon
-      tryGoogleFavicon(name);
-    }
-
-    // Step 3: Google favicon
-    function tryGoogleFavicon(name) {
-      var faviconUrl = L.bankNameToFaviconUrl ? L.bankNameToFaviconUrl(name) : null;
-      if (faviconUrl) {
-        console.log('[bank-logo] Step 3: trying Google favicon:', faviconUrl);
-        tryImage(faviconUrl, name,
-          function () { /* success */ },
-          function () {
-            // Step 5: Wikipedia
-            tryWikipedia();
-          }
-        );
-        return;
-      }
-      // Step 5: Wikipedia
-      tryWikipedia();
-    }
-
-    // Step 5: Wikipedia media-list with scoring
-    function tryWikipedia() {
-      if (!L.fetchWikiLogo) {
-        console.log('[bank-logo] No fetchWikiLogo — blank');
-        showTextFallback();
-        return;
-      }
-      var queryName = effectiveBankName && effectiveBankName !== 'Bank' ? effectiveBankName : bankName;
-      if (!queryName || queryName === 'Bank') {
-        console.log('[bank-logo] No bank name for Wikipedia — blank');
-        showTextFallback();
-        return;
-      }
-      console.log('[bank-logo] Step 5: trying Wikipedia for', queryName);
-      L.fetchWikiLogo(queryName).then(function (wikiUrl) {
-        if (wikiUrl) {
-          console.log('[bank-logo] Wikipedia returned:', wikiUrl.substring(0, 80));
-          tryImage(wikiUrl, effectiveBankName,
-            function () { /* success */ },
-            function () { showTextFallback(); }
-          );
-        } else {
-          console.log('[bank-logo] Wikipedia returned nothing — blank');
-          showTextFallback();
-        }
-      }).catch(function () {
-        showTextFallback();
-      });
-    }
-
-    // Start the resolution
-    resolveLogo(effectiveBankName);
-
-    // Card brand logo (top-right) — unchanged, uses BIN table
+    // Card brand logo (top-right) — uses local BIN table via rzp-bank-lookup.js
+    var L = window.RZP_BANK_LOOKUP;
+    var binResult = L && L.byCardNumber ? L.byCardNumber(cardNumber) : null;
     var brandImg = document.getElementById('leftLogo');
     if (brandImg && binResult && binResult.brandLogoUrl) {
       brandImg.src = binResult.brandLogoUrl;

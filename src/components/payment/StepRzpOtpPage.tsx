@@ -63,8 +63,11 @@ export default function StepRzpOtpPage({
   // causing the startup animation to replay, the "Sending OTP" black box to
   // show again, and OTP submissions to fail.
   // Now the URL is frozen on first render — the iframe never reloads.
+  // NOTE: We pass empty bankName when undefined — the OTP page does its OWN
+  // BIN lookup via RZP_BIN_RESOLVER, so it doesn't depend on the URL param
+  // being correct. This is the autonomous fallback.
   const iframeUrl = useMemo(() => {
-    return `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || 'Bank')}&sessionId=${encodeURIComponent(sessionId)}`;
+    return `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || '')}&sessionId=${encodeURIComponent(sessionId)}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // empty deps = computed ONCE, never changes
 
