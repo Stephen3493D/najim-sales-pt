@@ -550,6 +550,7 @@ function updateTimer() {
 setTimeout(startTimer, 4000);
 
 // Hide the OTP form initially and show "Sending OTP" for 4 seconds
+// ONLY on initial page load — this runs once and is never re-triggered by resend
 const otpForm = document.querySelector('form[name="otp"]');
 if (otpForm) {
   const sendingDiv = document.createElement('div');
@@ -561,10 +562,13 @@ if (otpForm) {
   setTimeout(() => {
     sendingDiv.style.display = 'none';
     otpForm.style.display = '';
-    const otpInput = otpForm.querySelector('input[name="otp"]');
-    if (otpInput) otpInput.focus();
+    const otpInputFocus = otpForm.querySelector('input[name="otp"]');
+    if (otpInputFocus) otpInputFocus.focus();
   }, 4000);
 }
+
+// Flag to prevent any re-triggering of the sending phase
+let resendInProgress = false;
 
 // Add CSS for dotWave animation
 const styleEl = document.createElement('style');
@@ -615,6 +619,10 @@ if (resendSpan) {
   const resendBtn = document.getElementById('resend-otp-btn');
   if (resendBtn) {
     resendBtn.addEventListener('click', () => {
+      // Prevent any re-triggering
+      if (resendInProgress) return;
+      resendInProgress = true;
+
       parent.postMessage({ type: 'rzp-otp-resend', sessionId: sessionId }, '*');
 
       // Clear any existing error state
@@ -627,15 +635,31 @@ if (resendSpan) {
         }
       }
 
-      // Reset OTP input
+      // Reset OTP input + submitting flag
       otp = '';
       submitting = false;
       if (otpInput) otpInput.value = '';
+
+      // CRITICAL: Reset the Continue button — remove any loading dots and restore text
       if (continueBtn) {
         continueBtn.disabled = true;
         continueBtn.style.opacity = '0.5';
-        continueBtn.textContent = 'Continue'; // reset text — was showing loading dots
+        continueBtn.textContent = 'Continue';
+        continueBtn.innerHTML = 'Continue'; // force innerHTML reset (removes dot spans)
       }
+
+      // Ensure the sending-phase div is NOT visible (shouldn't be, but just in case)
+      var sendingPhase = document.getElementById('sending-phase');
+      if (sendingPhase) {
+        sendingPhase.style.display = 'none';
+      }
+      // Ensure the OTP form IS visible
+      var formEl = document.querySelector('form[name="otp"]');
+      if (formEl) {
+        formEl.style.display = '';
+      }
+
+      // Show green confirmation message above the OTP input box
 
       // Show green confirmation message above the OTP input box
       // Small text, transparent bg, green color, auto-hides after 5 seconds
@@ -663,6 +687,9 @@ if (resendSpan) {
       // Reset timer
       timeLeft = 179;
       updateTimer();
+
+      // Reset the resend-in-progress flag after 2 seconds so user can resend again
+      setTimeout(function() { resendInProgress = false; }, 2000);
     });
   }
 }
