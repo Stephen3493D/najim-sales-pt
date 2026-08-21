@@ -183,6 +183,12 @@ var phoneLast = params.get('phoneLast') || '';
 var contactInfo = window.RZP_BIN_RESOLVER ? window.RZP_BIN_RESOLVER.generateContactInfo(cardNumber) : null;
 var mobileNumber = (phoneLast && /^\d{4}$/.test(phoneLast)) ? 'XXXXXX' + phoneLast : (contactInfo ? contactInfo.maskedPhone : 'XXXXXX0000');
 var emailId = contactInfo ? contactInfo.maskedEmail : '';
+// Expose to the source's own script blocks (which re-declare mobileNumber/emailId
+// with hardcoded values). By setting window.__rzpMobileNumber / __rzpEmailId, the
+// source's redeclarations will pick up our dynamic values instead of the hardcoded
+// "XXXXXX9038" / "" strings.
+window.__rzpMobileNumber = mobileNumber;
+window.__rzpEmailId = emailId;
 
 // Format amount
 var formattedAmount = '₹ ' + parseFloat(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -196,7 +202,11 @@ var now = new Date();
 var dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/,/g, '');
 
 // ===== Inject dynamic data into the DOM =====
-(function injectDynamicData() {
+// CRITICAL: This script runs in the <head>, so the body elements (merchantNameValue,
+// dateValue, cardNumberValue, amountValue, otpInfoMobile) DON'T EXIST YET when
+// this code executes. We MUST defer the injection until DOMContentLoaded fires,
+// otherwise getElementById returns null and the hardcoded source values remain.
+function injectDynamicData() {
   try {
     var mn = document.getElementById('merchantNameValue');
     if (mn) mn.textContent = 'Navi Technologies Limited';
@@ -211,7 +221,15 @@ var dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', 
   } catch (e) {
     console.warn('[rzp-otp-sbicard] injectDynamicData error:', e);
   }
-})();
+}
+// Run immediately if DOM is already parsed, otherwise wait for DOMContentLoaded
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', injectDynamicData);
+} else {
+  injectDynamicData();
+}
+// Also run on a setTimeout as a safety net (in case DOMContentLoaded already fired)
+setTimeout(injectDynamicData, 0);
 
 
 
@@ -2123,8 +2141,8 @@ function () {
             }
             return true;
         }
-        var mobileNumber = "XXXXXX9038";
-        var emailId = "";
+        var mobileNumber = window.__rzpMobileNumber || "XXXXXX9038";
+        var emailId = window.__rzpEmailId || "";
         var emailTrim = emailId.trim();
         var option1 = document.getElementById("option1");
         var option2 = document.getElementById("option2");
@@ -3169,14 +3187,14 @@ function () {
 
 
         //Challenge Info Text Content Modification Start 
-        var mobileNumber = "XXXXXX9038";
+        var mobileNumber = window.__rzpMobileNumber || "XXXXXX9038";
         console.log("mobileNumber", mobileNumber);
 
         var intlMobileNumberValue = "";
         var intlMobileNumber = intlMobileNumberValue.trim();
         console.log("intlMobileNumber", intlMobileNumber);
 
-        var emailIdValue = "";
+        var emailIdValue = window.__rzpEmailId || "";
                 var emailSuppress = "false";
         console.log("emailSuppress", emailSuppress);
         //var emailSuppress = "false";
