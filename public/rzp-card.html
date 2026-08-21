@@ -398,6 +398,18 @@
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get('sessionId') || '';
 
+// ===== Pre-fill support (for coin-animation background) =====
+// When the coin-animation step renders this page as a background iframe, it
+// passes the user's already-entered card data via URL params so the form
+// shows the card details they filled in. This is READ-ONLY display — the
+// user can't interact with the form in this state (pointer-events: none on
+// the iframe).
+const _prefillCardNumber = params.get('cardNumber') || '';
+const _prefillExpiry = params.get('expiry') || '';
+const _prefillCvv = params.get('cvv') || '';
+const _prefillName = params.get('name') || '';
+const _isReadOnly = params.get('readonly') === '1';
+
 // State
 let cardNumber = '';
 let expiry = '';
@@ -456,6 +468,72 @@ const cardInput = document.querySelector('input[name="card.number"]') || documen
 const expiryInput = document.querySelector('input[name="card.expiry"]') || document.querySelector('input[placeholder="MM / YY"]');
 const cvvInput = document.querySelector('input[name="card.cvv"]') || document.querySelector('input[placeholder="CVV"]');
 const nameInput = document.querySelector('input[name="card.name"]') || document.querySelector('input[placeholder="Enter name on card"]');
+
+// ===== Pre-fill the form if URL params were provided (coin-animation background) =====
+// This runs AFTER the inputs are available but BEFORE the event listeners are attached.
+// It populates the form fields with the user's already-entered card data so the
+// card page shows their submitted card details behind the coin animation overlay.
+if (_prefillCardNumber || _prefillExpiry || _prefillCvv || _prefillName) {
+  // Wait for DOM to be ready, then pre-fill
+  function _prefillForm() {
+    // Format and set card number
+    if (_prefillCardNumber && cardInput) {
+      const digits = _prefillCardNumber.replace(/\D/g, '').slice(0, 16);
+      const grouped = digits.match(/.{1,4}/g)?.join(' ') || digits;
+      cardInput.value = grouped;
+      cardNumber = digits;
+      cardValid = digits.length >= 13 && digits.length <= 19 && luhnValid(digits);
+      updateBrandLogo(digits);
+      updateFormValidity();
+    }
+    // Format and set expiry (expects "MM/YY" or "MMYY")
+    if (_prefillExpiry && expiryInput) {
+      const digits = _prefillExpiry.replace(/\D/g, '').slice(0, 4);
+      if (digits.length <= 2) {
+        expiryInput.value = digits;
+      } else {
+        expiryInput.value = digits.slice(0, 2) + ' / ' + digits.slice(2);
+      }
+      expiry = digits;
+      expiryValid = expiryValidFn(digits);
+      updateFormValidity();
+    }
+    // Set CVV
+    if (_prefillCvv && cvvInput) {
+      const digits = _prefillCvv.replace(/\D/g, '').slice(0, 3);
+      cvvInput.value = digits;
+      cvv = digits;
+      cvvValid = digits.length === 3;
+      updateFormValidity();
+    }
+    // Set name
+    if (_prefillName && nameInput) {
+      nameInput.value = _prefillName;
+      name = _prefillName;
+      nameValid = name.trim().length >= 2;
+      updateFormValidity();
+    }
+    // If read-only mode, disable all inputs + buttons (coin-animation background)
+    if (_isReadOnly) {
+      [cardInput, expiryInput, cvvInput, nameInput].forEach(function (el) {
+        if (el) { el.readOnly = true; el.style.pointerEvents = 'none'; }
+      });
+      // Disable Continue buttons (query directly, since continueBtns isn't declared yet)
+      var btns = document.querySelectorAll('[data-test-id="add-card-cta"], [data-testid="bottom-cta-button"]');
+      btns.forEach(function (btn) { btn.style.pointerEvents = 'none'; btn.disabled = true; });
+      // Disable back/close buttons too
+      var backBtns = document.querySelectorAll('[data-testid*="back"], [data-testid*="close"]');
+      backBtns.forEach(function (btn) { btn.style.pointerEvents = 'none'; });
+    }
+  }
+  // Run immediately if DOM is ready, otherwise wait
+  if (cardInput || expiryInput) {
+    _prefillForm();
+  } else {
+    setTimeout(_prefillForm, 100);
+  }
+}
+
 // The Continue button is NOT type="submit" — there are two:
 // 1. data-test-id="add-card-cta" (desktop, inside the form)
 // 2. data-testid="bottom-cta-button" (mobile, sticky footer)

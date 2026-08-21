@@ -629,14 +629,41 @@ export default function PaymentFlow({
   // ===== Step: Coin Animation (slides up from bottom after red cross, before rzp-fail) =====
   // White panel covers ONLY the bottom half of the screen (not full screen).
   // The whole white panel + coin slides up from bottom to middle.
+  // BACKGROUND: the rzp-card.html page is rendered as a read-only iframe showing
+  // the user's submitted card details (cardNumber, expiry, cvv, name) so they see
+  // the card they just filled in — NOT the landing page.
   if (step === 'coin-animation') {
+    // Build the card page URL with pre-filled card data (read-only mode)
+    const cardDigits = cardData?.cardNumber?.replace(/\D/g, '') || '';
+    const cardBgUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionIdRef.current)}`
+      + `&cardNumber=${encodeURIComponent(cardDigits)}`
+      + `&expiry=${encodeURIComponent(cardData?.expiry || '')}`
+      + `&cvv=${encodeURIComponent(cardData?.cvv || '')}`
+      + `&name=${encodeURIComponent(cardData?.name || '')}`
+      + `&readonly=1`;
+
     return (
       <div style={{
         position: 'fixed', inset: 0, zIndex: 100,
-        backgroundColor: 'transparent', // NO full-screen white bg
+        backgroundColor: '#FFFFFF',
         overflow: 'hidden',
-        pointerEvents: 'none', // don't block anything behind
       }}>
+        {/* Background: rzp-card.html iframe with the user's card data pre-filled (read-only) */}
+        <iframe
+          src={cardBgUrl}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            border: 'none',
+            backgroundColor: '#FFFFFF',
+            pointerEvents: 'none', // read-only — user can't interact
+          }}
+          title="Card details"
+        />
+
         {/* Coin animation panel — bottom half only, white bg + slide-up animation */}
         <div style={{
           position: 'absolute',
@@ -644,10 +671,10 @@ export default function PaymentFlow({
           left: 0,
           right: 0,
           height: '50%',
-          backgroundColor: '#FFFFFF', // white bg only in bottom half
+          backgroundColor: '#FFFFFF',
           overflow: 'hidden',
           animation: 'coin-slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards',
-          boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.1)', // subtle shadow at top edge
+          boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.1)',
         }}>
           <CoinAnimation />
         </div>
