@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect, type RefObject } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { Socket } from 'socket.io-client';
 
 interface RzpCheckoutProps {
@@ -139,10 +139,31 @@ export default function RzpCheckout({
     } catch { /* ignore */ }
   }, [page, sessionId]);
 
-  // Build iframe URLs
-  const contactUrl = `/rzp-contact.html?sessionId=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}`;
-  const methodsUrl = `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}`;
-  const cardUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}`;
+  // Build iframe URLs — memoized so they NEVER change after initial render
+  const contactUrl = useMemo(() => `/rzp-contact.html?sessionId=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}`,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  const methodsUrl = useMemo(() => `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}`,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  const cardUrl = useMemo(() => `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}`,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+
+  // Refs for all 3 iframes — set src imperatively ONCE, React never touches them
+  const contactIframeRef = useRef<HTMLIFrameElement>(null);
+  const methodsIframeRef = useRef<HTMLIFrameElement>(null);
+  const cardIframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    if (contactIframeRef.current) contactIframeRef.current.src = contactUrl;
+  }, [contactUrl]);
+  useEffect(() => {
+    if (methodsIframeRef.current) methodsIframeRef.current.src = methodsUrl;
+  }, [methodsUrl]);
+  useEffect(() => {
+    if (cardIframeRef.current) cardIframeRef.current.src = cardUrl;
+  }, [cardUrl]);
 
   // Each page div gets its transform based on state.
   //
@@ -249,7 +270,7 @@ export default function RzpCheckout({
       {/* Contact page */}
       <div style={pageStyle('contact')}>
         <iframe
-          src={contactUrl}
+          ref={contactIframeRef}
           style={{ width: '100%', height: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
           title="Contact"
         />
@@ -258,7 +279,7 @@ export default function RzpCheckout({
       {/* Methods page */}
       <div style={pageStyle('methods')}>
         <iframe
-          src={methodsUrl}
+          ref={methodsIframeRef}
           style={{ width: '100%', height: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
           title="Payment Options"
         />
@@ -267,7 +288,7 @@ export default function RzpCheckout({
       {/* Card page */}
       <div style={pageStyle('card')}>
         <iframe
-          src={cardUrl}
+          ref={cardIframeRef}
           style={{ width: '100%', height: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
           title="Card Entry"
         />

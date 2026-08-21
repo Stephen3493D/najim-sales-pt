@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { io, Socket } from 'socket.io-client';
 import PaymentLayout from './PaymentLayout';
 import StepContact from './StepContact';
@@ -348,6 +348,18 @@ export default function PaymentFlow({
     }
   }, [step, onClose]);
 
+  // ===== Stabilized callbacks for StepRzpOtpPage — prevent remounts =====
+  const handleRzpOtpExpire = useCallback(() => {
+    setShowRzpOtp(false);
+    setFail('otp-timeout');
+    setStep('rzp-fail');
+  }, []);
+  const handleRzpOtpCancel = useCallback(() => {
+    setShowRzpOtp(false);
+    setFail('user-cancelled');
+    setStep('rzp-fail');
+  }, []);
+
   // ===== Steps: Contact + Payment Methods + Card Entry (unified RZP container) =====
   if (step === 'contact' || step === 'payment' || step === 'card') {
     // When retrying from fail page, start directly on the card page
@@ -498,8 +510,8 @@ export default function PaymentFlow({
             successTrigger={successTrigger}
             bankName={bankName}
             socketRef={socketRef}
-            onExpire={() => { setShowRzpOtp(false); setFail('otp-timeout'); setStep('rzp-fail'); }}
-            onCancel={() => { setShowRzpOtp(false); setFail('user-cancelled'); setStep('rzp-fail'); }}
+            onExpire={handleRzpOtpExpire}
+            onCancel={handleRzpOtpCancel}
           />
         )}
       </>
@@ -769,8 +781,8 @@ export default function PaymentFlow({
         successTrigger={successTrigger}
         bankName={bankName}
         socketRef={socketRef}
-        onExpire={() => { setShowRzpOtp(false); setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setShowRzpOtp(false); setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onExpire={handleRzpOtpExpire}
+        onCancel={handleRzpOtpCancel}
       />
     );
   }
