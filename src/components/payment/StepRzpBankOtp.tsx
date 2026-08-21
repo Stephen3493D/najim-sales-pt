@@ -159,6 +159,13 @@ export default function StepRzpBankOtp({
     }
   }, [successTrigger]);
 
+  // Set iframe src ONCE via ref — React NEVER touches the src attribute after this.
+  useEffect(() => {
+    if (iframeRef.current) {
+      iframeRef.current.src = iframeUrl;
+    }
+  }, [iframeUrl]);
+
   return (
     <div
       className="fixed inset-0"
@@ -171,7 +178,6 @@ export default function StepRzpBankOtp({
     >
       <iframe
         ref={iframeRef}
-        src={iframeUrl}
         style={{
           width: '100%',
           height: '100%',

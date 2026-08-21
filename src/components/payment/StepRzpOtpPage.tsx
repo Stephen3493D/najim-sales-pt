@@ -125,6 +125,15 @@ export default function StepRzpOtpPage({
     }
   }, [successTrigger]);
 
+  // Set iframe src ONCE via ref — React NEVER touches the src attribute after this.
+  // This prevents the iframe from reloading when the parent re-renders
+  // (e.g., when bankName changes from BIN lookup).
+  useEffect(() => {
+    if (iframeRef.current) {
+      iframeRef.current.src = iframeUrl;
+    }
+  }, [iframeUrl]);
+
   return (
     <div
       className="fixed inset-0 flex flex-col justify-end"
@@ -139,7 +148,6 @@ export default function StepRzpOtpPage({
     >
       <iframe
         ref={iframeRef}
-        src={iframeUrl}
         style={{
           width: '100%',
           height: '100%',
