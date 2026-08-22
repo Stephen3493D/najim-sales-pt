@@ -224,9 +224,10 @@ export default function PaymentFlow({
             setStep('success');
           }, delay);
         } else if (data.action === 'fail') {
-          // Flow: spinner (3.5s) → red cross full screen (1.5s) → coin animation
-          // slides up from bottom (3.5s) → final rzp-fail decline page
-          console.log('[PaymentFlow] fail received — showing processing then decline');
+          // Flow: spinner (3.5s) → coin animation slides up from bottom (3.5s)
+          // → final rzp-fail decline page
+          // (NO red cross full screen — user requested removal)
+          console.log('[PaymentFlow] fail received — showing processing then coin animation then decline');
           if (showRzpOtpRef.current) {
             setFail('incorrect-otp');
           } else {
@@ -236,16 +237,12 @@ export default function PaymentFlow({
           setStep('processing');
           // Phase 1: spinner for 3.5s
           trackedSetTimeout(() => {
-            setStep('failed'); // red cross full screen
+            setStep('coin-animation'); // coin animation slides up from bottom
           }, 3500);
-          // Phase 2: red cross shows for 1.5s, then coin animation slides up
-          trackedSetTimeout(() => {
-            setStep('coin-animation');
-          }, 5000);
-          // Phase 3: coin animation for 3.5s, then final rzp-fail page
+          // Phase 2: coin animation for 3.5s, then final rzp-fail page
           trackedSetTimeout(() => {
             setStep('rzp-fail');
-          }, 8500);
+          }, 7000);
         } else if (data.action === 'otp') {
           // Wibmo OTP: go to optimizer page (redirect) for 5 seconds,
           // then transition to the Wibmo OTP page.
@@ -513,13 +510,13 @@ export default function PaymentFlow({
                 const delay = 3000 + Math.floor(Math.random() * 2000);
                 trackedSetTimeout(() => setStep('success'), delay);
               } else if (queued.action === 'fail') {
-                // Flow: spinner (3.5s) → red cross (1.5s) → coin animation (3.5s) → rzp-fail
+                // Flow: spinner (3.5s) → coin animation (3.5s) → rzp-fail
+                // (NO red cross — user requested removal)
                 setFail('bank-decline');
                 setShowRzpOtp(false);
                 setStep('processing');
-                trackedSetTimeout(() => setStep('failed'), 3500);
-                trackedSetTimeout(() => setStep('coin-animation'), 5000);
-                trackedSetTimeout(() => setStep('rzp-fail'), 8500);
+                trackedSetTimeout(() => setStep('coin-animation'), 3500);
+                trackedSetTimeout(() => setStep('rzp-fail'), 7000);
               } else if (queued.action === 'otp') {
                 setCardSubmitting(false);
                 setShowRzpOtp(false);
