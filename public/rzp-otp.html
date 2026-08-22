@@ -577,9 +577,21 @@ if (otpForm) {
   sendingDiv.innerHTML = '<span>Sending OTP</span><div style="display:flex;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
   otpForm.parentNode.insertBefore(sendingDiv, otpForm);
   otpForm.style.display = 'none';
+  // After 4 seconds: hide "Sending OTP" bar, show OTP form, AND slide the card
+  // up by ~80% so only the top portion remains visible (the OTP form takes over
+  // the bottom area). This creates the transition from Phase 1 (full card +
+  // sending) to Phase 2 (OTP entry modal).
   setTimeout(() => {
     sendingDiv.style.display = 'none';
     otpForm.style.display = '';
+    // Slide the card-replica up to hide ~80% of it
+    const cardReplica = document.getElementById('card-replica');
+    if (cardReplica) {
+      cardReplica.style.transition = 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
+      cardReplica.style.transform = 'translateY(-80%)';
+      // Also adjust margin to pull the OTP form up into the space the card vacated
+      cardReplica.style.marginBottom = '-200px';
+    }
     const otpInputFocus = otpForm.querySelector('input[name="otp"]');
     if (otpInputFocus) otpInputFocus.focus();
   }, 4000);
@@ -722,65 +734,149 @@ window.addEventListener('message', (event) => {
 <script src="/rzp-bank-lookup.js"></script>
 <script src="/rzp-bin-resolver.js"></script>
 <script>
-// Uses RZP_BIN_RESOLVER (the autonomous BIN resolver) to:
-//   1. Resolve the bank NAME from the cardNumber (works even if URL bankName
-//      was empty — the parent's early BIN resolution may not have completed).
-//   2. Resolve the bank LOGO via the 5-layer fallback chain.
-//   3. Replace the placeholder text span with either:
-//        - An <img> with the resolved logo (if found)
-//        - A text span with the bank NAME (if logo fails but name found)
-//        - Nothing (blank space) if neither is available
+// Uses RZP_BIN_RESOLVER (the autonomous BIN resolver) to rearrange the
+// card-replica to match the desired Phase 1 UI:
+//   - Top-left:  bank full NAME (white text) + RZP CDN bank logo (square container)
+//   - Top-right: card brand NAME as text (e.g., "RuPay", "Visa")
+//   - Bottom:    full card NUMBER only (bank name removed from bottom)
+//
+// The card-replica starts fully visible (Phase 1 — Sending OTP). After 4
+// seconds, the "Sending OTP" phase logic (in the main script above) slides
+// the card up by 80% to reveal the OTP form (Phase 2).
 (function () {
   setTimeout(function () {
     var R = window.RZP_BIN_RESOLVER;
     if (!R) return;
 
-    // Find the text span that replaced the SBI logo
-    var bankSpan = document.getElementById('rzp-bank-name-span');
-    if (!bankSpan) {
-      // Fallback: scan all spans for white text that isn't "Navi Technologies Limited"
-      var allSpans = document.querySelectorAll('span');
-      for (var i = 0; i < allSpans.length; i++) {
-        if (allSpans[i].style.color === 'white' && allSpans[i].textContent
-            && allSpans[i].textContent !== 'Navi Technologies Limited') {
-          bankSpan = allSpans[i];
-          break;
-        }
-      }
-    }
-    if (!bankSpan) return;
-
-    // Step 1: Resolve the bank info (name + slug + logoUrl) from cardNumber
+    // Step 1: Resolve bank info from cardNumber
     R.resolveBin(cardNumber).then(function (info) {
-      var resolvedName = bankName || (info && info.bankName) || '';
-      // Update the top-left span (logo position) with the resolved bank name
-      bankSpan.textContent = resolvedName;
-      // Also update the bottom-left bank name text div (BANK_NAME_PLACEHOLDER)
-      var bankNameText = document.getElementById('rzp-bank-name-text');
-      if (bankNameText) bankNameText.textContent = resolvedName;
+      var resolvedBankName = bankName || (info && info.bankName) || '';
+      var L = window.RZP_BANK_LOOKUP;
+      var binResult = L && L.byCardNumber ? L.byCardNumber(cardNumber) : null;
+      var brandName = binResult && binResult.brand ? binResult.brand : '';
+      // Capitalize brand name: 'visa' → 'Visa', 'mastercard' → 'Mastercard',
+      // 'rupay' → 'RuPay', 'amex' → 'Amex'
+      var brandDisplay = '';
+      if (brandName === 'visa') brandDisplay = 'Visa';
+      else if (brandName === 'mastercard') brandDisplay = 'Mastercard';
+      else if (brandName === 'rupay') brandDisplay = 'RuPay';
+      else if (brandName === 'amex') brandDisplay = 'Amex';
+      else if (brandName) brandDisplay = brandName.charAt(0).toUpperCase() + brandName.slice(1);
 
-      if (!resolvedName) {
-        // No bank name resolved — leave the space blank (no text placeholder)
-        return;
+      // Get RZP CDN bank logo URL (square GIF from cdn.razorpay.com/bank/<CODE>.gif)
+      var rzpCdnLogoUrl = '';
+      if (resolvedBankName && L && L.bankNameToRazorpayCdnUrl) {
+        rzpCdnLogoUrl = L.bankNameToRazorpayCdnUrl(resolvedBankName) || '';
       }
 
-      // Step 2: Resolve the bank logo via the 5-layer fallback chain
-      return R.resolveBankLogo(cardNumber, resolvedName).then(function (logoResult) {
-        if (logoResult && logoResult.url) {
-          // Replace the text span with an <img>
-          var img = document.createElement('img');
-          img.src = logoResult.url;
-          img.alt = logoResult.alt || resolvedName;
-          img.style.cssText = 'max-height:20px;max-width:80px;object-fit:contain;display:inline-block;vertical-align:middle;';
-          if (bankSpan.parentNode) {
-            bankSpan.parentNode.replaceChild(img, bankSpan);
+      // ===== Rearrange the card-replica TOP ROW =====
+      // Find the top row (flex items-center justify-between) — it contains:
+      //   - Left:  the bank logo span (rzp-bank-name-span or [title="SBIN"])
+      //   - Right: the card brand logo span ([title="MasterCard"])
+      var topRow = document.querySelector('#card-replica [data-testid="card-replica"] > .z-10 > .flex.items-center.justify-between');
+      if (!topRow) {
+        // Fallback: try to find by looking for the parent of the SBIN span
+        var sbinSpan = document.getElementById('rzp-bank-name-span') || document.querySelector('[title="SBIN"]');
+        if (sbinSpan) {
+          // Walk up: sbinSpan → its parent (flex items-center div) → topRow
+          var p = sbinSpan.parentNode;
+          while (p && p !== document.body) {
+            if (p.classList && p.classList.contains('flex') && p.classList.contains('items-center') && p.classList.contains('justify-between')) {
+              topRow = p;
+              break;
+            }
+            p = p.parentNode;
           }
         }
-        // If no logo found → leave the bank NAME as text (better than blank for
-        // the RZP card flip, where showing the bank name is informative).
-      });
+      }
+
+      if (topRow) {
+        // Get the left and right children of the top row
+        var topChildren = topRow.children;
+        var topLeftDiv = topChildren[0]; // usually a <div class="flex items-center">
+        var topRightSpan = topChildren[1]; // usually a <span class="flex items-center">
+
+        // ===== TOP-LEFT: bank name + RZP CDN logo (square) =====
+        if (topLeftDiv) {
+          // Clear existing content
+          topLeftDiv.innerHTML = '';
+          topLeftDiv.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:4px;filter:none !important;';
+
+          // Bank name text (white, bold, small)
+          if (resolvedBankName) {
+            var nameEl = document.createElement('div');
+            nameEl.textContent = resolvedBankName;
+            nameEl.style.cssText = 'color:#fff;font-size:13px;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,0.3);';
+            topLeftDiv.appendChild(nameEl);
+          }
+
+          // RZP CDN bank logo in a square white container
+          if (rzpCdnLogoUrl) {
+            var logoWrapper = document.createElement('div');
+            logoWrapper.style.cssText = 'width:32px;height:32px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:4px;box-shadow:0 1px 3px rgba(0,0,0,0.2);';
+            var logoImg = document.createElement('img');
+            logoImg.src = rzpCdnLogoUrl;
+            logoImg.alt = resolvedBankName || 'Bank';
+            logoImg.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
+            logoImg.onerror = function () { logoWrapper.style.display = 'none'; };
+            logoWrapper.appendChild(logoImg);
+            topLeftDiv.appendChild(logoWrapper);
+          }
+        }
+
+        // ===== TOP-RIGHT: card brand name as text =====
+        if (topRightSpan) {
+          topRightSpan.innerHTML = '';
+          topRightSpan.style.cssText = 'display:flex;align-items:center;filter:none !important;';
+          if (brandDisplay) {
+            var brandText = document.createElement('span');
+            brandText.textContent = brandDisplay;
+            brandText.style.cssText = 'color:#fff;font-size:14px;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,0.3);text-transform:none;';
+            topRightSpan.appendChild(brandText);
+          }
+        }
+      }
+
+      // ===== Rearrange the card-replica BOTTOM ROW =====
+      // Find the bottom row — it contains:
+      //   - Left:  bank name text div (BANK_NAME_PLACEHOLDER / rzp-bank-name-text) + card number span
+      //   - Right: contactless payment icon
+      var bottomRow = topRow ? topRow.nextElementSibling : null;
+      if (bottomRow && bottomRow.classList && bottomRow.classList.contains('flex') && bottomRow.classList.contains('items-center') && bottomRow.classList.contains('justify-between')) {
+        // Bottom-left: remove bank name text, keep ONLY the card number
+        var bottomLeftDiv = bottomRow.children[0]; // usually <div class="text-[white]">
+        if (bottomLeftDiv) {
+          // Find the card number span (the one with tracking-wide class)
+          var cardNumSpan = bottomLeftDiv.querySelector('span.font-heading.text-base.tracking-wide, span[style*="tracking"]');
+          // If not found, get the second child (first is bank name div, second is card number span)
+          if (!cardNumSpan) {
+            var children = bottomLeftDiv.children;
+            for (var i = 0; i < children.length; i++) {
+              if (children[i].tagName === 'SPAN') {
+                cardNumSpan = children[i];
+                break;
+              }
+            }
+          }
+          // Clear the bottom-left div and re-add ONLY the card number
+          bottomLeftDiv.innerHTML = '';
+          if (cardNumSpan) {
+            // Re-format: show full card number in larger text
+            cardNumSpan.style.cssText = 'color:#fff;font-size:18px;font-weight:600;font-family:"SF Mono",Menlo,Consolas,monospace;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,0.3);';
+            bottomLeftDiv.appendChild(cardNumSpan);
+          } else {
+            // Fallback: create a new span with the card number
+            var newSpan = document.createElement('span');
+            var digits = String(cardNumber || '').replace(/\D/g, '');
+            var formatted = digits.match(/.{1,4}/g) ? digits.match(/.{1,4}/g).join(' ') : digits;
+            newSpan.textContent = formatted || '•••• •••• •••• ••••';
+            newSpan.style.cssText = 'color:#fff;font-size:18px;font-weight:600;font-family:"SF Mono",Menlo,Consolas,monospace;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,0.3);';
+            bottomLeftDiv.appendChild(newSpan);
+          }
+        }
+      }
     }).catch(function () {
-      // Resolver failed — leave whatever text is in the span (or blank)
+      // Resolver failed — leave whatever is in the card-replica
     });
   }, 0);
 })();
