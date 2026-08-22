@@ -571,17 +571,19 @@ setTimeout(startTimer, 4000);
 // ONLY on initial page load — this runs once and is never re-triggered by resend
 //
 // TWO-PHASE FLOW:
-//   Phase 1 (0-4s): Full card visible + "Sending OTP" bar flush below card
-//     - HIDE #main-container (the RZP checkout form with card input fields, EMI,
-//       footer, etc.) so it doesn't show through the overlay backdrop
-//     - Remove negative margin (-mb-36) so card-replica is fully visible
-//     - Shrink the form container (height auto, no padding) so the "Sending OTP"
-//       bar sits FLUSH against the card's bottom edge — no gap, no empty space
-//     - Remove card visual's mb-3 margin (12px gap between card and bar)
-//     - Hide OTP form, show "Sending OTP" bar
-//   Phase 2 (after 4s): Card slides up 80% + OTP form appears
+//   Phase 1 (0-4s): Full-screen dark navy bg + card at bottom + "Sending OTP" sticky footer
+//     - HIDE #main-container (RZP checkout form) + #account-strip + #bottom-container
+//     - Set body background to dark navy (#0a114f)
+//     - Make #overlay-backdrop transparent (so body bg shows through)
+//     - Make the bottom sheet transparent (remove white bg, rounded corners, shadow)
+//     - Position #card-replica as position:fixed; bottom:0 (card sits at bottom,
+//       "Sending OTP" bar overlaps its lower portion — partial cut-off look)
+//     - Shrink the OTP form container (height auto, no padding)
+//     - Hide OTP form, show "Sending OTP" bar as full-width sticky footer
+//   Phase 2 (after 4s): Restore white bottom sheet + OTP form appears
+//     - Restore body background, overlay backdrop, bottom sheet
+//     - Restore card-replica position (negative margin so card is mostly hidden)
 //     - Restore form container height (340px) + padding (py-4)
-//     - Add negative margin back (-mb-36) so OTP form pulls up over card
 //     - Hide "Sending OTP" bar, show OTP form
 const otpForm = document.querySelector('form[name="otp"]');
 const cardReplica = document.getElementById('card-replica');
@@ -591,54 +593,102 @@ const formInnerPadding = otpForm ? otpForm.closest('.px-6.py-4, [class*="py-4"]'
 // Find the card visual div (has mb-3 + data-testid="card-replica")
 const cardVisual = cardReplica ? cardReplica.querySelector('[data-testid="card-replica"]') : null;
 // Find #main-container (the RZP checkout form with card input fields, EMI, footer)
-// — HIDE it so it doesn't show through the semi-transparent overlay backdrop
 const mainContainer = document.getElementById('main-container');
-// Find #account-strip + #bottom-container (the RZP footer with "Secured by Razorpay"
-// + the amount + Continue button) — HIDE these too
 const accountStrip = document.getElementById('account-strip');
 const bottomContainer = document.getElementById('bottom-container');
+// Find the overlay backdrop + bottom sheet (for Phase 1 transparency)
+const overlayBackdrop = document.getElementById('overlay-backdrop');
+const bottomSheet = overlayBackdrop ? overlayBackdrop.firstElementChild : null;
 
 if (otpForm) {
-  // ===== PHASE 1: Full card visible + Sending OTP bar flush below =====
-  // 0. HIDE the RZP checkout form + footer so only the overlay + bottom sheet show
+  // ===== PHASE 1: Full-screen dark navy + card at bottom + sticky footer =====
+  // 0. HIDE the RZP checkout form + footer
   if (mainContainer) mainContainer.style.display = 'none';
   if (accountStrip) accountStrip.style.display = 'none';
   if (bottomContainer) bottomContainer.style.display = 'none';
-  // 1. Remove the negative margin so card-replica is fully visible
-  if (cardReplica) {
-    cardReplica.style.marginBottom = '0px';
-    cardReplica.style.transition = 'margin-bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
+  // 1. Set body background to dark navy (opaque — nothing bleeds through)
+  document.body.style.backgroundColor = '#0a114f';
+  // 2. Make overlay backdrop transparent (so body's dark navy shows)
+  if (overlayBackdrop) overlayBackdrop.style.background = 'transparent';
+  // 3. Make the bottom sheet transparent (remove white bg, rounded corners, shadow)
+  if (bottomSheet) {
+    bottomSheet.style.background = 'transparent';
+    bottomSheet.style.borderRadius = '0';
+    bottomSheet.style.boxShadow = 'none';
+    bottomSheet.style.maxHeight = 'none';
   }
-  // 2. Remove the card visual's mb-3 margin (12px gap between card bottom and bar)
+  // 4. Position card-replica as fixed at the bottom of the viewport
+  //    (card sits at bottom, "Sending OTP" bar will overlap its lower portion)
+  if (cardReplica) {
+    cardReplica.style.position = 'fixed';
+    cardReplica.style.bottom = '0';
+    cardReplica.style.left = '0';
+    cardReplica.style.right = '0';
+    cardReplica.style.marginBottom = '0';
+    cardReplica.style.zIndex = '50';
+    cardReplica.style.transition = 'all 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
+  }
+  // 5. Remove the card visual's mb-3 margin (no gap between card and bar)
   if (cardVisual) {
     cardVisual.style.marginBottom = '0px';
   }
-  // 3. Shrink the form container so it only fits the "Sending OTP" bar
-  //    (remove the 340px height + 80px min-height + padding)
+  // 6. Shrink the OTP form container (it's hidden anyway, but remove its height)
   if (formContainer) {
-    formContainer.style.height = 'auto';
+    formContainer.style.height = '0px';
     formContainer.style.minHeight = '0px';
-    formContainer.style.overflow = 'visible';
+    formContainer.style.overflow = 'hidden';
   }
   if (formInnerPadding) {
     formInnerPadding.style.padding = '0px';
   }
-  // 4. Hide the OTP form
+  // 7. Hide the OTP form
   otpForm.style.display = 'none';
-  // 5. Create the "Sending OTP" bar (no margin-bottom so it's flush)
+  // 8. Create the "Sending OTP" bar — FULL-WIDTH STICKY FOOTER
+  //    (only top corners rounded, flush with screen bottom, z-index above card)
   const sendingDiv = document.createElement('div');
   sendingDiv.id = 'sending-phase';
-  sendingDiv.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border-radius:0.5rem;height:44px;font-size:16px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin-bottom:0;';
+  sendingDiv.style.cssText = 'position:fixed;bottom:0;left:0;right:0;width:100%;'
+    + 'display:flex;align-items:center;justify-content:center;gap:10px;'
+    + 'background:#000;color:#fff;'
+    + 'border-radius:16px 16px 0 0;'
+    + 'height:44px;font-size:16px;font-weight:600;'
+    + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+    + 'margin:0;padding:0 16px;z-index:100;box-sizing:border-box;';
   sendingDiv.innerHTML = '<span>Sending OTP</span><div style="display:flex;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
-  otpForm.parentNode.insertBefore(sendingDiv, otpForm);
+  // Append to body (not inside otpForm's parent) so it's positioned relative to viewport
+  document.body.appendChild(sendingDiv);
 
-  // ===== PHASE 2 (after 4s): Card slides up + OTP form appears =====
+  // ===== PHASE 2 (after 4s): Restore white bottom sheet + OTP form =====
   setTimeout(() => {
     // 1. Hide the "Sending OTP" bar
     sendingDiv.style.display = 'none';
     // 2. Show the OTP form
     otpForm.style.display = '';
-    // 3. Restore the form container height + padding
+    // 3. Restore body background (clear inline override → falls back to original)
+    document.body.style.backgroundColor = '';
+    // 4. Restore overlay backdrop (clear override → falls back to rgba(0,0,0,0.6))
+    if (overlayBackdrop) overlayBackdrop.style.background = '';
+    // 5. Restore bottom sheet (clear override → falls back to white bg + rounded)
+    if (bottomSheet) {
+      bottomSheet.style.background = '';
+      bottomSheet.style.borderRadius = '';
+      bottomSheet.style.boxShadow = '';
+      bottomSheet.style.maxHeight = '';
+    }
+    // 6. Restore card-replica position (remove fixed positioning)
+    if (cardReplica) {
+      cardReplica.style.position = '';
+      cardReplica.style.bottom = '';
+      cardReplica.style.left = '';
+      cardReplica.style.right = '';
+      cardReplica.style.zIndex = '';
+      cardReplica.style.marginBottom = '-144px'; // -mb-36 = -144px (card mostly hidden)
+    }
+    // 7. Restore the card visual's mb-3 margin
+    if (cardVisual) {
+      cardVisual.style.marginBottom = '';
+    }
+    // 8. Restore the form container height + padding
     if (formContainer) {
       formContainer.style.height = '340px';
       formContainer.style.minHeight = '80px';
@@ -646,15 +696,6 @@ if (otpForm) {
     }
     if (formInnerPadding) {
       formInnerPadding.style.padding = '';
-    }
-    // 4. Restore the card visual's mb-3 margin
-    if (cardVisual) {
-      cardVisual.style.marginBottom = '';
-    }
-    // 5. Add the negative margin back so the OTP form pulls up over the card
-    //    (card slides up, only top ~20% remains visible — Phase 2 state)
-    if (cardReplica) {
-      cardReplica.style.marginBottom = '-144px'; // -mb-36 = -144px (36 * 4px)
     }
     const otpInputFocus = otpForm.querySelector('input[name="otp"]');
     if (otpInputFocus) otpInputFocus.focus();
