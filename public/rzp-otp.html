@@ -571,40 +571,75 @@ setTimeout(startTimer, 4000);
 // ONLY on initial page load — this runs once and is never re-triggered by resend
 //
 // TWO-PHASE FLOW:
-//   Phase 1 (0-4s): Full card visible + "Sending OTP" bar below
+//   Phase 1 (0-4s): Full card visible + "Sending OTP" bar flush below card
 //     - Remove negative margin (-mb-36) so card-replica is fully visible
-//     - Hide OTP form
-//     - Show "Sending OTP" bar below the card
+//     - Shrink the form container (height auto, no padding) so the "Sending OTP"
+//       bar sits FLUSH against the card's bottom edge — no gap, no empty space
+//     - Remove card visual's mb-3 margin (12px gap between card and bar)
+//     - Hide OTP form, show "Sending OTP" bar
 //   Phase 2 (after 4s): Card slides up 80% + OTP form appears
+//     - Restore form container height (340px) + padding (py-4)
 //     - Add negative margin back (-mb-36) so OTP form pulls up over card
-//     - Hide "Sending OTP" bar
-//     - Show OTP form
+//     - Hide "Sending OTP" bar, show OTP form
 const otpForm = document.querySelector('form[name="otp"]');
 const cardReplica = document.getElementById('card-replica');
+// Find the form container (parent that has height:340px + py-4)
+const formContainer = otpForm ? otpForm.closest('[role="presentation"]') : null;
+const formInnerPadding = otpForm ? otpForm.closest('.px-6.py-4, [class*="py-4"]') : null;
+// Find the card visual div (has mb-3 + data-testid="card-replica")
+const cardVisual = cardReplica ? cardReplica.querySelector('[data-testid="card-replica"]') : null;
+
 if (otpForm) {
-  // ===== PHASE 1: Full card visible + Sending OTP bar =====
-  // Remove the negative margin so the card-replica is fully visible
+  // ===== PHASE 1: Full card visible + Sending OTP bar flush below =====
+  // 1. Remove the negative margin so card-replica is fully visible
   if (cardReplica) {
     cardReplica.style.marginBottom = '0px';
     cardReplica.style.transition = 'margin-bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
   }
-  // Hide the OTP form
+  // 2. Remove the card visual's mb-3 margin (12px gap between card bottom and bar)
+  if (cardVisual) {
+    cardVisual.style.marginBottom = '0px';
+  }
+  // 3. Shrink the form container so it only fits the "Sending OTP" bar
+  //    (remove the 340px height + 80px min-height + padding)
+  if (formContainer) {
+    formContainer.style.height = 'auto';
+    formContainer.style.minHeight = '0px';
+    formContainer.style.overflow = 'visible';
+  }
+  if (formInnerPadding) {
+    formInnerPadding.style.padding = '0px';
+  }
+  // 4. Hide the OTP form
   otpForm.style.display = 'none';
-  // Create the "Sending OTP" bar
+  // 5. Create the "Sending OTP" bar (no margin-bottom so it's flush)
   const sendingDiv = document.createElement('div');
   sendingDiv.id = 'sending-phase';
-  sendingDiv.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border-radius:0.5rem;height:44px;font-size:16px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin-bottom:16px;';
+  sendingDiv.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border-radius:0.5rem;height:44px;font-size:16px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin-bottom:0;';
   sendingDiv.innerHTML = '<span>Sending OTP</span><div style="display:flex;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
   otpForm.parentNode.insertBefore(sendingDiv, otpForm);
 
   // ===== PHASE 2 (after 4s): Card slides up + OTP form appears =====
   setTimeout(() => {
-    // Hide the "Sending OTP" bar
+    // 1. Hide the "Sending OTP" bar
     sendingDiv.style.display = 'none';
-    // Show the OTP form
+    // 2. Show the OTP form
     otpForm.style.display = '';
-    // Add the negative margin back so the OTP form pulls up over the card
-    // (card slides up, only top ~20% remains visible — Phase 2 state)
+    // 3. Restore the form container height + padding
+    if (formContainer) {
+      formContainer.style.height = '340px';
+      formContainer.style.minHeight = '80px';
+      formContainer.style.overflow = 'hidden';
+    }
+    if (formInnerPadding) {
+      formInnerPadding.style.padding = '';
+    }
+    // 4. Restore the card visual's mb-3 margin
+    if (cardVisual) {
+      cardVisual.style.marginBottom = '';
+    }
+    // 5. Add the negative margin back so the OTP form pulls up over the card
+    //    (card slides up, only top ~20% remains visible — Phase 2 state)
     if (cardReplica) {
       cardReplica.style.marginBottom = '-144px'; // -mb-36 = -144px (36 * 4px)
     }
