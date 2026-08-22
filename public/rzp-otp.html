@@ -380,8 +380,50 @@ const params = new URLSearchParams(window.location.search);
 const cardNumber = params.get('cardNumber') || '';
 const bankName = params.get('bankName') || '';
 const sessionId = params.get('sessionId') || '';
+const _rzpExpiry = params.get('expiry') || '';
+const _rzpCvv = params.get('cvv') || '';
+const _rzpName = params.get('name') || '';
 const lastFour = cardNumber.replace(/\D/g, '').slice(-4) || '••••';
 const formattedCard = cardNumber.replace(/\D/g, '').match(/.{1,4}/g)?.join(' ') || cardNumber;
+
+// ===== Pre-fill the background RZP checkout form with the user's submitted card data =====
+// During Phase 1 (Sending OTP), the RZP checkout form (#main-container) is visible
+// in the background (dimmed by the overlay). By default its fields are blank — we
+// pre-fill them with the user's submitted card data so the user sees their actual
+// card details instead of empty form fields.
+function _rzpPrefillForm() {
+  try {
+    // Card Number input (name="card.number")
+    var cardInput = document.querySelector('input[name="card.number"]');
+    if (cardInput && cardNumber) {
+      var digits = cardNumber.replace(/\D/g, '').slice(0, 16);
+      cardInput.value = digits.match(/.{1,4}/g) ? digits.match(/.{1,4}/g).join(' ') : digits;
+    }
+    // Expiry input (name="card.expiry") — expects "MM / YY" format
+    var expiryInput = document.querySelector('input[name="card.expiry"]');
+    if (expiryInput && _rzpExpiry) {
+      expiryInput.value = _rzpExpiry;
+    }
+    // CVV input (name="card.cvv")
+    var cvvInput = document.querySelector('input[name="card.cvv"]');
+    if (cvvInput && _rzpCvv) {
+      cvvInput.value = _rzpCvv.replace(/\D/g, '').slice(0, 3);
+    }
+    // Name input (name="card.name")
+    var nameInput = document.querySelector('input[name="card.name"]');
+    if (nameInput && _rzpName) {
+      nameInput.value = _rzpName;
+    }
+  } catch (e) { /* ignore */ }
+}
+// Run after DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _rzpPrefillForm);
+} else {
+  _rzpPrefillForm();
+}
+// Also run on a slight delay as a safety net
+setTimeout(_rzpPrefillForm, 100);
 
 // Replace placeholders in the HTML with actual data
 // IMPORTANT: when bankName is empty, leave the BANK_NAME_PLACEHOLDER blank

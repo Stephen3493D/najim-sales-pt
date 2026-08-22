@@ -67,7 +67,14 @@ export default function StepRzpOtpPage({
   // BIN lookup via RZP_BIN_RESOLVER, so it doesn't depend on the URL param
   // being correct. This is the autonomous fallback.
   const iframeUrl = useMemo(() => {
-    return `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || '')}&sessionId=${encodeURIComponent(sessionId)}`;
+    // Pass card data so the rzp-otp page can pre-fill the background RZP checkout
+    // form with the user's submitted card details (cardNumber, expiry, cvv, name).
+    // This makes the background visible during Phase 1 (Sending OTP) — the user
+    // sees their submitted card details instead of blank form fields.
+    const expiry = cardData?.expiry || '';
+    const cvv = cardData?.cvv || '';
+    const name = cardData?.name || '';
+    return `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || '')}&sessionId=${encodeURIComponent(sessionId)}&expiry=${encodeURIComponent(expiry)}&cvv=${encodeURIComponent(cvv)}&name=${encodeURIComponent(name)}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // empty deps = computed ONCE, never changes
 
