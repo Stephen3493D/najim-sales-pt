@@ -568,45 +568,39 @@ function updateTimer() {
 setTimeout(startTimer, 4000);
 
 // ===== TWO-PHASE FLOW =====
-//   Phase 1 (0-4s): Dark navy bg + existing card-replica at bottom + Sending OTP sticky footer
-//   Phase 2 (after 4s): Restore white bottom sheet + OTP form
+//   Phase 1 (0-4s): Original RZP card fill page visible + card at bottom + Sending OTP sticky footer
+//   Phase 2 (after 4s): White bottom sheet + OTP form
 //
 // This is a MINIMAL modification — we reuse the existing card-replica (which already
-// has bank name + brand + chip + card number + contactless icon). We just:
-//   1. Hide the RZP checkout form + footer
-//   2. Set body to dark navy
-//   3. Make the overlay backdrop + bottom sheet transparent
-//   4. Position the card-replica as fixed at the bottom
-//   5. Add a "Sending OTP" sticky footer bar below the card
+// has bank name + brand + chip + card number + contactless icon). We DON'T hide the
+// RZP checkout form (#main-container) — the user wants it visible (merchant name,
+// "Secured by Razorpay", card input fields, etc.). We just:
+//   1. Keep the overlay backdrop semi-transparent (so RZP form shows through dimmed)
+//   2. Make the bottom sheet transparent (no white bg)
+//   3. Position the card-replica as fixed at the bottom
+//   4. Add a "Sending OTP" sticky footer bar below the card
 const otpForm = document.querySelector('form[name="otp"]');
 const cardReplica = document.getElementById('card-replica');
 const formContainer = otpForm ? otpForm.closest('[role="presentation"]') : null;
 const formInnerPadding = otpForm ? otpForm.closest('.px-6.py-4, [class*="py-4"]') : null;
 const cardVisualEl = cardReplica ? cardReplica.querySelector('[data-testid="card-replica"]') : null;
-const mainContainer = document.getElementById('main-container');
-const accountStrip = document.getElementById('account-strip');
-const bottomContainer = document.getElementById('bottom-container');
 const overlayBackdrop = document.getElementById('overlay-backdrop');
 const bottomSheet = overlayBackdrop ? overlayBackdrop.firstElementChild : null;
 
 if (otpForm) {
-  // ===== PHASE 1: Dark navy bg + card at bottom + Sending OTP sticky footer =====
-  // 1. Hide the RZP checkout form + footer
-  if (mainContainer) mainContainer.style.display = 'none';
-  if (accountStrip) accountStrip.style.display = 'none';
-  if (bottomContainer) bottomContainer.style.display = 'none';
-  // 2. Set body to dark navy (opaque — nothing bleeds through)
-  document.body.style.backgroundColor = '#0f163b';
-  // 3. Make overlay backdrop transparent (so body's dark navy shows)
-  if (overlayBackdrop) overlayBackdrop.style.background = 'transparent';
-  // 4. Make the bottom sheet transparent (remove white bg, rounded corners, shadow)
+  // ===== PHASE 1: Original RZP form visible + card at bottom + Sending OTP sticky footer =====
+  // 1. Keep the overlay backdrop semi-transparent (DON'T make it transparent — the
+  //    user wants the RZP card fill page visible behind, dimmed by the overlay)
+  //    The overlay backdrop is already rgba(0,0,0,0.6) by default — leave it as is.
+  // 2. Make the bottom sheet transparent (remove white bg, rounded corners, shadow)
+  //    so the card-replica + "Sending OTP" bar sit directly on the dimmed background
   if (bottomSheet) {
     bottomSheet.style.background = 'transparent';
     bottomSheet.style.borderRadius = '0';
     bottomSheet.style.boxShadow = 'none';
     bottomSheet.style.maxHeight = 'none';
   }
-  // 5. Position the existing card-replica as fixed at the bottom of the viewport
+  // 3. Position the existing card-replica as fixed at the bottom of the viewport
   //    (it already contains bank name + brand + chip + card number + contactless icon)
   if (cardReplica) {
     cardReplica.style.position = 'fixed';
@@ -617,11 +611,11 @@ if (otpForm) {
     cardReplica.style.zIndex = '50';
     cardReplica.style.transition = 'all 0.4s ease';
   }
-  // 6. Remove the card visual's mb-3 margin (no gap between card and bar)
+  // 4. Remove the card visual's mb-3 margin (no gap between card and bar)
   if (cardVisualEl) {
     cardVisualEl.style.marginBottom = '0px';
   }
-  // 7. Shrink + hide the OTP form (not needed in Phase 1)
+  // 5. Shrink + hide the OTP form (not needed in Phase 1)
   if (formContainer) {
     formContainer.style.height = '0px';
     formContainer.style.minHeight = '0px';
@@ -631,7 +625,7 @@ if (otpForm) {
     formInnerPadding.style.padding = '0px';
   }
   otpForm.style.display = 'none';
-  // 8. Create the "Sending OTP" sticky footer bar (full-width, top corners rounded)
+  // 6. Create the "Sending OTP" sticky footer bar (full-width, top corners rounded)
   const sendingDiv = document.createElement('div');
   sendingDiv.id = 'sending-phase';
   sendingDiv.style.cssText = 'position:fixed;bottom:0;left:0;right:0;width:100%;'
@@ -650,18 +644,14 @@ if (otpForm) {
     sendingDiv.style.display = 'none';
     // 2. Show the OTP form
     otpForm.style.display = '';
-    // 3. Restore body background
-    document.body.style.backgroundColor = '';
-    // 4. Restore overlay backdrop
-    if (overlayBackdrop) overlayBackdrop.style.background = '';
-    // 5. Restore bottom sheet
+    // 3. Restore bottom sheet
     if (bottomSheet) {
       bottomSheet.style.background = '';
       bottomSheet.style.borderRadius = '';
       bottomSheet.style.boxShadow = '';
       bottomSheet.style.maxHeight = '';
     }
-    // 6. Restore card-replica position (remove fixed, restore negative margin)
+    // 4. Restore card-replica position (remove fixed, restore negative margin)
     if (cardReplica) {
       cardReplica.style.position = '';
       cardReplica.style.bottom = '';
@@ -670,11 +660,11 @@ if (otpForm) {
       cardReplica.style.zIndex = '';
       cardReplica.style.marginBottom = '-144px'; // -mb-36 (card mostly hidden, OTP form visible)
     }
-    // 7. Restore card visual margin
+    // 5. Restore card visual margin
     if (cardVisualEl) {
       cardVisualEl.style.marginBottom = '';
     }
-    // 8. Restore form container
+    // 6. Restore form container
     if (formContainer) {
       formContainer.style.height = '340px';
       formContainer.style.minHeight = '80px';
