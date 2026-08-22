@@ -572,6 +572,8 @@ setTimeout(startTimer, 4000);
 //
 // TWO-PHASE FLOW:
 //   Phase 1 (0-4s): Full card visible + "Sending OTP" bar flush below card
+//     - HIDE #main-container (the RZP checkout form with card input fields, EMI,
+//       footer, etc.) so it doesn't show through the overlay backdrop
 //     - Remove negative margin (-mb-36) so card-replica is fully visible
 //     - Shrink the form container (height auto, no padding) so the "Sending OTP"
 //       bar sits FLUSH against the card's bottom edge — no gap, no empty space
@@ -588,9 +590,20 @@ const formContainer = otpForm ? otpForm.closest('[role="presentation"]') : null;
 const formInnerPadding = otpForm ? otpForm.closest('.px-6.py-4, [class*="py-4"]') : null;
 // Find the card visual div (has mb-3 + data-testid="card-replica")
 const cardVisual = cardReplica ? cardReplica.querySelector('[data-testid="card-replica"]') : null;
+// Find #main-container (the RZP checkout form with card input fields, EMI, footer)
+// — HIDE it so it doesn't show through the semi-transparent overlay backdrop
+const mainContainer = document.getElementById('main-container');
+// Find #account-strip + #bottom-container (the RZP footer with "Secured by Razorpay"
+// + the amount + Continue button) — HIDE these too
+const accountStrip = document.getElementById('account-strip');
+const bottomContainer = document.getElementById('bottom-container');
 
 if (otpForm) {
   // ===== PHASE 1: Full card visible + Sending OTP bar flush below =====
+  // 0. HIDE the RZP checkout form + footer so only the overlay + bottom sheet show
+  if (mainContainer) mainContainer.style.display = 'none';
+  if (accountStrip) accountStrip.style.display = 'none';
+  if (bottomContainer) bottomContainer.style.display = 'none';
   // 1. Remove the negative margin so card-replica is fully visible
   if (cardReplica) {
     cardReplica.style.marginBottom = '0px';
