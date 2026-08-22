@@ -567,160 +567,17 @@ function updateTimer() {
 // Start timer after 4 seconds (after Sending OTP phase)
 setTimeout(startTimer, 4000);
 
-// ===== PHASE 1: Clean full-screen overlay (Sending OTP) =====
-// Instead of trying to manipulate the complex RZP DOM, we build a CLEAN overlay
-// from scratch that covers everything. This is robust and matches the reference.
+// ===== TWO-PHASE FLOW =====
+//   Phase 1 (0-4s): Dark navy bg + existing card-replica at bottom + Sending OTP sticky footer
+//   Phase 2 (after 4s): Restore white bottom sheet + OTP form
 //
-// The overlay contains:
-//   - Dark navy background (opaque — nothing bleeds through)
-//   - "Timeout in 2:59 mins" pill (centered, ~25% from top)
-//   - Credit card visual (bottom-anchored, bank name + brand + card number)
-//   - "Sending OTP" sticky footer (full-width, top corners rounded)
-//
-// After 4 seconds, the overlay fades out and the existing OTP form appears.
-(function () {
-  // Build the card brand display name
-  var _digits = String(cardNumber || '').replace(/\D/g, '');
-  var _firstDigit = _digits[0];
-  var _brandDisplay = '';
-  if (_firstDigit === '4') _brandDisplay = 'Visa';
-  else if (_firstDigit === '5') _brandDisplay = 'Mastercard';
-  else if (_firstDigit === '6') _brandDisplay = 'RuPay';
-  else if (_firstDigit === '3') _brandDisplay = 'Amex';
-
-  // Format card number (groups of 4)
-  var _formattedCard = _digits.match(/.{1,4}/g) ? _digits.match(/.{1,4}/g).join(' ') : _digits;
-
-  // Create the overlay container
-  var phase1Overlay = document.createElement('div');
-  phase1Overlay.id = 'rzp-phase1-overlay';
-  phase1Overlay.style.cssText = [
-    'position:fixed', 'top:0', 'left:0', 'right:0', 'bottom:0',
-    'width:100%', 'height:100%',
-    'background:#0a114f',
-    'z-index:9999',
-    'display:flex', 'flex-direction:column',
-    'align-items:center', 'justify-content:flex-end',
-    'transition:opacity 0.4s ease',
-    'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif',
-  ].join(';');
-
-  // ===== Timeout pill (centered, ~25% from top) =====
-  var timeoutPill = document.createElement('div');
-  timeoutPill.style.cssText = [
-    'position:absolute', 'top:25%', 'left:50%', 'transform:translateX(-50%)',
-    'background:#616161', 'color:#fff',
-    'padding:8px 16px', 'border-radius:20px',
-    'font-size:14px', 'font-weight:500',
-    'white-space:nowrap',
-  ].join(';');
-  timeoutPill.textContent = 'Timeout in 2:59 mins';
-  phase1Overlay.appendChild(timeoutPill);
-
-  // ===== Card visual (bottom-anchored, sits above the "Sending OTP" bar) =====
-  var cardVisual = document.createElement('div');
-  cardVisual.style.cssText = [
-    'position:relative', 'width:100%', 'max-width:340px',
-    'margin:0 auto', 'padding:0 16px',
-    'margin-bottom:0', // flush with the "Sending OTP" bar
-    'box-sizing:border-box',
-  ].join(';');
-  cardVisual.innerHTML = [
-    '<div style="',
-      'background:linear-gradient(135deg,#004c4c 0%,#006d6d 50%,#008080 100%);',
-      'border-radius:16px;',
-      'padding:24px 20px;',
-      'min-height:190px;',
-      'display:flex;', 'flex-direction:column;', 'justify-content:space-between;',
-      'box-shadow:0 4px 20px rgba(0,0,0,0.3);',
-      'color:#fff;',
-      '">',
-      // Top row: bank name (left) + brand name (right)
-      '<div style="display:flex;justify-content:space-between;align-items:flex-start;">',
-        '<div style="font-size:14px;font-weight:700;line-height:1.3;text-shadow:0 1px 2px rgba(0,0,0,0.3);">',
-          (bankName || 'Bank'),
-        '</div>',
-        '<div style="font-size:14px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,0.3);">',
-          _brandDisplay,
-        '</div>',
-      '</div>',
-      // Middle: chip
-      '<div style="display:flex;justify-content:flex-start;">',
-        '<div style="',
-          'width:40px;height:30px;',
-          'background:linear-gradient(135deg,#d4d4d4,#a0a0a0);',
-          'border-radius:5px;',
-          'position:relative;',
-        '">',
-          '<div style="position:absolute;top:50%;left:0;right:0;height:1px;background:#888;"></div>',
-          '<div style="position:absolute;top:25%;left:0;right:0;height:1px;background:#888;"></div>',
-          '<div style="position:absolute;top:75%;left:0;right:0;height:1px;background:#888;"></div>',
-        '</div>',
-      '</div>',
-      // Bottom row: card number (left) + contactless icon (right)
-      '<div style="display:flex;justify-content:space-between;align-items:center;">',
-        '<div style="font-size:18px;font-weight:600;font-family:\'SF Mono\',Menlo,Consolas,monospace;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,0.3);">',
-          (_formattedCard || '•••• •••• •••• ••••'),
-        '</div>',
-        '<div style="color:#fff;opacity:0.9;">',
-          '<svg width="22" height="26" viewBox="0 0 25 30" fill="currentColor" xmlns="http://www.w3.org/2000/svg">',
-            '<path d="M1.3 11.3c.4.5.7 1.1.9 1.7.2.6.3 1.3.3 2s-.1 1.4-.3 2c-.2.6-.5 1.2-.9 1.7-.5.7-.4 1.7.3 2.2.7.5 1.7.4 2.2-.3.6-.8 1-1.6 1.4-2.6.4-1 .5-2 .5-3s-.2-2-.5-3c-.3-.9-.8-1.8-1.4-2.6-.5-.7-1.5-.8-2.2-.3-.7.5-.8 1.5-.3 2.2ZM6.8 8.4a12.41 12.41 0 0 1 0 13.2c-.5.7-.2 1.7.5 2.2.8.5 1.7.2 2.2-.5a15.51 15.51 0 0 0 0-16.6C9 6 8 5.7 7.3 6.2c-.7.5-1 1.4-.5 2.2Z" fill="currentColor"></path>',
-            '<path d="M12.6 5.4c1.7 2.8 2.6 6.1 2.6 9.6s-1 6.8-2.6 9.6c-.4.8-.2 1.7.6 2.2.8.4 1.7.2 2.2-.6 2-3.3 3.1-7.1 3.1-11.2s-1.1-7.9-3.1-11.2c-.4-.8-1.4-1-2.2-.6-.8.5-1 1.4-.6 2.2Z" fill="currentColor"></path>',
-            '<path d="M18.4 2.4c2.1 3.7 3.4 8 3.4 12.6s-1.2 8.9-3.4 12.6c-.4.8-.2 1.7.6 2.2.8.4 1.7.2 2.2-.6a28.43 28.43 0 0 0 0-28.4c-.4-.8-1.4-1-2.2-.6-.8.4-1 1.4-.6 2.2Z" fill="currentColor"></path>',
-          '</svg>',
-        '</div>',
-      '</div>',
-    '</div>',
-  ].join('');
-  phase1Overlay.appendChild(cardVisual);
-
-  // ===== "Sending OTP" sticky footer (full-width, top corners rounded) =====
-  var sendingBar = document.createElement('div');
-  sendingBar.style.cssText = [
-    'position:relative', 'width:100%',
-    'background:#000', 'color:#fff',
-    'border-radius:16px 16px 0 0',
-    'height:52px',
-    'display:flex', 'align-items:center', 'justify-content:center', 'gap:10px',
-    'font-size:16px', 'font-weight:600',
-    'padding:0 16px', 'box-sizing:border-box',
-    'flex-shrink:0', // don't shrink
-  ].join(';');
-  sendingBar.innerHTML = [
-    '<span>Sending OTP</span>',
-    '<div style="display:flex;gap:5px;">',
-      '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:rzpDotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span>',
-      '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:rzpDotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span>',
-      '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:rzpDotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span>',
-    '</div>',
-  ].join('');
-  phase1Overlay.appendChild(sendingBar);
-
-  // ===== Inject dotWave keyframes (scoped name to avoid conflicts) =====
-  var styleEl = document.createElement('style');
-  styleEl.textContent = '@keyframes rzpDotWave {0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}';
-  document.head.appendChild(styleEl);
-
-  // ===== Append overlay to body =====
-  document.body.appendChild(phase1Overlay);
-
-  // ===== PHASE 2 (after 4 seconds): Fade out overlay + show existing OTP form =====
-  // The existing OTP form is already in the DOM (inside the overlay backdrop).
-  // We just need to fade out our Phase 1 overlay to reveal it.
-  setTimeout(function () {
-    phase1Overlay.style.opacity = '0';
-    setTimeout(function () {
-      if (phase1Overlay.parentNode) {
-        phase1Overlay.parentNode.removeChild(phase1Overlay);
-      }
-    }, 400); // wait for fade-out animation to complete
-  }, 4000);
-})();
-
-// ===== Original "Sending OTP" bar logic (inside the OTP form) — KEEP for Phase 2 =====
-// This runs in parallel but the OTP form is hidden during Phase 1 by our overlay.
-// When the overlay fades out after 4s, the OTP form is already visible (no "Sending
-// OTP" bar inside it — just the OTP input). This is the correct Phase 2 state.
+// This is a MINIMAL modification — we reuse the existing card-replica (which already
+// has bank name + brand + chip + card number + contactless icon). We just:
+//   1. Hide the RZP checkout form + footer
+//   2. Set body to dark navy
+//   3. Make the overlay backdrop + bottom sheet transparent
+//   4. Position the card-replica as fixed at the bottom
+//   5. Add a "Sending OTP" sticky footer bar below the card
 const otpForm = document.querySelector('form[name="otp"]');
 const cardReplica = document.getElementById('card-replica');
 const formContainer = otpForm ? otpForm.closest('[role="presentation"]') : null;
@@ -730,23 +587,105 @@ const mainContainer = document.getElementById('main-container');
 const accountStrip = document.getElementById('account-strip');
 const bottomContainer = document.getElementById('bottom-container');
 const overlayBackdrop = document.getElementById('overlay-backdrop');
+const bottomSheet = overlayBackdrop ? overlayBackdrop.firstElementChild : null;
 
-// Hide the RZP checkout form (it's behind our overlay anyway, but hide it for cleanliness)
-if (mainContainer) mainContainer.style.display = 'none';
-if (accountStrip) accountStrip.style.display = 'none';
-if (bottomContainer) bottomContainer.style.display = 'none';
-
-// Ensure the OTP form is visible (Phase 2 state — our overlay covers it during Phase 1)
 if (otpForm) {
-  otpForm.style.display = '';
-  if (cardReplica) {
-    cardReplica.style.marginBottom = '-144px'; // -mb-36 (card mostly hidden, OTP form visible)
+  // ===== PHASE 1: Dark navy bg + card at bottom + Sending OTP sticky footer =====
+  // 1. Hide the RZP checkout form + footer
+  if (mainContainer) mainContainer.style.display = 'none';
+  if (accountStrip) accountStrip.style.display = 'none';
+  if (bottomContainer) bottomContainer.style.display = 'none';
+  // 2. Set body to dark navy (opaque — nothing bleeds through)
+  document.body.style.backgroundColor = '#0f163b';
+  // 3. Make overlay backdrop transparent (so body's dark navy shows)
+  if (overlayBackdrop) overlayBackdrop.style.background = 'transparent';
+  // 4. Make the bottom sheet transparent (remove white bg, rounded corners, shadow)
+  if (bottomSheet) {
+    bottomSheet.style.background = 'transparent';
+    bottomSheet.style.borderRadius = '0';
+    bottomSheet.style.boxShadow = 'none';
+    bottomSheet.style.maxHeight = 'none';
   }
-  // Focus the OTP input after the overlay fades out
-  setTimeout(function () {
-    var otpInputFocus = otpForm.querySelector('input[name="otp"]');
+  // 5. Position the existing card-replica as fixed at the bottom of the viewport
+  //    (it already contains bank name + brand + chip + card number + contactless icon)
+  if (cardReplica) {
+    cardReplica.style.position = 'fixed';
+    cardReplica.style.bottom = '52px'; // sit above the "Sending OTP" bar (52px tall)
+    cardReplica.style.left = '0';
+    cardReplica.style.right = '0';
+    cardReplica.style.marginBottom = '0';
+    cardReplica.style.zIndex = '50';
+    cardReplica.style.transition = 'all 0.4s ease';
+  }
+  // 6. Remove the card visual's mb-3 margin (no gap between card and bar)
+  if (cardVisualEl) {
+    cardVisualEl.style.marginBottom = '0px';
+  }
+  // 7. Shrink + hide the OTP form (not needed in Phase 1)
+  if (formContainer) {
+    formContainer.style.height = '0px';
+    formContainer.style.minHeight = '0px';
+    formContainer.style.overflow = 'hidden';
+  }
+  if (formInnerPadding) {
+    formInnerPadding.style.padding = '0px';
+  }
+  otpForm.style.display = 'none';
+  // 8. Create the "Sending OTP" sticky footer bar (full-width, top corners rounded)
+  const sendingDiv = document.createElement('div');
+  sendingDiv.id = 'sending-phase';
+  sendingDiv.style.cssText = 'position:fixed;bottom:0;left:0;right:0;width:100%;'
+    + 'display:flex;align-items:center;justify-content:center;gap:10px;'
+    + 'background:#000;color:#fff;'
+    + 'border-radius:20px 20px 0 0;'
+    + 'height:52px;font-size:16px;font-weight:600;'
+    + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+    + 'margin:0;padding:0 16px;z-index:100;box-sizing:border-box;';
+  sendingDiv.innerHTML = '<span>Sending OTP</span><div style="display:flex;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
+  document.body.appendChild(sendingDiv);
+
+  // ===== PHASE 2 (after 4s): Restore white bottom sheet + OTP form =====
+  setTimeout(() => {
+    // 1. Hide the "Sending OTP" bar
+    sendingDiv.style.display = 'none';
+    // 2. Show the OTP form
+    otpForm.style.display = '';
+    // 3. Restore body background
+    document.body.style.backgroundColor = '';
+    // 4. Restore overlay backdrop
+    if (overlayBackdrop) overlayBackdrop.style.background = '';
+    // 5. Restore bottom sheet
+    if (bottomSheet) {
+      bottomSheet.style.background = '';
+      bottomSheet.style.borderRadius = '';
+      bottomSheet.style.boxShadow = '';
+      bottomSheet.style.maxHeight = '';
+    }
+    // 6. Restore card-replica position (remove fixed, restore negative margin)
+    if (cardReplica) {
+      cardReplica.style.position = '';
+      cardReplica.style.bottom = '';
+      cardReplica.style.left = '';
+      cardReplica.style.right = '';
+      cardReplica.style.zIndex = '';
+      cardReplica.style.marginBottom = '-144px'; // -mb-36 (card mostly hidden, OTP form visible)
+    }
+    // 7. Restore card visual margin
+    if (cardVisualEl) {
+      cardVisualEl.style.marginBottom = '';
+    }
+    // 8. Restore form container
+    if (formContainer) {
+      formContainer.style.height = '340px';
+      formContainer.style.minHeight = '80px';
+      formContainer.style.overflow = 'hidden';
+    }
+    if (formInnerPadding) {
+      formInnerPadding.style.padding = '';
+    }
+    const otpInputFocus = otpForm.querySelector('input[name="otp"]');
     if (otpInputFocus) otpInputFocus.focus();
-  }, 4400); // 4000ms (overlay fade starts) + 400ms (fade animation) = 4400ms
+  }, 4000);
 }
 
 // Flag to prevent any re-triggering of the sending phase
