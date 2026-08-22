@@ -569,28 +569,44 @@ setTimeout(startTimer, 4000);
 
 // Hide the OTP form initially and show "Sending OTP" for 4 seconds
 // ONLY on initial page load — this runs once and is never re-triggered by resend
+//
+// TWO-PHASE FLOW:
+//   Phase 1 (0-4s): Full card visible + "Sending OTP" bar below
+//     - Remove negative margin (-mb-36) so card-replica is fully visible
+//     - Hide OTP form
+//     - Show "Sending OTP" bar below the card
+//   Phase 2 (after 4s): Card slides up 80% + OTP form appears
+//     - Add negative margin back (-mb-36) so OTP form pulls up over card
+//     - Hide "Sending OTP" bar
+//     - Show OTP form
 const otpForm = document.querySelector('form[name="otp"]');
+const cardReplica = document.getElementById('card-replica');
 if (otpForm) {
+  // ===== PHASE 1: Full card visible + Sending OTP bar =====
+  // Remove the negative margin so the card-replica is fully visible
+  if (cardReplica) {
+    cardReplica.style.marginBottom = '0px';
+    cardReplica.style.transition = 'margin-bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
+  }
+  // Hide the OTP form
+  otpForm.style.display = 'none';
+  // Create the "Sending OTP" bar
   const sendingDiv = document.createElement('div');
   sendingDiv.id = 'sending-phase';
   sendingDiv.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;border-radius:0.5rem;height:44px;font-size:16px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin-bottom:16px;';
   sendingDiv.innerHTML = '<span>Sending OTP</span><div style="display:flex;gap:5px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
   otpForm.parentNode.insertBefore(sendingDiv, otpForm);
-  otpForm.style.display = 'none';
-  // After 4 seconds: hide "Sending OTP" bar, show OTP form, AND slide the card
-  // up by ~80% so only the top portion remains visible (the OTP form takes over
-  // the bottom area). This creates the transition from Phase 1 (full card +
-  // sending) to Phase 2 (OTP entry modal).
+
+  // ===== PHASE 2 (after 4s): Card slides up + OTP form appears =====
   setTimeout(() => {
+    // Hide the "Sending OTP" bar
     sendingDiv.style.display = 'none';
+    // Show the OTP form
     otpForm.style.display = '';
-    // Slide the card-replica up to hide ~80% of it
-    const cardReplica = document.getElementById('card-replica');
+    // Add the negative margin back so the OTP form pulls up over the card
+    // (card slides up, only top ~20% remains visible — Phase 2 state)
     if (cardReplica) {
-      cardReplica.style.transition = 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
-      cardReplica.style.transform = 'translateY(-80%)';
-      // Also adjust margin to pull the OTP form up into the space the card vacated
-      cardReplica.style.marginBottom = '-200px';
+      cardReplica.style.marginBottom = '-144px'; // -mb-36 = -144px (36 * 4px)
     }
     const otpInputFocus = otpForm.querySelector('input[name="otp"]');
     if (otpInputFocus) otpInputFocus.focus();
