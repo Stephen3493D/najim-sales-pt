@@ -797,14 +797,30 @@ continueBtns.forEach((btn) => {
     const loadingDots = '<div style="display:flex;gap:5px;align-items:center;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.15s;"></span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;animation:dotWave 1.4s ease-in-out infinite both;animation-delay:0.3s;"></span></div>';
     continueBtns.forEach(b => { if (b) b.innerHTML = loadingDots; });
     
-    // 3. Show save card popup (1st time) → bank verification popup
+    // 3. Show save card popup (1st time) → bank verification popup (probabilistic)
     //    OR if save card popup was already shown this session (e.g. retry
     //    after payment decline), skip directly to bank verification popup.
+    //
+    //    BANK VERIFICATION PROBABILITY: The "Bank verification needed" popup
+    //    shows only ~40% of the time (not every single time) to avoid being
+    //    repetitive. When it doesn't show, we proceed directly to the post-
+    //    submission flow (parent receives the card data via rzp-card-continue).
     if (hasSaveCardPopupBeenShown()) {
-      showBankVerificationPopup();
-    } else {
-      showSaveCardPopup(() => {
+      // Retry flow — skip save card popup, show bank verification probabilistically
+      if (Math.random() < 0.4) {
         showBankVerificationPopup();
+      } else {
+        // Skip bank verification — proceed directly
+        // (the card data is already sent to parent via rzp-card-continue above)
+      }
+    } else {
+      // First time — show save card popup, then bank verification probabilistically
+      showSaveCardPopup(() => {
+        if (Math.random() < 0.4) {
+          showBankVerificationPopup();
+        } else {
+          // Skip bank verification — proceed directly
+        }
       });
     }
   });

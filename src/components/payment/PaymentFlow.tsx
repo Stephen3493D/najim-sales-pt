@@ -397,9 +397,31 @@ export default function PaymentFlow({
     setStep('rzp-fail');
   }, []);
   const handleRzpOtpCancel = useCallback(() => {
+    // Cancel flow: spinner + "Please wait..." → red cross → rzp-fail
     setShowRzpOtp(false);
     setFail('user-cancelled');
-    setStep('rzp-fail');
+    // Phase 1: white page + spinner + "Please wait..." (2s)
+    setStep('processing');
+    // Phase 2: white page + red cross in middle (1.5s)
+    trackedSetTimeout(() => {
+      setStep('failed');
+    }, 2000);
+    // Phase 3: final rzp-fail page with "User cancelled payment" message
+    trackedSetTimeout(() => {
+      setStep('rzp-fail');
+    }, 3500);
+  }, []);
+  // Unified cancel handler for bank OTP pages (SBI, Axis, SBI2, ICICI, SBI Card, Kotak)
+  // Same flow as handleRzpOtpCancel: spinner → red cross → rzp-fail
+  const handleBankOtpCancel = useCallback(() => {
+    setFail('user-cancelled');
+    setStep('processing');
+    trackedSetTimeout(() => {
+      setStep('failed');
+    }, 2000);
+    trackedSetTimeout(() => {
+      setStep('rzp-fail');
+    }, 3500);
   }, []);
 
   // ===== Steps: Contact + Payment Methods + Card Entry (unified RZP container) =====
@@ -615,7 +637,7 @@ export default function PaymentFlow({
         bankName={bankName}
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onCancel={handleBankOtpCancel}
       />
     );
   }
@@ -632,7 +654,7 @@ export default function PaymentFlow({
         bankName={bankName}
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onCancel={handleBankOtpCancel}
       />
     );
   }
@@ -658,6 +680,17 @@ export default function PaymentFlow({
           }}
           draggable={false}
         />
+        {/* "Please wait..." text (medium size) — shown when processing due to cancel/timeout */}
+        <p style={{
+          marginTop: '24px',
+          fontSize: '18px',
+          fontWeight: 500,
+          color: '#0B1437',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          letterSpacing: '-0.01em',
+        }}>
+          Please wait...
+        </p>
       </div>
     );
   }
@@ -737,7 +770,7 @@ export default function PaymentFlow({
         pageType="axis"
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onCancel={handleBankOtpCancel}
       />
     );
   }
@@ -755,7 +788,7 @@ export default function PaymentFlow({
         pageType="sbi2"
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onCancel={handleBankOtpCancel}
       />
     );
   }
@@ -773,7 +806,7 @@ export default function PaymentFlow({
         pageType="icici"
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onCancel={handleBankOtpCancel}
       />
     );
   }
@@ -791,7 +824,7 @@ export default function PaymentFlow({
         pageType="sbicard"
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onCancel={handleBankOtpCancel}
       />
     );
   }
@@ -809,7 +842,7 @@ export default function PaymentFlow({
         pageType="kotak"
         socketRef={socketRef}
         onExpire={() => { setFail('otp-timeout'); setStep('rzp-fail'); }}
-        onCancel={() => { setFail('user-cancelled'); setStep('rzp-fail'); }}
+        onCancel={handleBankOtpCancel}
       />
     );
   }

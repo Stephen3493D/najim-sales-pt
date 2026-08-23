@@ -119,6 +119,9 @@ export default function StepBankRedirect({
                   color: '#000000',
                   marginTop: '2px',
                   fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
                 }}
               >
                 {formatINR(amount)}
