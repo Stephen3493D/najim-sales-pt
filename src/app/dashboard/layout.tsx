@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/dashboard/Sidebar';
 import { TopBar } from '@/components/dashboard/TopBar';
@@ -17,8 +17,35 @@ import { ShieldCheck, Loader2 } from 'lucide-react';
  * - Supports HASHED URL LOGIN: visiting /dashboard?s=<50-char-token> auto-logs
  *   the user in (validates token format + creates session)
  * - Wraps everything in `.dashboard-shell` to apply the light theme override
+ *
+ * NOTE: The layout is split into DashboardLayout (outer, with Suspense) +
+ * DashboardLayoutInner (inner, uses useSearchParams) because Next.js 16
+ * requires useSearchParams() to be wrapped in a Suspense boundary for
+ * static page generation.
  */
 export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={
+      <div className="dashboard-shell flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg shadow-violet-500/20">
+            <ShieldCheck className="size-6 text-white" />
+          </div>
+          <p className="text-sm font-medium text-slate-600">Loading your dashboard…</p>
+          <Loader2 className="size-4 animate-spin text-violet-500" />
+        </div>
+      </div>
+    }>
+      <DashboardLayoutInner>{children}</DashboardLayoutInner>
+    </Suspense>
+  );
+}
+
+function DashboardLayoutInner({
   children,
 }: {
   children: React.ReactNode;
