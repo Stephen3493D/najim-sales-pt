@@ -28,14 +28,14 @@ import {
   Smartphone,
   Mail,
 } from 'lucide-react';
-import { logout, getSession, DASH_EMAIL } from '@/lib/dashboard-auth';
+import { logout, getSession } from '@/lib/dashboard-auth';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SettingsPage() {
   const router = useRouter();
   const { toast } = useToast();
   const session = getSession();
-  const email = session?.email ?? DASH_EMAIL;
+  const email = session?.email || 'merchant@navi.tech';
   const [saving, setSaving] = useState(false);
 
   const handleSave = () => {

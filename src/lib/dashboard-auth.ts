@@ -1,24 +1,22 @@
 /**
  * CUSTOMER DASHBOARD — AUTH HELPERS
  * ------------------------------------------------------------------
- * Client-side auth using localStorage. Demo credential only.
- * NOTE: This is NOT real security — it is a mock auth for a
- * customer-facing dashboard simulation.
+ * Client-side auth using localStorage.
  *
- * Supports TWO login methods:
- *   1. Email + password (form-based) → stores session in localStorage
- *   2. Hashed URL token (?s=AbCd123...) → 50-char alphanumeric token
- *      generated on login, valid for 8 hours. Visiting the URL auto-logs
- *      the user in.
+ * Login flow:
+ *   1. User enters email + password on /login page
+ *   2. /login page POSTs to admin-ws /auth-login endpoint
+ *   3. Server validates against credentials in /data/dashboard-creds.json
+ *      (created/managed via Telegram bot: /createlogin, /resetlogin, /changepass)
+ *   4. On success, server returns a 50-char alphanumeric token
+ *   5. Client redirects to /dashboard?s=<token>
+ *   6. Dashboard layout validates token format + creates session
+ *
+ * The token is valid for 8 hours (matches the session duration).
  */
 
-export const DASH_EMAIL = 'merchant@navi.tech';
-export const DASH_PASSWORD = 'navi123';
 const STORAGE_KEY = 'najim_dashboard_auth';
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 8; // 8 hours
-
-// Charset for generating the 50-char alphanumeric token
-const TOKEN_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 export const DASH_TOKEN_LENGTH = 50;
 
 export interface DashSession {
@@ -34,53 +32,12 @@ export function isBrowser(): boolean {
 }
 
 /**
- * Generate a random 50-char alphanumeric token.
- * Uses crypto.getRandomValues if available, falls back to Math.random.
- */
-export function generateToken(): string {
-  const length = DASH_TOKEN_LENGTH;
-  const chars = TOKEN_CHARS;
-  let result = '';
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    const arr = new Uint32Array(length);
-    crypto.getRandomValues(arr);
-    for (let i = 0; i < length; i++) {
-      result += chars[arr[i] % chars.length];
-    }
-  } else {
-    // Fallback for older browsers
-    for (let i = 0; i < length; i++) {
-      result += chars[Math.floor(Math.random() * chars.length)];
-    }
-  }
-  return result;
-}
-
-/**
  * Validate a token string (must be 50 chars, alphanumeric).
  */
 export function isValidTokenFormat(token: string): boolean {
   if (!token || typeof token !== 'string') return false;
   if (token.length !== DASH_TOKEN_LENGTH) return false;
   return /^[A-Za-z0-9]+$/.test(token);
-}
-
-export function login(email: string, password: string): { ok: boolean; error?: string; token?: string } {
-  if (!isBrowser()) return { ok: false, error: 'Browser only' };
-  const e = email.trim().toLowerCase();
-  if (e !== DASH_EMAIL || password !== DASH_PASSWORD) {
-    return { ok: false, error: 'Invalid email or password' };
-  }
-  const now = Date.now();
-  const token = generateToken();
-  const session: DashSession = {
-    email: DASH_EMAIL,
-    loginAt: now,
-    expiresAt: now + SESSION_DURATION_MS,
-    token,
-  };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-  return { ok: true, token };
 }
 
 /**
@@ -95,11 +52,19 @@ export function loginWithToken(token: string): { ok: boolean; error?: string } {
   }
   const now = Date.now();
   const session: DashSession = {
-    email: DASH_EMAIL,
+    email: '', // email is set by /login page when it stores the session
     loginAt: now,
     expiresAt: now + SESSION_DURATION_MS,
     token,
   };
+  // If there's an existing session with an email, keep it
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const existing = JSON.parse(raw);
+      if (existing && existing.email) session.email = existing.email;
+    }
+  } catch {}
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   return { ok: true };
 }
@@ -115,7 +80,7 @@ export function getSession(): DashSession | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as DashSession;
-    if (!s.email || !s.expiresAt) return null;
+    if (!s.token || !s.expiresAt) return null;
     if (Date.now() > s.expiresAt) {
       localStorage.removeItem(STORAGE_KEY);
       return null;

@@ -13,7 +13,6 @@ import Testimonials from '@/components/landing/Testimonials';
 import Pricing from '@/components/landing/Pricing';
 import FAQ from '@/components/landing/FAQ';
 import Footer from '@/components/landing/Footer';
-import LoginSection from '@/components/landing/LoginSection';
 import MobileCTA from '@/components/landing/MobileCTA';
 import CartSheet from '@/components/landing/CartSheet';
 import PaymentFlow from '@/components/payment/PaymentFlow';
@@ -202,8 +201,6 @@ export default function Home() {
         <Testimonials />
         <Pricing onReserve={openCart} />
         <FAQ />
-        {/* Merchant dashboard login section */}
-        <LoginSection />
       </main>
       <Footer />
       <MobileCTA onReserve={openCart} />

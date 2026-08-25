@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Menu, X, ArrowRight } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Menu, X, ArrowRight, MoreHorizontal, LogIn } from 'lucide-react';
 
 const NAV_LINKS = [
   { label: 'Curriculum', href: '#curriculum' },
@@ -14,6 +14,8 @@ const NAV_LINKS = [
 export default function Navbar({ onReserve }: { onReserve?: () => void }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -28,6 +30,18 @@ export default function Navbar({ onReserve }: { onReserve?: () => void }) {
       document.body.style.overflow = '';
     };
   }, [mobileOpen]);
+
+  // Close the "more" menu when clicking outside
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const onClick = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [moreMenuOpen]);
 
   return (
     <>
@@ -66,8 +80,8 @@ export default function Navbar({ onReserve }: { onReserve?: () => void }) {
               ))}
             </div>
 
-            {/* Desktop CTA */}
-            <div className="hidden md:flex items-center">
+            {/* Desktop CTA + More menu */}
+            <div className="hidden md:flex items-center gap-2">
               <button
                 onClick={onReserve}
                 className="btn-primary-physical inline-flex items-center gap-1.5 h-9 px-4 text-sm font-semibold"
@@ -75,6 +89,30 @@ export default function Navbar({ onReserve }: { onReserve?: () => void }) {
                 Reserve Your Seat
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.25} />
               </button>
+
+              {/* 3-dot more menu */}
+              <div ref={moreMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+                  className="inline-flex h-9 w-9 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
+                  aria-label="More options"
+                >
+                  <MoreHorizontal className="h-5 w-5" />
+                </button>
+                {moreMenuOpen && (
+                  <div className="absolute right-0 top-full mt-1 w-44 bg-background border border-border rounded-lg shadow-lg overflow-hidden">
+                    <a
+                      href="/login"
+                      className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                      onClick={() => setMoreMenuOpen(false)}
+                    >
+                      <LogIn className="h-4 w-4 text-muted-foreground" />
+                      Login
+                    </a>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Mobile hamburger */}
@@ -129,6 +167,17 @@ export default function Navbar({ onReserve }: { onReserve?: () => void }) {
                   </a>
                 ))}
               </div>
+
+              {/* Login link (mobile) */}
+              <div className="eyebrow mb-4 mt-6">Account</div>
+              <a
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between py-3 text-base font-medium text-foreground border-b border-border"
+              >
+                Login
+                <LogIn className="h-4 w-4 text-muted-foreground" />
+              </a>
             </div>
 
             <div className="p-5 border-t border-border space-y-3">

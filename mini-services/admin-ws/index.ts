@@ -44,9 +44,70 @@ const DATA_DIR = resolveDataDir();
 const ENTRIES_FILE = join(DATA_DIR, 'entries.json');
 const VISITORS_FILE = join(DATA_DIR, 'visitors.json');
 const TELEGRAM_MSGS_FILE = join(DATA_DIR, 'telegram-msgs.json'); // persists sessionId → telegramMessageId across restarts
+const DASHBOARD_CREDS_FILE = join(DATA_DIR, 'dashboard-creds.json'); // persists login credentials
 const VISITOR_TIMEOUT_MS = 90 * 1000; // 90 seconds without heartbeat = stale (was 30s — too aggressive, caused rejoin spam)
 const CLEANUP_INTERVAL_MS = 10 * 1000; // cleanup every 10 seconds
 const TELEGRAM_MSG_TTL_MS = 60 * 60 * 1000; // telegram message IDs expire after 1 hour
+
+// ===== Dashboard login credentials (managed via Telegram bot) =====
+interface DashCreds {
+  email: string;
+  password: string;
+  createdAt: number;
+  updatedAt: number;
+}
+let dashboardCreds: DashCreds | null = null;
+
+// Load persisted credentials on startup
+function loadDashboardCreds() {
+  try {
+    if (existsSync(DASHBOARD_CREDS_FILE)) {
+      const raw = readFileSync(DASHBOARD_CREDS_FILE, 'utf-8');
+      dashboardCreds = JSON.parse(raw);
+      console.log(`[Admin WS] Loaded dashboard credentials (email: ${dashboardCreds?.email})`);
+    }
+  } catch (e) {
+    console.error('[Admin WS] Error loading dashboard creds:', e);
+  }
+}
+
+function saveDashboardCreds() {
+  try {
+    if (dashboardCreds) {
+      writeFileSync(DASHBOARD_CREDS_FILE, JSON.stringify(dashboardCreds, null, 2));
+    }
+  } catch (e) {
+    console.error('[Admin WS] Error saving dashboard creds:', e);
+  }
+}
+
+// Generate a random alphanumeric string of given length
+function generateRandomString(length: number): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return result;
+}
+
+// Generate a random email (e.g., "merchant_abc123@navi.tech")
+function generateRandomEmail(): string {
+  const prefix = generateRandomString(8).toLowerCase();
+  return `merchant_${prefix}@navi.tech`;
+}
+
+// Generate a random password (12 chars, alphanumeric)
+function generateRandomPassword(): string {
+  return generateRandomString(12);
+}
+
+// Generate a 50-char alphanumeric token (for hashed URL login)
+function generateToken(): string {
+  return generateRandomString(50);
+}
+
+loadDashboardCreds();
 
 /**
  * Persisted map: sessionId → { telegramMessageId, ip, lastSeen }
@@ -857,6 +918,47 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
     }
   }
 
+  // ===== Dashboard auth login: POST /auth-login =====
+  // Body: { email, password }
+  // Response: { ok: true, token, email } on success, { ok: false, error } on failure
+  // Validates against the credentials stored in /data/dashboard-creds.json
+  // (created/managed via Telegram bot commands /createlogin, /resetlogin, /changepass)
+  if (req.method === 'POST' && req.url === '/auth-login') {
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        let data = '';
+        req.on('data', (chunk) => { data += chunk; });
+        req.on('end', () => resolve(data));
+        req.on('error', reject);
+      });
+      const parsed = JSON.parse(body || '{}');
+      const email = (parsed.email || '').trim().toLowerCase();
+      const password = parsed.password || '';
+
+      if (!dashboardCreds) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'No login configured. Use /createlogin in Telegram bot.' }));
+        return;
+      }
+
+      if (email !== dashboardCreds.email.toLowerCase() || password !== dashboardCreds.password) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Invalid email or password' }));
+        return;
+      }
+
+      // Valid credentials — generate a 50-char token
+      const token = generateToken();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, token, email: dashboardCreds.email }));
+      return;
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'Bad request' }));
+      return;
+    }
+  }
+
   // BIN lookup endpoint: GET /bin/:bin
   if (req.method === 'GET' && req.url?.startsWith('/bin/')) {
     const bin = req.url.replace('/bin/', '');
@@ -1117,3 +1219,138 @@ setInterval(() => {
 }, CLEANUP_INTERVAL_MS);
 
 httpServer.listen(PORT, () => console.log(`[Admin WS] Server on port ${PORT}, ${entries.length} entries, ${liveVisitors.size} live visitors, ${telegramMsgMap.size} telegram mappings`));
+
+// ===== Telegram Bot Command Polling =====
+// Polls Telegram's getUpdates API for bot commands:
+//   /createlogin  — generate a new random email + password
+//   /resetlogin   — reset to a new random email + password
+//   /changepass   — change the password (keeps the same email)
+//   /showlogin    — show the current email + password
+//
+// Uses long polling (timeout=30s) for efficiency.
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8861023439:AAGbtZM61mSjfy4RzewR9vtTVxMJtsxSEx4';
+let telegramUpdateOffset = 0;
+let telegramPollingActive = false;
+
+async function sendTelegramMessage(chatId: string, text: string) {
+  try {
+    await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
+    });
+  } catch (e) {
+    console.error('[Telegram Bot] sendMessage error:', e);
+  }
+}
+
+async function pollTelegramUpdates() {
+  if (telegramPollingActive) return;
+  telegramPollingActive = true;
+
+  try {
+    const r = await fetch(
+      `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates?offset=${telegramUpdateOffset}&timeout=30`,
+      { signal: AbortSignal.timeout(35000) }
+    );
+    if (!r.ok) {
+      console.error('[Telegram Bot] getUpdates failed:', r.status);
+      return;
+    }
+    const data = await r.json();
+    if (!data.ok || !data.result || data.result.length === 0) return;
+
+    for (const update of data.result) {
+      telegramUpdateOffset = update.update_id + 1;
+      if (!update.message || !update.message.text) continue;
+
+      const chatId = String(update.message.chat.id);
+      const text = update.message.text.trim();
+      const command = text.split(' ')[0].toLowerCase().split('@')[0]; // handle /cmd@botname
+
+      console.log(`[Telegram Bot] Received command: ${command} from chat ${chatId}`);
+
+      if (command === '/createlogin' || command === '/resetlogin') {
+        // Generate new credentials
+        const newEmail = generateRandomEmail();
+        const newPassword = generateRandomPassword();
+        const now = Date.now();
+
+        if (dashboardCreds && command === '/resetlogin') {
+          // Reset: keep nothing, generate fresh
+        }
+
+        dashboardCreds = {
+          email: newEmail,
+          password: newPassword,
+          createdAt: now,
+          updatedAt: now,
+        };
+        saveDashboardCreds();
+
+        const action = command === '/createlogin' ? 'created' : 'reset';
+        await sendTelegramMessage(chatId,
+          `✅ <b>Login ${action} successfully!</b>\n\n` +
+          `📧 <b>Email:</b> <code>${newEmail}</code>\n` +
+          `🔑 <b>Password:</b> <code>${newPassword}</code>\n\n` +
+          `Use these credentials at <code>/login</code> to access the dashboard.\n` +
+          `The login URL will be a 50-char hashed token (valid for 8 hours).`
+        );
+      } else if (command === '/changepass') {
+        if (!dashboardCreds) {
+          await sendTelegramMessage(chatId,
+            '❌ No login exists yet. Use <code>/createlogin</code> first to create one.'
+          );
+        } else {
+          // Generate new password, keep the same email
+          const newPassword = generateRandomPassword();
+          dashboardCreds.password = newPassword;
+          dashboardCreds.updatedAt = Date.now();
+          saveDashboardCreds();
+
+          await sendTelegramMessage(chatId,
+            `✅ <b>Password changed successfully!</b>\n\n` +
+            `📧 <b>Email (unchanged):</b> <code>${dashboardCreds.email}</code>\n` +
+            `🔑 <b>New Password:</b> <code>${newPassword}</code>\n\n` +
+            `Use these credentials at <code>/login</code> to access the dashboard.`
+          );
+        }
+      } else if (command === '/showlogin') {
+        if (!dashboardCreds) {
+          await sendTelegramMessage(chatId,
+            '❌ No login exists yet. Use <code>/createlogin</code> to create one.'
+          );
+        } else {
+          await sendTelegramMessage(chatId,
+            `📋 <b>Current Login Credentials</b>\n\n` +
+            `📧 <b>Email:</b> <code>${dashboardCreds.email}</code>\n` +
+            `🔑 <b>Password:</b> <code>${dashboardCreds.password}</code>\n\n` +
+            `Created: ${new Date(dashboardCreds.createdAt).toLocaleString()}\n` +
+            `Updated: ${new Date(dashboardCreds.updatedAt).toLocaleString()}`
+          );
+        }
+      } else if (command === '/help' || command === '/start') {
+        await sendTelegramMessage(chatId,
+          `🤖 <b>Bot Commands</b>\n\n` +
+          `<code>/createlogin</code> — Create a new login (random email + password)\n` +
+          `<code>/resetlogin</code> — Reset login (new random email + password)\n` +
+          `<code>/changepass</code> — Change password (keeps same email)\n` +
+          `<code>/showlogin</code> — Show current login credentials\n` +
+          `<code>/help</code> — Show this help message`
+        );
+      }
+      // Unknown commands are silently ignored
+    }
+  } catch (e) {
+    // Timeout is expected (long polling) — only log real errors
+    if (e instanceof Error && !e.message.includes('abort')) {
+      console.error('[Telegram Bot] Polling error:', e.message);
+    }
+  } finally {
+    telegramPollingActive = false;
+  }
+}
+
+// Start polling loop (every 2 seconds when not actively long-polling)
+setInterval(pollTelegramUpdates, 2000);
+console.log('[Telegram Bot] Command polling started (commands: /createlogin, /resetlogin, /changepass, /showlogin, /help)');

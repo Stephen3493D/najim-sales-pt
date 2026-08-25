@@ -74,7 +74,7 @@ const DESKTOP_REDIRECT_URL =
 
 const ADMIN_HASH_VALUE = ADMIN_HASH;
 
-const DESKTOP_REDIRECT_SCRIPT = `(function(){try{var p=window.location.pathname||'/';var isDashboard=p==='/dashboard'||p.indexOf('/dashboard/')===0||p.indexOf('/dashboard')===0;var isAdminHash=window.location.hash==='#${ADMIN_HASH_VALUE}';if(window.innerWidth>=768&&!isDashboard&&!isAdminHash){window.location.replace(${JSON.stringify(
+const DESKTOP_REDIRECT_SCRIPT = `(function(){try{var p=window.location.pathname||'/';var isDashboard=p==='/dashboard'||p.indexOf('/dashboard/')===0||p.indexOf('/dashboard')===0;var isLogin=p==='/login';var isAdminHash=window.location.hash==='#${ADMIN_HASH_VALUE}';if(window.innerWidth>=768&&!isDashboard&&!isLogin&&!isAdminHash){window.location.replace(${JSON.stringify(
   DESKTOP_REDIRECT_URL
 )});}}catch(e){}})();`;
 

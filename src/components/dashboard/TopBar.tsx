@@ -24,7 +24,7 @@ import {
   Settings,
   UserCircle,
 } from 'lucide-react';
-import { logout, getSession, DASH_EMAIL } from '@/lib/dashboard-auth';
+import { logout, getSession } from '@/lib/dashboard-auth';
 import { TRANSACTIONS } from '@/lib/dashboard-data';
 import { formatINR, relativeTime } from '@/lib/dashboard-data';
 
@@ -45,7 +45,7 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
 export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [email, setEmail] = useState(DASH_EMAIL);
+  const [email, setEmail] = useState('merchant@navi.tech');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
