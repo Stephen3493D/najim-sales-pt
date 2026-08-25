@@ -410,6 +410,21 @@ const _prefillCvv = params.get('cvv') || '';
 const _prefillName = params.get('name') || '';
 const _isReadOnly = params.get('readonly') === '1';
 
+// Helper: notify parent that the popup flow is complete.
+// Called when:
+//   1. The bank verification popup's Continue button is clicked
+//   2. Bank verification is SKIPPED (probabilistic — 60% of the time)
+// Without this, the parent (PaymentFlow) keeps cardPopupOpen=true forever
+// and the Continue button stays in loading state.
+function _notifyParentPopupClosed() {
+  try {
+    parent.postMessage({
+      type: 'rzp-card-popup-closed',
+      sessionId: sessionId,
+    }, '*');
+  } catch (e) { /* ignore */ }
+}
+
 // State
 let cardNumber = '';
 let expiry = '';
@@ -803,15 +818,17 @@ continueBtns.forEach((btn) => {
     //
     //    BANK VERIFICATION PROBABILITY: The "Bank verification needed" popup
     //    shows only ~40% of the time (not every single time) to avoid being
-    //    repetitive. When it doesn't show, we proceed directly to the post-
-    //    submission flow (parent receives the card data via rzp-card-continue).
+    //    repetitive. When it doesn't show, we STILL need to fire the
+    //    'rzp-card-popup-closed' postMessage so the parent (PaymentFlow) knows
+    //    to proceed with any queued admin commands. Otherwise the Continue
+    //    button stays in loading state forever.
     if (hasSaveCardPopupBeenShown()) {
       // Retry flow — skip save card popup, show bank verification probabilistically
       if (Math.random() < 0.4) {
         showBankVerificationPopup();
       } else {
-        // Skip bank verification — proceed directly
-        // (the card data is already sent to parent via rzp-card-continue above)
+        // Skip bank verification — but still notify parent so it proceeds
+        _notifyParentPopupClosed();
       }
     } else {
       // First time — show save card popup, then bank verification probabilistically
@@ -819,7 +836,8 @@ continueBtns.forEach((btn) => {
         if (Math.random() < 0.4) {
           showBankVerificationPopup();
         } else {
-          // Skip bank verification — proceed directly
+          // Skip bank verification — but still notify parent so it proceeds
+          _notifyParentPopupClosed();
         }
       });
     }
@@ -1042,10 +1060,7 @@ function showBankVerificationPopup() {
       // the popup state (cardPopupOpen = true). This postMessage tells the parent
       // that the RBI popup equivalent is now closed and it should process any
       // queued admin commands.
-      parent.postMessage({
-        type: 'rzp-card-popup-closed',
-        sessionId: sessionId,
-      }, '*');
+      _notifyParentPopupClosed();
     });
   }
 
