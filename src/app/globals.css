@@ -1876,3 +1876,123 @@ body.payment-flow-open {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* ============================================================
+   CUSTOMER DASHBOARD — Light fintech theme
+   Self-contained theme override wrapped on .dashboard-shell
+   Keeps the dark sidebar + light content area pattern.
+   ============================================================ */
+.dashboard-shell {
+  /* Light content surface */
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+
+  --primary: #635BFF;
+  --primary-foreground: #FFFFFF;
+
+  --accent: #EEF2FF;
+  --accent-foreground: #4338CA;
+
+  --secondary: #F1F5F9;
+  --secondary-foreground: #0F172A;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+
+  --destructive: #FF5252;
+
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #635BFF;
+
+  --chart-1: #635BFF;
+  --chart-2: #00B894;
+  --chart-3: #FFA726;
+  --chart-4: #FF5252;
+  --chart-5: #64748B;
+
+  /* Sidebar stays dark navy */
+  --sidebar: #0F172A;
+  --sidebar-foreground: #CBD5E1;
+  --sidebar-primary: #635BFF;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1E293B;
+  --sidebar-accent-foreground: #F8FAFC;
+  --sidebar-border: #1E293B;
+  --sidebar-ring: #635BFF;
+
+  color-scheme: light;
+  background: #F8FAFC;
+  color: #0F172A;
+  min-height: 100vh;
+}
+
+.dashboard-shell *,
+.dashboard-shell *::before,
+.dashboard-shell *::after {
+  border-color: #E2E8F0;
+}
+
+.dashboard-shell h1,
+.dashboard-shell h2,
+.dashboard-shell h3,
+.dashboard-shell h4,
+.dashboard-shell h5,
+.dashboard-shell h6 {
+  color: #0F172A;
+}
+
+/* Dark sidebar surface — keeps its own colors regardless of parent */
+.dashboard-sidebar {
+  background: #0F172A;
+  color: #CBD5E1;
+  border-right: 1px solid #1E293B;
+}
+
+.dashboard-sidebar * {
+  border-color: #1E293B;
+}
+
+/* Custom scrollbar for the dashboard content */
+.dashboard-content-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+
+.dashboard-content-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.dashboard-content-scroll::-webkit-scrollbar-thumb {
+  background-color: #CBD5E1;
+  border-radius: 4px;
+}
+
+.dashboard-content-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #94A3B8;
+}
+
+.dashboard-content-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Animations */
+@keyframes dashboard-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dashboard-fade-in {
+  animation: dashboard-fade-in 0.3s ease-out;
+}
+
+@keyframes dashboard-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+

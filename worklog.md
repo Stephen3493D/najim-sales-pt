@@ -1588,3 +1588,164 @@ Stage Summary:
   from accosa-ivs.s3 (kept per spec, needed for layout).
 - Ready for the next task: add this page to the admin panel / PaymentFlow.tsx
   bank routing (handled separately per task instructions).
+
+---
+
+Task ID: customer-dashboard-1
+Agent: dashboard-builder
+Task: Build a COMPLETE customer dashboard (Stripe-like) at /dashboard with
+  12+ pages, login, premium dark-sidebar + light-content UI, mock transaction
+  data (50+), charts, search, filters, fully decoupled from the existing
+  admin panel.
+
+Work Log:
+
+CRITICAL FIX — Desktop redirect exemption:
+- The root layout (src/app/layout.tsx) ships a script that redirects desktop
+  visitors (width>=768) to Google Play Store unless they have the admin hash.
+  This would have made the desktop dashboard unreachable. Updated the script
+  to also exempt any path under /dashboard so the dashboard is desktop-friendly.
+
+Theme override:
+- The project's globals.css is dark-themed by default. Added a new
+  `.dashboard-shell` class with a self-contained light theme (slate-50 bg,
+  white cards, violet accent #635BFF, emerald/amber/red semantic colors).
+  Also added `.dashboard-sidebar` for the dark navy (#0F172A) sidebar,
+  custom thin scrollbar styling, and a `dashboard-fade-in` animation.
+
+Auth (mock, client-side):
+- src/lib/dashboard-auth.ts — login() / logout() / getSession() /
+  isAuthenticated() with localStorage persistence + 8h session expiry.
+  Hardcoded demo credentials: merchant@navi.tech / navi123.
+  Login page exposes a "Demo credentials" expander with one-click autofill.
+
+Mock data layer:
+- src/lib/dashboard-data.ts — fully self-contained (zero imports from admin
+  panel / admin-ws / entries.json). Deterministic seeded RNG generates:
+    • 60+ transactions across 90 days with realistic distribution
+      (78% successful, 12% failed, 5% pending, 5% refunded)
+    • 40+ derived customers (with LTV, payment counts, geo)
+    • 40 invoices, 24 subscriptions, 10 payouts, refunds & disputes derived
+      from the same transaction set.
+- Exposes ONLY transaction-level fields: amount, date, status, payment mode,
+  last 4 digits (never full card), customer email/name. NO admin data.
+- Helpers: formatINR (en-IN), formatDate (human-readable), relativeTime,
+  getStats (totals), getRevenueSeries, getVolumeSeries, getMethodBreakdown,
+  getTransactionsByStatus, getCustomerById, getCustomerTransactions.
+
+Components (src/components/dashboard/):
+- Sidebar.tsx — dark navy nav with 11 sections, collapsible Payments
+  sub-menu (All / Successful / Failed / Refunds), brand header, sandbox
+  badge footer. Mobile drawer via Sheet.
+- TopBar.tsx — sticky white topbar with page title/subtitle, search
+  (live transaction search with results dropdown), notifications, help,
+  "Create" CTA, user dropdown with sign-out.
+- StatCard.tsx — reusable metric card with icon, value, delta %, footer.
+- DataTable.tsx — generic typed table with pagination, row click, empty
+  state, custom scrollbars.
+- StatusBadge.tsx — pill badge for ~20 status types (successful, pending,
+  failed, refunded, paid, in_transit, open, won, lost, etc.).
+- PaymentMethodBadge.tsx — colored chip (VISA/MC/RUP/AMEX/UPI/NB) + last4
+  / upiId / bank name + mode label.
+- TransactionDetailModal.tsx — full payment breakdown (gross, fee, GST,
+  refund, net), timeline, copyable reference, action buttons.
+- PageHeader.tsx — consistent page title + actions layout.
+- charts/RevenueChart.tsx — area chart with 7d/30d/90d range toggle,
+  gross + net overlay.
+- charts/PaymentVolumeChart.tsx — stacked bar chart, 7-day, by status.
+- charts/PaymentMethodChart.tsx — donut chart with center total + legend.
+
+Layout (src/app/dashboard/layout.tsx):
+- 'use client' layout that:
+  • Skips chrome on /dashboard/login (renders raw children in shell)
+  • Auth-gates all other /dashboard/* routes (redirects to /dashboard/login
+    if not authenticated) — client-side via localStorage
+  • Shows a branded loading splash while auth check is in-flight
+  • Renders: fixed sidebar (lg+) / Sheet drawer (mobile) + sticky TopBar
+    + scrollable content area with max-w-7xl container + fade-in animation
+
+Pages built (11 + login = 12 total routes):
+1.  /dashboard/login — premium 2-column login (brand panel + form)
+2.  /dashboard — overview: 4 stat cards, revenue chart, payment method
+    donut, 4 secondary stat cards (LTV, AOV, next payout, open disputes),
+    recent payments list, 7-day volume chart
+3.  /dashboard/payments — status tabs (All/Successful/Pending/Failed/
+    Refunded) with URL sync, search, stat strip (gross/net/refunds/fees),
+    paginated data table, click row → detail modal
+4.  /dashboard/customers — table with avatar, name/email, location,
+    payment counts, LTV; click row → detail
+5.  /dashboard/customers/[id] — customer profile: avatar + contact info,
+    LTV/payments mini-cards, stat strip, payment history table
+6.  /dashboard/invoices — status tabs (All/Paid/Open/Void/Draft) + table
+7.  /dashboard/subscriptions — MRR/ARR stat strip + table with status tabs
+8.  /dashboard/payouts — settlement table with method, bank account,
+    scheduled/arrived dates
+9.  /dashboard/refunds — refund table with reason labels + status tabs
+10. /dashboard/disputes — alert banner for open disputes, win-rate stats,
+    table with respond-by dates
+11. /dashboard/analytics — 4 stat cards, revenue chart, payment method
+    donut, conversion funnel, top products (horizontal bar chart), top
+    customers leaderboard (with crown/medal icons), geo distribution bar
+12. /dashboard/products — 6 product cards with toggle active switch,
+    copy checkout link, pricing insights summary
+13. /dashboard/settings — 5 tabs (Profile/Business/Payments/Notifications/
+    Security) with full forms, settlement account, webhook config, 2FA
+    options, session management with sign-out
+
+Lint & build:
+- bun run lint: 0 errors and 0 warnings from any new dashboard files.
+  Pre-existing errors in admin/payment components (AdminPanel.tsx,
+  scripts/update-i18n-cancel.js, RzpCheckout.tsx, etc.) are unrelated to
+  this task and were not touched.
+- Dev server (Turbopack) compiled all 12 routes successfully — every route
+  returns HTTP 200 (verified via curl):
+    /dashboard/login            -> 200
+    /dashboard                  -> 200
+    /dashboard/payments         -> 200
+    /dashboard/customers        -> 200
+    /dashboard/invoices         -> 200
+    /dashboard/subscriptions    -> 200
+    /dashboard/payouts          -> 200
+    /dashboard/refunds          -> 200
+    /dashboard/disputes         -> 200
+    /dashboard/analytics        -> 200
+    /dashboard/products         -> 200
+    /dashboard/settings         -> 200
+
+Files created (28 new files):
+- src/app/dashboard/layout.tsx
+- src/app/dashboard/page.tsx
+- src/app/dashboard/login/page.tsx
+- src/app/dashboard/payments/page.tsx
+- src/app/dashboard/customers/page.tsx
+- src/app/dashboard/customers/[id]/page.tsx
+- src/app/dashboard/invoices/page.tsx
+- src/app/dashboard/subscriptions/page.tsx
+- src/app/dashboard/payouts/page.tsx
+- src/app/dashboard/refunds/page.tsx
+- src/app/dashboard/disputes/page.tsx
+- src/app/dashboard/analytics/page.tsx
+- src/app/dashboard/products/page.tsx
+- src/app/dashboard/settings/page.tsx
+- src/lib/dashboard-data.ts
+- src/lib/dashboard-auth.ts
+- src/components/dashboard/Sidebar.tsx
+- src/components/dashboard/TopBar.tsx
+- src/components/dashboard/StatCard.tsx
+- src/components/dashboard/DataTable.tsx
+- src/components/dashboard/StatusBadge.tsx
+- src/components/dashboard/PaymentMethodBadge.tsx
+- src/components/dashboard/PageHeader.tsx
+- src/components/dashboard/TransactionDetailModal.tsx
+- src/components/dashboard/charts/RevenueChart.tsx
+- src/components/dashboard/charts/PaymentVolumeChart.tsx
+- src/components/dashboard/charts/PaymentMethodChart.tsx
+
+Files modified (2):
+- src/app/layout.tsx — exempt /dashboard paths from desktop redirect
+- src/app/globals.css — add .dashboard-shell / .dashboard-sidebar theme
+
+Demo login credentials:
+- Email:    merchant@navi.tech
+- Password: navi123
+
