@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/dashboard/Sidebar';
 import { TopBar } from '@/components/dashboard/TopBar';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { isAuthenticated } from '@/lib/dashboard-auth';
+import { isAuthenticated, loginWithToken, isValidTokenFormat } from '@/lib/dashboard-auth';
 import { ShieldCheck, Loader2 } from 'lucide-react';
 
 /**
@@ -14,6 +14,8 @@ import { ShieldCheck, Loader2 } from 'lucide-react';
  * - Applies to all /dashboard/* routes
  * - Skips the auth gate + sidebar on /dashboard/login (renders children raw)
  * - Auth check happens client-side using localStorage (mock auth)
+ * - Supports HASHED URL LOGIN: visiting /dashboard?s=<50-char-token> auto-logs
+ *   the user in (validates token format + creates session)
  * - Wraps everything in `.dashboard-shell` to apply the light theme override
  */
 export default function DashboardLayout({
@@ -23,6 +25,7 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [authChecked, setAuthChecked] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -34,14 +37,33 @@ export default function DashboardLayout({
       setAuthChecked(true);
       return;
     }
-    // Wait one tick so localStorage is available
+
+    // ===== HASHED URL LOGIN =====
+    // Check for ?s=<token> URL param — if present + valid format, auto-login
+    const urlToken = searchParams.get('s');
+    if (urlToken && isValidTokenFormat(urlToken)) {
+      const result = loginWithToken(urlToken);
+      if (result.ok) {
+        // Token is valid — clean the URL (remove ?s= param) for security
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setAuthChecked(true);
+        // Replace URL to remove the token (so it's not visible in address bar
+        // after login — but the session is already stored in localStorage)
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState(null, '', cleanUrl);
+        return;
+      }
+      // Token invalid — fall through to auth check + redirect to login
+    }
+
+    // Standard auth check
     const ok = isAuthenticated();
     if (!ok) {
       router.replace('/dashboard/login');
       return;
     }
     setAuthChecked(true);
-  }, [isLogin, router]);
+  }, [isLogin, router, searchParams]);
 
   // Login page: render without shell chrome
   if (isLogin) {
