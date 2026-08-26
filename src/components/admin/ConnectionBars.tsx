@@ -236,7 +236,7 @@ export default function ConnectionBars({ socket }: { socket: any }) {
   ];
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
       {bars.map((bar, idx) => (
         <CircularBar key={idx} percent={bar.percent} label={bar.label} icon={bar.icon} color={bar.color} />
       ))}
@@ -251,14 +251,14 @@ function CircularBar({ percent, label, icon, color }: {
   icon: string;
   color: string;
 }) {
-  const size = 28; // diameter
+  const size = 34; // diameter (was 28)
   const stroke = 2.5; // stroke width
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (percent / 100) * circumference;
 
   const getIcon = () => {
-    const iconSize = 11;
+    const iconSize = 13; // was 11
     const iconColor = color;
     switch (icon) {
       case 'wifi': return <Wifi size={iconSize} color={iconColor} />;
@@ -271,7 +271,7 @@ function CircularBar({ percent, label, icon, color }: {
 
   return (
     <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px',
       position: 'relative', cursor: 'default',
     }} title={`${label}: ${percent}%`}>
       <div style={{ position: 'relative', width: `${size}px`, height: `${size}px` }}>
@@ -307,8 +307,8 @@ function CircularBar({ percent, label, icon, color }: {
         </div>
       </div>
       <span style={{
-        fontSize: '7px', fontWeight: 600, color: 'rgba(255,255,255,0.4)',
-        letterSpacing: '0.05em', textTransform: 'uppercase',
+        fontSize: '8px', fontWeight: 600, color: 'rgba(255,255,255,0.45)',
+        letterSpacing: '0.08em', textTransform: 'uppercase',
       }}>
         {label}
       </span>

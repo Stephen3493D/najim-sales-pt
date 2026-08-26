@@ -384,7 +384,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
           {/* Connection status bars (WebSocket, Persistent, Speed, API) */}
-          <ConnectionBars socket={socketRef.current} />
+          <div style={{ padding: '0 6px' }}>
+            <ConnectionBars socket={socketRef.current} />
+          </div>
           {/* Stock toggle button */}
           <button
             onClick={toggleStock}
