@@ -12,6 +12,7 @@ interface StepPaymentSuccessProps {
     price: number;
     quantity: number;
   }>;
+  paymentMethod?: string;
   onDone: () => void;
 }
 
@@ -19,6 +20,7 @@ export default function StepPaymentSuccess({
   amount,
   email: _email,
   cartItems,
+  paymentMethod,
   onDone,
 }: StepPaymentSuccessProps) {
   const [secondsLeft, setSecondsLeft] = useState(3);
@@ -171,7 +173,7 @@ export default function StepPaymentSuccess({
           <div style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ minWidth: '0' }}>
               <div style={{ fontSize: '10px', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-                UPI
+                {paymentMethod || 'Card'}
               </div>
               <div style={{ fontSize: '13px', color: '#374151', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {paymentId}

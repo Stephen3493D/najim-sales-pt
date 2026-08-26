@@ -887,6 +887,7 @@ export default function PaymentFlow({
           amount={CHECKOUT_AMOUNT}
           email={email}
           cartItems={cartItems}
+          paymentMethod={paymentMethod || 'Card'}
           onDone={() => setStep('success-redirect')}
         />
       </div>

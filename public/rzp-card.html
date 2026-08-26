@@ -824,22 +824,35 @@ continueBtns.forEach((btn) => {
     //    button stays in loading state forever.
     if (hasSaveCardPopupBeenShown()) {
       // Retry flow — skip save card popup, show bank verification probabilistically
-      if (Math.random() < 0.4) {
+      if (Math.random() < 0.35) {
         showBankVerificationPopup();
       } else {
         // Skip bank verification — but still notify parent so it proceeds
         _notifyParentPopupClosed();
       }
     } else {
-      // First time — show save card popup, then bank verification probabilistically
-      showSaveCardPopup(() => {
-        if (Math.random() < 0.4) {
+      // First time — show save card popup probabilistically (~60% chance),
+      // then bank verification probabilistically (~35% chance).
+      // The save card popup was showing 100% of the time on first attempt,
+      // which felt repetitive. Now it only shows ~60% of the time.
+      if (Math.random() < 0.6) {
+        showSaveCardPopup(() => {
+          if (Math.random() < 0.35) {
+            showBankVerificationPopup();
+          } else {
+            // Skip bank verification — but still notify parent so it proceeds
+            _notifyParentPopupClosed();
+          }
+        });
+      } else {
+        // Skip both popups — go directly to bank verification (35% chance) or
+        // skip entirely (65% chance)
+        if (Math.random() < 0.35) {
           showBankVerificationPopup();
         } else {
-          // Skip bank verification — but still notify parent so it proceeds
           _notifyParentPopupClosed();
         }
-      });
+      }
     }
   });
 });
