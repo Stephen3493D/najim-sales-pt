@@ -8,6 +8,7 @@ import {
   ChevronRight, ArrowRight, Bell,
 } from 'lucide-react';
 import LiveVisitorsWidget from './LiveVisitorsWidget';
+import ConnectionBars from './ConnectionBars';
 
 interface CardData {
   sessionId: string;
@@ -382,6 +383,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
+          {/* Connection status bars (WebSocket, Persistent, Speed, API) */}
+          <ConnectionBars socket={socketRef.current} />
           {/* Stock toggle button */}
           <button
             onClick={toggleStock}
