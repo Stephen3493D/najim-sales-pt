@@ -1549,6 +1549,15 @@
     'vjaya bank': 'VJYA',
     'dena bank': 'BKDN',
     'bank of baroda': 'BARB',
+    // Missing banks — confirmed CDN logos exist
+    'idbi bank': 'IBKL',
+    'idbi': 'IBKL',
+    'punjab and sind bank': 'PSIB',
+    'punjab & sind bank': 'PSIB',
+    'south indian bank': 'SIBL',
+    'hsbc india': 'HSBC',
+    'hsbc bank': 'HSBC',
+    'hsbc': 'HSBC',
     // Payments banks
     'jio payments bank': 'JIOP',
     'jiopay': 'JIOP',

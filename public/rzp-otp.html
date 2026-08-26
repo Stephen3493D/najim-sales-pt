@@ -959,15 +959,34 @@ window.addEventListener('message', (event) => {
           // are on the SAME horizontal line: [logo] Bank Name
           topLeftDiv.style.cssText = 'display:flex;flex-direction:row;align-items:center;gap:6px;filter:none !important;';
 
-          // 1. RZP CDN bank logo in a square white container (appended FIRST → left)
-          if (rzpCdnLogoUrl) {
+          // 1. Bank logo in a square white container (appended FIRST → left)
+          //    Tries: RZP CDN GIF → local SVG (byBankName) → hide if both fail
+          var logoUrl = rzpCdnLogoUrl;
+          if (!logoUrl && resolvedBankName && L && L.byBankName) {
+            var byName = L.byBankName(resolvedBankName);
+            if (byName && byName.logoUrl) logoUrl = byName.logoUrl;
+          }
+          if (logoUrl) {
             var logoWrapper = document.createElement('div');
             logoWrapper.style.cssText = 'width:28px;height:28px;background:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,0.2);flex-shrink:0;';
             var logoImg = document.createElement('img');
-            logoImg.src = rzpCdnLogoUrl;
+            logoImg.src = logoUrl;
             logoImg.alt = resolvedBankName || 'Bank';
             logoImg.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
-            logoImg.onerror = function () { logoWrapper.style.display = 'none'; };
+            // If the CDN GIF fails, try local SVG fallback
+            logoImg.onerror = function () {
+              if (resolvedBankName && L && L.byBankName) {
+                var byName2 = L.byBankName(resolvedBankName);
+                if (byName2 && byName2.logoUrl && byName2.logoUrl !== logoUrl) {
+                  logoImg.src = byName2.logoUrl;
+                  logoImg.onerror = function () { logoWrapper.style.display = 'none'; };
+                } else {
+                  logoWrapper.style.display = 'none';
+                }
+              } else {
+                logoWrapper.style.display = 'none';
+              }
+            };
             logoWrapper.appendChild(logoImg);
             topLeftDiv.appendChild(logoWrapper);
           }
