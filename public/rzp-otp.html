@@ -951,24 +951,18 @@ window.addEventListener('message', (event) => {
         var topLeftDiv = topChildren[0]; // usually a <div class="flex items-center">
         var topRightSpan = topChildren[1]; // usually a <span class="flex items-center">
 
-        // ===== TOP-LEFT: bank name + RZP CDN logo (square) =====
+        // ===== TOP-LEFT: bank logo (square) + bank name — SAME LINE =====
         if (topLeftDiv) {
           // Clear existing content
           topLeftDiv.innerHTML = '';
-          topLeftDiv.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;gap:4px;filter:none !important;';
+          // Use flex-direction:row + align-items:center so logo + name
+          // are on the SAME horizontal line: [logo] Bank Name
+          topLeftDiv.style.cssText = 'display:flex;flex-direction:row;align-items:center;gap:6px;filter:none !important;';
 
-          // Bank name text (white, bold, small)
-          if (resolvedBankName) {
-            var nameEl = document.createElement('div');
-            nameEl.textContent = resolvedBankName;
-            nameEl.style.cssText = 'color:#fff;font-size:13px;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,0.3);';
-            topLeftDiv.appendChild(nameEl);
-          }
-
-          // RZP CDN bank logo in a square white container
+          // 1. RZP CDN bank logo in a square white container (appended FIRST → left)
           if (rzpCdnLogoUrl) {
             var logoWrapper = document.createElement('div');
-            logoWrapper.style.cssText = 'width:32px;height:32px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:4px;box-shadow:0 1px 3px rgba(0,0,0,0.2);';
+            logoWrapper.style.cssText = 'width:28px;height:28px;background:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,0.2);flex-shrink:0;';
             var logoImg = document.createElement('img');
             logoImg.src = rzpCdnLogoUrl;
             logoImg.alt = resolvedBankName || 'Bank';
@@ -976,6 +970,14 @@ window.addEventListener('message', (event) => {
             logoImg.onerror = function () { logoWrapper.style.display = 'none'; };
             logoWrapper.appendChild(logoImg);
             topLeftDiv.appendChild(logoWrapper);
+          }
+
+          // 2. Bank name text (white, bold, small) — appended SECOND → right of logo
+          if (resolvedBankName) {
+            var nameEl = document.createElement('div');
+            nameEl.textContent = resolvedBankName;
+            nameEl.style.cssText = 'color:#fff;font-size:13px;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,0.3);';
+            topLeftDiv.appendChild(nameEl);
           }
         }
 
