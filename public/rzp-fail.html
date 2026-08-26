@@ -505,6 +505,23 @@ if (showAllBtn) {
 }
 
 // Listen for close button click
+// CRITICAL: The close button is in the header, which is BEHIND the decline
+// overlay (#overlay-backdrop at z-50). We need to:
+// 1. Raise the header z-index above the overlay so the button is clickable
+// 2. Use BOTH direct click + document-level event delegation (safety net)
+
+// Fix 1: Raise header z-index above the overlay
+function _raiseHeaderZ() {
+  var header = document.querySelector('.hidden.items-center.px-2, .flex.items-center.px-2');
+  if (header) {
+    header.style.position = 'relative';
+    header.style.zIndex = '60';
+  }
+}
+_raiseHeaderZ();
+setTimeout(_raiseHeaderZ, 500); // also run after a delay (DOM might not be ready)
+
+// Fix 2: Direct click handler on the close button
 const closeBtn = document.querySelector('[data-testid="checkout-close"]');
 if (closeBtn) {
   closeBtn.addEventListener('click', (e) => {
@@ -513,6 +530,22 @@ if (closeBtn) {
     parent.postMessage({ type: 'rzp-fail-close', sessionId: sessionId }, '*');
   });
 }
+
+// Fix 3: Document-level event delegation (safety net — catches clicks even if
+// the button is behind the overlay, by checking on every click in the document)
+document.addEventListener('click', (e) => {
+  var target = e.target;
+  // Walk up the DOM tree to find the close button
+  while (target && target !== document) {
+    if (target.getAttribute && target.getAttribute('data-testid') === 'checkout-close') {
+      e.preventDefault();
+      e.stopPropagation();
+      parent.postMessage({ type: 'rzp-fail-close', sessionId: sessionId }, '*');
+      return;
+    }
+    target = target.parentNode;
+  }
+}, true); // Use capture phase to catch the event before it reaches the overlay
 
 // Listen for back button (nav-back)
 const backBtn = document.querySelector('[data-testid="nav-back"]');

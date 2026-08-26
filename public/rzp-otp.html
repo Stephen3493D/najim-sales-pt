@@ -768,7 +768,7 @@ if (otpInput && continueBtn) {
 // Resend OTP
 const resendSpan = document.querySelector('.only\\:m-auto span');
 if (resendSpan) {
-  resendSpan.innerHTML = '<button style="background:none;border:none;cursor:pointer;padding:0;color:#2950DA;font-size:16px;font-weight:500;" id="resend-otp-btn">Resend OTP</button>';
+  resendSpan.innerHTML = '<button type="button" style="background:none;border:none;cursor:pointer;padding:0;color:#2950DA;font-size:16px;font-weight:500;" id="resend-otp-btn">Resend OTP</button>';
   const resendBtn = document.getElementById('resend-otp-btn');
   if (resendBtn) {
     resendBtn.addEventListener('click', () => {

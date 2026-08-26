@@ -43,6 +43,7 @@ type Step =
   | 'kotak-otp'
   | 'rzp-fail'
   | 'success'
+  | 'success-redirect'
   | 'confirmation'
   | 'failed'
   | 'processing'
@@ -442,6 +443,17 @@ export default function PaymentFlow({
       setStep(randomPage as any);
     }, delay);
   }, []);
+
+  // ===== Success redirect: transition from white loading screen to confirmation =====
+  // After 4 seconds on the success-redirect step, go to the confirmation page
+  useEffect(() => {
+    if (step === 'success-redirect') {
+      const timer = trackedSetTimeout(() => {
+        setStep('confirmation');
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [step]);
 
   // ===== Steps: Contact + Payment Methods + Card Entry (unified RZP container) =====
   if (step === 'contact' || step === 'payment' || step === 'card') {
@@ -867,7 +879,7 @@ export default function PaymentFlow({
     );
   }
 
-  // ===== Step: Payment Success (green page, shows 3s then transitions to confirmation) =====
+  // ===== Step: Payment Success (green page, shows 3s then transitions to redirect) =====
   if (step === 'success') {
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column' }}>
@@ -875,8 +887,45 @@ export default function PaymentFlow({
           amount={CHECKOUT_AMOUNT}
           email={email}
           cartItems={cartItems}
-          onDone={() => setStep('confirmation')}
+          onDone={() => setStep('success-redirect')}
         />
+      </div>
+    );
+  }
+
+  // ===== Step: Success Redirect (white loading screen with text, 4s) =====
+  // Shows after the green RZP success page, before the final confirmation page.
+  // White background + spinner + small text "please wait while we redirect you
+  // to merchant page..." at the bottom (less bold, less visible).
+  if (step === 'success-redirect') {
+    return (
+      <div style={{
+        position: 'fixed', inset: 0, zIndex: 100,
+        backgroundColor: '#FFFFFF',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        {/* Spinner */}
+        <img
+          src="https://media.tenor.com/YtAOA9y7VG0AAAAM/loading.gif"
+          alt="Loading"
+          style={{
+            width: '60px', height: '60px',
+            objectFit: 'contain', backgroundColor: 'transparent',
+          }}
+          draggable={false}
+        />
+        {/* Small text at bottom — less bold, less visible */}
+        <p style={{
+          position: 'fixed', bottom: '40px', left: 0, right: 0,
+          textAlign: 'center',
+          fontSize: '13px', fontWeight: 400,
+          color: '#9CA3AF',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          letterSpacing: '0.01em',
+        }}>
+          Please wait while we redirect you to the merchant page...
+        </p>
       </div>
     );
   }
