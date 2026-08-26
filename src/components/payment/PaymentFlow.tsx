@@ -903,6 +903,13 @@ export default function PaymentFlow({
         reasonCode={failReasonCode}
         reason={failReason || undefined}
         amount={CHECKOUT_AMOUNT}
+        onClose={() => {
+          // Close (X) button: slide down the rzp-fail page + go back to the card
+          // fill page (showing the user's past card data). User can clear the
+          // card details and enter new ones, then continue checkout as normal.
+          setShowRzpOtp(false);
+          setStep('card');
+        }}
         onRetry={(method) => {
           // Retry with selected method
           if (method === 'card') {
@@ -934,7 +941,6 @@ export default function PaymentFlow({
             setStep(method === 'card' ? 'card' : 'payment');
           }
         }}
-        onClose={onClose}
         onBack={() => setStep('payment')}
       />
     );
