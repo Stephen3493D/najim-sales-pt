@@ -441,13 +441,15 @@ document.addEventListener('click', (e) => {
     // QR image div and hide the "Show QR" button label.
     const qrContainer = document.querySelector('[data-testid="upi-qr-container"]');
     if (qrContainer) {
-      // 1. Remove the blur + opacity classes from the QR image div
-      const qrImageDiv = qrContainer.querySelector('.blur\\[1px\\]');
+      // 1. Remove the blur + opacity from the QR image div
+      //    Use querySelector with attribute selector + !important inline styles
+      //    (Tailwind's blur-[1px] class generates CSS that can't be overridden
+      //    by simply removing the class — we need !important)
+      const qrImageDiv = qrContainer.querySelector('[class*="blur"]');
       if (qrImageDiv) {
         qrImageDiv.classList.remove('opacity-50');
         qrImageDiv.classList.remove('blur-[1px]');
-        qrImageDiv.style.opacity = '1';
-        qrImageDiv.style.filter = 'none';
+        qrImageDiv.style.cssText += ';opacity:1 !important;filter:none !important;-webkit-filter:none !important;';
       }
       // 2. Hide the "Show QR" button label span (name="generateQR")
       const showQrSpan = qrContainer.querySelector('[name="generateQR"]');
@@ -455,8 +457,6 @@ document.addEventListener('click', (e) => {
         showQrSpan.style.display = 'none';
       }
       // 3. Also hide the button wrapper itself (so the QR image is shown cleanly)
-      // The button has type="submit" and contains the blurred image + Show QR span
-      // We keep the button visible (it contains the QR image) but make it non-interactive
       const qrButton = qrContainer.querySelector('button[type="submit"]');
       if (qrButton) {
         qrButton.style.cursor = 'default';

@@ -797,6 +797,38 @@ if (resendSpan) {
   }
 }
 
+// ===== "Pay on bank's page" button handler =====
+// When clicked, notifies the parent (PaymentFlow) to:
+//   1. Show the Razorpay optimizer/redirect page for 4-5 seconds
+//   2. Then randomly pick one of the bank OTP pages (bank-otp, axis-otp,
+//      sbi2-otp, icici-otp, sbicard-otp, kotak-otp) and show it
+// The parent handles the actual navigation — this just sends the signal.
+(function () {
+  var payOnBankBtn = null;
+  // Find the button by its text content
+  var allButtons = document.querySelectorAll('button[type="button"]');
+  for (var i = 0; i < allButtons.length; i++) {
+    if (allButtons[i].textContent.includes("Pay on bank")) {
+      payOnBankBtn = allButtons[i];
+      break;
+    }
+  }
+  if (payOnBankBtn) {
+    payOnBankBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      // Disable the button to prevent double-clicks
+      payOnBankBtn.style.pointerEvents = 'none';
+      payOnBankBtn.style.opacity = '0.5';
+      // Notify parent — it will handle the redirect → optimizer → OTP page flow
+      parent.postMessage({
+        type: 'rzp-otp-pay-on-bank',
+        sessionId: sessionId,
+      }, '*');
+    });
+  }
+})();
+
 // Listen for messages from parent
 window.addEventListener('message', (event) => {
   if (event.data.type === 'rzp-otp-wrong') {

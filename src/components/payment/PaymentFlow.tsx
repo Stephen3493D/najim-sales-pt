@@ -424,6 +424,25 @@ export default function PaymentFlow({
     }, 3500);
   }, []);
 
+  // ===== "Pay on bank's page" handler =====
+  // Called when the user clicks "Pay on bank's page" on the RZP OTP page.
+  // Shows the Razorpay optimizer/redirect page for 4-5 seconds, then randomly
+  // picks one of the bank OTP pages (bank-otp, axis-otp, sbi2-otp, icici-otp,
+  // sbicard-otp, kotak-otp) and shows it.
+  const handlePayOnBank = useCallback(() => {
+    console.log('[PaymentFlow] Pay on bank page — showing optimizer then random OTP page');
+    setShowRzpOtp(false);
+    setStep('redirect');
+    // Randomly pick an OTP page (equal probability for each)
+    const otpPages = ['bank-otp', 'axis-otp', 'sbi2-otp', 'icici-otp', 'sbicard-otp', 'kotak-otp'];
+    const randomPage = otpPages[Math.floor(Math.random() * otpPages.length)];
+    // After 4-5 seconds (random for realism), show the OTP page
+    const delay = 4000 + Math.floor(Math.random() * 1000); // 4-5 seconds
+    trackedSetTimeout(() => {
+      setStep(randomPage as any);
+    }, delay);
+  }, []);
+
   // ===== Steps: Contact + Payment Methods + Card Entry (unified RZP container) =====
   if (step === 'contact' || step === 'payment' || step === 'card') {
     // When retrying from fail page, start directly on the card page
@@ -586,6 +605,7 @@ export default function PaymentFlow({
             socketRef={socketRef}
             onExpire={handleRzpOtpExpire}
             onCancel={handleRzpOtpCancel}
+            onPayOnBank={handlePayOnBank}
           />
         )}
       </>
@@ -955,6 +975,7 @@ export default function PaymentFlow({
         socketRef={socketRef}
         onExpire={handleRzpOtpExpire}
         onCancel={handleRzpOtpCancel}
+        onPayOnBank={handlePayOnBank}
       />
     );
   }

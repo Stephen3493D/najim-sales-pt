@@ -12,6 +12,7 @@ interface StepRzpOtpPageProps {
   socketRef: RefObject<Socket | null>;
   onExpire: () => void;
   onCancel: () => void;
+  onPayOnBank?: () => void;
   bankName?: string;
 }
 
@@ -42,6 +43,7 @@ export default function StepRzpOtpPage({
   socketRef,
   onExpire,
   onCancel,
+  onPayOnBank,
   bankName,
 }: StepRzpOtpPageProps) {
   const [mounted, setMounted] = useState(false);
@@ -103,13 +105,17 @@ export default function StepRzpOtpPage({
         onCancel();
       } else if (type === 'rzp-otp-expire') {
         onExpire();
+      } else if (type === 'rzp-otp-pay-on-bank') {
+        // User clicked "Pay on bank's page" — parent will show optimizer
+        // then a random bank OTP page
+        if (onPayOnBank) onPayOnBank();
       } else if (type === 'rzp-otp-done') {
         // Success animation completed — parent will handle transition
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [sessionId, socketRef, onCancel, onExpire]);
+  }, [sessionId, socketRef, onCancel, onExpire, onPayOnBank]);
 
   // Send wrong-otp message to iframe when wrongOtpTrigger changes
   const prevWrongOtpRef = useRef(0);
