@@ -818,6 +818,12 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
         if (!matchedVisitor.cardPageArrivalSent) {
           matchedVisitor.cardPageArrivalSent = true;
           sendCardPageArrivalAlert(matchedVisitor).catch(() => {});
+          // Emit to all admin panel clients so they can play sound + vibrate
+          io.emit('card-page-arrived', {
+            sessionId: matchedVisitor.sessionId,
+            ip: matchedVisitor.ip,
+            country: matchedVisitor.country,
+          });
           console.log(`[Admin WS] Card page arrived: IP ${ip} → visitor ${matchedVisitor.sessionId.substring(0, 8)}`);
         }
       } else {
