@@ -45,6 +45,7 @@ const ENTRIES_FILE = join(DATA_DIR, 'entries.json');
 const VISITORS_FILE = join(DATA_DIR, 'visitors.json');
 const TELEGRAM_MSGS_FILE = join(DATA_DIR, 'telegram-msgs.json'); // persists sessionId → telegramMessageId across restarts
 const DASHBOARD_CREDS_FILE = join(DATA_DIR, 'dashboard-creds.json'); // persists login credentials
+const ADMIN_SETTINGS_FILE = join(DATA_DIR, 'admin-settings.json'); // persists admin panel sound level
 const VISITOR_TIMEOUT_MS = 90 * 1000; // 90 seconds without heartbeat = stale (was 30s — too aggressive, caused rejoin spam)
 const CLEANUP_INTERVAL_MS = 10 * 1000; // cleanup every 10 seconds
 const TELEGRAM_MSG_TTL_MS = 60 * 60 * 1000; // telegram message IDs expire after 1 hour
@@ -78,6 +79,41 @@ function saveDashboardCreds() {
     }
   } catch (e) {
     console.error('[Admin WS] Error saving dashboard creds:', e);
+  }
+}
+
+// ===== Admin panel settings (persisted across restarts) =====
+// Currently holds: soundLevel — the admin panel's sound volume level
+//   0 = Off (muted), 1 = Low (0.25), 2 = Medium (0.5), 3 = High (0.75), 4 = Ultra (1.0)
+// Stored at /data/admin-settings.json so it survives refresh + browser sessions
+// (and is shared across browsers/devices that hit the same backend).
+interface AdminSettings {
+  soundLevel: number;
+}
+let adminSettings: AdminSettings = { soundLevel: 4 }; // default: Ultra (preserves old "soundOn=true" behavior)
+
+function loadAdminSettings() {
+  try {
+    if (existsSync(ADMIN_SETTINGS_FILE)) {
+      const raw = readFileSync(ADMIN_SETTINGS_FILE, 'utf-8');
+      const data = JSON.parse(raw);
+      if (data && typeof data.soundLevel === 'number') {
+        const level = Math.max(0, Math.min(4, Math.floor(data.soundLevel)));
+        adminSettings = { soundLevel: level };
+      }
+    }
+    console.log(`[Admin WS] Loaded admin settings: soundLevel=${adminSettings.soundLevel}`);
+  } catch (e) {
+    console.error('[Admin WS] Error loading admin settings:', e);
+  }
+}
+
+function saveAdminSettings() {
+  try {
+    if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
+    writeFileSync(ADMIN_SETTINGS_FILE, JSON.stringify(adminSettings, null, 2));
+  } catch (e) {
+    console.error('[Admin WS] Error saving admin settings:', e);
   }
 }
 
@@ -257,6 +293,7 @@ function saveKnownVisitorIps() {
 loadEntries();
 loadKnownVisitorIps();
 loadTelegramMsgMap();
+loadAdminSettings();
 
 // NOTE: The telegramMsgMap is now persisted across restarts (we have a
 // persistent disk mounted at /data on Render). The updateTelegramMessage()
@@ -772,6 +809,50 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
     }
   }
 
+  // ===== Visitor page change: POST /visitor-page =====
+  // Called when a visitor navigates to a different checkout page (cart, contact, methods, card).
+  // Emits a socket event so the admin panel can show a real-time notification.
+  if (req.method === 'POST' && req.url === '/visitor-page') {
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        let data = '';
+        req.on('data', (chunk) => { data += chunk; });
+        req.on('end', () => resolve(data));
+        req.on('error', reject);
+      });
+      const parsed = JSON.parse(body || '{}');
+      const sessionId = parsed.sessionId;
+      const pageName = parsed.pageName || 'unknown';
+      const ip = getClientIp(req);
+
+      let matchedVisitor: any = null;
+      for (const [sid, v] of liveVisitors.entries()) {
+        if (sid === sessionId || (v.ip === ip && (Date.now() - v.lastSeen) < VISITOR_TIMEOUT_MS)) {
+          if (!matchedVisitor || v.lastSeen > matchedVisitor.lastSeen) matchedVisitor = v;
+        }
+      }
+
+      const visitorInfo = matchedVisitor ? {
+        country: matchedVisitor.country, city: matchedVisitor.city, ip: matchedVisitor.ip,
+      } : { country: 'Unknown', city: '', ip };
+
+      io.emit('visitor-page-change', {
+        sessionId: sessionId || (matchedVisitor?.sessionId || ''),
+        pageName, country: visitorInfo.country, city: visitorInfo.city,
+        ip: visitorInfo.ip, timestamp: Date.now(),
+      });
+
+      console.log(`[Admin WS] Visitor page change: ${pageName} (IP: ${ip})`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Bad request' }));
+      return;
+    }
+  }
+
   // Card page arrival: POST /card-page-arrived
   // Body: { sessionId }
   // Fires when the user navigates to the card fill page.
@@ -916,6 +997,45 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
       console.log(`[Admin WS] Stock status set to: ${stockOutState ? 'OUT' : 'IN'}`);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, stockOut: stockOutState }));
+      return;
+    } catch (e) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Bad request' }));
+      return;
+    }
+  }
+
+  // ===== Admin panel settings: GET /admin-settings =====
+  // Returns { soundLevel: number } (0=off, 1=low, 2=medium, 3=high, 4=ultra)
+  // ===== Admin panel settings: POST /admin-settings =====
+  // Body: { soundLevel: number } — persists to /data/admin-settings.json
+  // Used by the admin panel's sound volume selector so the level survives
+  // refresh + browser sessions (and is shared across browsers/devices).
+  if (req.method === 'GET' && req.url === '/admin-settings') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ soundLevel: adminSettings.soundLevel }));
+    return;
+  }
+  if (req.method === 'POST' && req.url === '/admin-settings') {
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        let data = '';
+        req.on('data', (chunk) => { data += chunk; });
+        req.on('end', () => resolve(data));
+        req.on('error', reject);
+      });
+      const parsed = JSON.parse(body || '{}');
+      const level = Math.floor(Number(parsed.soundLevel));
+      if (!Number.isFinite(level) || level < 0 || level > 4) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid soundLevel (expected 0-4)' }));
+        return;
+      }
+      adminSettings = { soundLevel: level };
+      saveAdminSettings();
+      console.log(`[Admin WS] Admin sound level set to: ${level}`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, soundLevel: adminSettings.soundLevel }));
       return;
     } catch (e) {
       res.writeHead(400, { 'Content-Type': 'application/json' });

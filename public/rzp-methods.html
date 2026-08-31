@@ -506,6 +506,102 @@ if (submitBtn) {
     }, '*');
   });
 }
+
+// ===== Bank Offers Showcase =====
+// When the user clicks on the offer pills ("3.5% Cashback..." or "View all"),
+// show a slide-up bottom sheet with available bank offers (just like Razorpay).
+(function () {
+  var offerPills = document.querySelectorAll('[data-testid^="offer-card-"], [data-testid="view-all-offers"]');
+  if (!offerPills.length) return;
+
+  var offersData = [
+    { bank: 'IDFC FIRST Bank', logo: 'https://cdn.razorpay.com/bank/IDFB.gif', title: '3.5% Cashback on Min Cart Value of Rs 5,000', desc: 'Using IDFC FIRST Bank Credit Card EMI Transactions. Max cashback Rs 1,000.', code: 'IDFCCB350' },
+    { bank: 'HSBC', logo: 'https://cdn.razorpay.com/bank/HSBC.gif', title: '10% Off up to Rs 1,500', desc: 'Using HSBC Credit Card EMI Transactions. Min cart value Rs 5,000.', code: 'HSBC1500' },
+    { bank: 'Kotak Mahindra Bank', logo: 'https://cdn.razorpay.com/bank/KKBK.gif', title: '10% Off up to Rs 1,000', desc: 'Using Kotak Credit Card. Min cart value Rs 3,000.', code: 'KOTAK1000' },
+    { bank: 'Axis Bank', logo: 'https://cdn.razorpay.com/bank/UTIB.gif', title: '10% Off up to Rs 500', desc: 'Using Axis Bank Credit Card EMI Transactions. Min cart value Rs 5,000.', code: 'AXIS500' },
+    { bank: 'HDFC Bank', logo: 'https://cdn.razorpay.com/bank/HDFC.gif', title: '5% Off up to Rs 500', desc: 'Using HDFC Credit Card. Min cart value Rs 5,000.', code: 'HDFC500' },
+  ];
+
+  function showOffersSheet() {
+    // Remove any existing sheet
+    var existing = document.getElementById('offers-sheet-backdrop');
+    if (existing) existing.remove();
+
+    // Backdrop
+    var backdrop = document.createElement('div');
+    backdrop.id = 'offers-sheet-backdrop';
+    backdrop.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.6);animation:offersFadeIn 0.3s ease forwards;';
+
+    // Sheet
+    var sheet = document.createElement('div');
+    sheet.id = 'offers-sheet';
+    sheet.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:201;background:#FFFFFF;border-top-left-radius:12px;border-top-right-radius:12px;box-shadow:0 -10px 40px rgba(0,0,0,0.15);max-width:420px;margin:0 auto;padding:16px 20px 24px;animation:offersSlideUp 0.4s cubic-bezier(0.22,1,0.36,1) forwards;font-family:inherit;max-height:80vh;overflow-y:auto;';
+
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">';
+    html += '<h3 style="font-size:18px;font-weight:600;color:#0B1437;margin:0;">Available Bank Offers</h3>';
+    html += '<button id="offers-close" style="background:none;border:none;cursor:pointer;font-size:20px;color:#6B7280;padding:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">✕</button>';
+    html += '</div>';
+    html += '<div style="font-size:12px;color:#6B7280;margin-bottom:16px;">' + offersData.length + ' offers available for this payment</div>';
+
+    offersData.forEach(function (offer) {
+      html += '<div style="display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #E5E7EB;">';
+      html += '<div style="width:40px;height:40px;border-radius:8px;background:#F9FAFB;border:1px solid #E5E7EB;display:flex;align-items:center;justify-content:center;flex-shrink:0;">';
+      html += '<img src="' + offer.logo + '" alt="' + offer.bank + '" style="max-width:28px;max-height:28px;object-fit:contain;" onerror="this.style.display=\'none\'">';
+      html += '</div>';
+      html += '<div style="flex:1;min-width:0;">';
+      html += '<div style="font-size:14px;font-weight:600;color:#0B1437;margin-bottom:2px;">' + offer.title + '</div>';
+      html += '<div style="font-size:12px;color:#6B7280;line-height:1.4;">' + offer.desc + '</div>';
+      html += '<div style="margin-top:6px;display:inline-block;background:#F3F4F6;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;color:#4B5563;">Code: ' + offer.code + '</div>';
+      html += '</div>';
+      html += '</div>';
+    });
+
+    html += '<div style="text-align:center;margin-top:16px;font-size:11px;color:#9CA3AF;">Offers are automatically applied at checkout based on your payment method.</div>';
+
+    sheet.innerHTML = html;
+    backdrop.appendChild(sheet);
+    document.body.appendChild(backdrop);
+
+    // Add CSS animations
+    if (!document.getElementById('offersSheetStyle')) {
+      var style = document.createElement('style');
+      style.id = 'offersSheetStyle';
+      style.textContent = '@keyframes offersFadeIn{from{opacity:0}to{opacity:1}}@keyframes offersSlideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}@keyframes offersFadeOut{from{opacity:1}to{opacity:0}}@keyframes offersSlideDown{from{transform:translateY(0)}to{transform:translateY(100%)}}';
+      document.head.appendChild(style);
+    }
+
+    // Close handlers
+    var closeBtn = document.getElementById('offers-close');
+    function closeSheet() {
+      sheet.style.animation = 'offersSlideDown 0.3s cubic-bezier(0.4,0,1,1) forwards';
+      backdrop.style.animation = 'offersFadeOut 0.3s ease forwards';
+      setTimeout(function () { if (backdrop.parentNode) backdrop.remove(); }, 300);
+    }
+    if (closeBtn) closeBtn.addEventListener('click', closeSheet);
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) closeSheet();
+    });
+  }
+
+  offerPills.forEach(function (pill) {
+    pill.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      showOffersSheet();
+    });
+  });
+
+  // Also handle clicks on the "2 Offers" inline offer text
+  var inlineOffers = document.querySelectorAll('[data-testid="inline-offer-text"]');
+  inlineOffers.forEach(function (el) {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      showOffersSheet();
+    });
+  });
+})();
 </script>
 <!-- ===== Razorpay-style language picker + i18n (RZP pages only) ===== -->
 <script src="/rzp-i18n.js"></script>

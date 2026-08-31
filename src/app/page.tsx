@@ -92,7 +92,18 @@ export default function Home() {
     // If stock is out, don't open the cart
     if (stockOut) return;
     setCartOpen(true);
-  }, [stockOut]);
+    // Notify admin panel that visitor opened the cart page
+    try {
+      const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
+      fetch(`${wsUrl}/visitor-page`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: visitorSessionId, pageName: 'cart' }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch { /* ignore */ }
+  }, [stockOut, visitorSessionId]);
 
   const closeCart = useCallback(() => setCartOpen(false), []);
 

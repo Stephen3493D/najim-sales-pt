@@ -77,7 +77,7 @@ export default function StepPaymentSuccess({
   return (
     <div
       className="flex-1 flex flex-col items-center justify-between"
-      style={{ backgroundColor: '#0B7A3E', padding: '24px 20px' }}
+      style={{ backgroundColor: '#0D8A47', padding: '24px 20px' }}
       role="status"
       aria-live="polite"
     >
@@ -115,7 +115,7 @@ export default function StepPaymentSuccess({
           <div
             style={{
               position: 'absolute', inset: '12px', borderRadius: '50%',
-              backgroundColor: '#22C55E',
+              backgroundColor: '#2BD46A',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >

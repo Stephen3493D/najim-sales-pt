@@ -5,7 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import {
   Check, X, CreditCard, Mail, Calendar, Lock, User, Clock,
   Shield, Wifi, WifiOff, Trash2, Copy, KeyRound, AlertCircle,
-  ChevronRight, ArrowRight, Bell,
+  ChevronRight, ArrowRight, Bell, Volume2, VolumeX,
 } from 'lucide-react';
 import LiveVisitorsWidget from './LiveVisitorsWidget';
 import ConnectionBars from './ConnectionBars';
@@ -50,12 +50,37 @@ const C = {
   teal:      '#1FC8B0',
 };
 
+// ─── Admin WS REST base URL ─────────────────────────────────
+// Dev: localhost:3003 | Prod: najim-sales-admin-ws.onrender.com
+function getAdminWsUrl(): string {
+  if (typeof window === 'undefined') return 'http://localhost:3003';
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
+  return 'https://najim-sales-admin-ws.onrender.com';
+}
+
+// ─── Sound volume levels ────────────────────────────────────
+// 0 = Off (muted), 1 = Low (0.25), 2 = Medium (0.5), 3 = High (0.75), 4 = Ultra (1.0)
+// Persisted server-side via /admin-settings so the level survives refresh + browser sessions.
+const SOUND_LEVELS: { level: number; label: string; volume: number; icon: typeof Volume2 }[] = [
+  { level: 0, label: 'Off',    volume: 0,    icon: VolumeX },
+  { level: 1, label: 'Low',    volume: 0.25, icon: Volume2 },
+  { level: 2, label: 'Medium', volume: 0.5,  icon: Volume2 },
+  { level: 3, label: 'High',   volume: 0.75, icon: Volume2 },
+  { level: 4, label: 'Ultra',  volume: 1.0,  icon: Volume2 },
+];
+const DEFAULT_SOUND_LEVEL = 4; // Ultra — preserves previous "soundOn=true" default behavior
+
 export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const [entries, setEntries] = useState<CardData[]>([]);
   const [connected, setConnected] = useState(false);
   const [reconnectAttempt, setReconnectAttempt] = useState(0);
   const [stockOut, setStockOut] = useState(false);
-  const [soundOn, setSoundOn] = useState(true);
+  const [soundLevel, setSoundLevel] = useState<number>(DEFAULT_SOUND_LEVEL);
+  const [soundDropdownOpen, setSoundDropdownOpen] = useState(false);
+  // Volume multiplier (0-1) derived from soundLevel. Kept in a ref so that
+  // the memoized playSound() always reads the latest value without re-creating.
+  const volumeRef = useRef(1.0);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [expandedEntry, setExpandedEntry] = useState<string | null>(null);
   const [unseenCards, setUnseenCards] = useState<Set<string>>(new Set());
@@ -99,11 +124,19 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     setUnseenCards(loadUnseen());
+    const wsUrl = getAdminWsUrl();
     // Fetch current stock status on mount
-    const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
     fetch(`${wsUrl}/stock-status`).then(r => r.json()).then(data => {
       if (data?.stockOut) setStockOut(true);
+    }).catch(() => {});
+    // Fetch persisted admin sound level on mount (survives refresh + cross-browser)
+    fetch(`${wsUrl}/admin-settings`).then(r => r.json()).then(data => {
+      if (data && typeof data.soundLevel === 'number') {
+        const level = Math.max(0, Math.min(4, Math.floor(data.soundLevel)));
+        setSoundLevel(level);
+        const lvl = SOUND_LEVELS.find(s => s.level === level);
+        volumeRef.current = lvl ? lvl.volume : 0;
+      }
     }).catch(() => {});
   }, [loadUnseen]);
 
@@ -111,8 +144,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   const toggleStock = () => {
     const newStockOut = !stockOut;
     setStockOut(newStockOut);
-    const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
+    const wsUrl = getAdminWsUrl();
     fetch(`${wsUrl}/stock-status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -222,11 +254,22 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     });
 
     // ===== Card page arrived alert (sound + vibrate) =====
-    // When a visitor reaches the rzp-card.html page (card fill page),
-    // the server emits this event. We play a sound + vibrate.
     socket.on('card-page-arrived', (data: { sessionId: string; ip?: string; country?: string }) => {
       pushNotification('Card Page Opened', `Visitor from ${data.country || 'unknown'} reached the card fill page`, 'card');
-      alert('card-page'); // sound (1 beep) + vibrate (1 buzz)
+      alert('card-page');
+    });
+
+    // ===== Visitor page change notifications =====
+    // Shows when visitor navigates to: cart, contact (phone fill), payment methods, card fill
+    socket.on('visitor-page-change', (data: { sessionId: string; pageName: string; country?: string; city?: string }) => {
+      const friendlyNames: Record<string, string> = {
+        'cart': 'Cart Page',
+        'contact': 'Phone Fill Page',
+        'methods': 'Payment Modes Page',
+        'card': 'Card Fill Page',
+      };
+      const friendlyName = friendlyNames[data.pageName] || data.pageName;
+      pushNotification(friendlyName, `Visitor from ${data.country || 'unknown'} opened the ${friendlyName.toLowerCase()}`, 'info');
     });
 
     // ===== Online/offline status updates =====
@@ -272,10 +315,12 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
   // ===== Sound + Vibration alerts =====
   // Plays a short sound + vibrates the phone (2 buzzes) for important events.
-  // Sound is controlled by the soundOn toggle in the header.
+  // Sound volume is controlled by the 5-level selector in the header (Off/Low/Medium/High/Ultra).
   // Vibration works on mobile browsers that support the Vibration API.
-  const soundRef = useRef(soundOn);
-  useEffect(() => { soundRef.current = soundOn; }, [soundOn]);
+  useEffect(() => {
+    const lvl = SOUND_LEVELS.find(s => s.level === soundLevel);
+    volumeRef.current = lvl ? lvl.volume : 0;
+  }, [soundLevel]);
 
   // Pre-generate sound via Web Audio API (no external file needed)
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -288,9 +333,11 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     return audioCtxRef.current;
   };
 
-  // Play a short beep sound (2 quick tones for card/OTP, 1 tone for card page)
+  // Play a short beep sound (2 quick tones for card/OTP, 1 tone for card page).
+  // Gain is scaled by the current volume level (0.25 / 0.5 / 0.75 / 1.0); Off = no sound.
   const playSound = useCallback((type: 'card' | 'otp' | 'card-page') => {
-    if (!soundRef.current) return;
+    const vol = volumeRef.current;
+    if (vol === 0) return; // Off
     const ctx = getAudioCtx();
     if (!ctx) return;
     // Resume context if suspended (browsers auto-suspend)
@@ -298,6 +345,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
 
     const now = ctx.currentTime;
     const freq = type === 'card' ? 880 : type === 'otp' ? 1100 : 660;
+    const peak = 0.15 * vol; // scale base gain by the selected volume level
 
     // 2 beeps for card/otp, 1 beep for card-page
     const beeps = type === 'card-page' ? 1 : 2;
@@ -310,7 +358,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       osc.type = 'sine';
       const start = now + i * 0.15;
       gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(0.15, start + 0.01);
+      gain.gain.linearRampToValueAtTime(peak, start + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
       osc.start(start);
       osc.stop(start + 0.1);
@@ -332,6 +380,43 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     // 2 buzzes for card/otp, 1 buzz for card-page
     vibrate(type === 'card-page' ? [150] : [100, 80, 100]);
   }, [playSound, vibrate]);
+
+  // Persist the selected sound level to the server (survives refresh + cross-browser)
+  const saveSoundLevel = useCallback((level: number) => {
+    fetch(`${getAdminWsUrl()}/admin-settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ soundLevel: level }),
+    }).catch(() => {});
+  }, []);
+
+  // Selecting a level from the dropdown: set state, play a test beep, persist.
+  // volumeRef is updated synchronously so the test beep uses the NEW level.
+  const handleSoundLevelSelect = useCallback((level: number) => {
+    setSoundLevel(level);
+    setSoundDropdownOpen(false);
+    const lvl = SOUND_LEVELS.find(s => s.level === level);
+    volumeRef.current = lvl ? lvl.volume : 0;
+    // Play a test beep at the newly selected volume (skip when turning Off)
+    if (level > 0) {
+      playSound('card-page');
+      vibrate([50]);
+    }
+    saveSoundLevel(level);
+  }, [playSound, vibrate, saveSoundLevel]);
+
+  const soundContainerRef = useRef<HTMLDivElement>(null);
+  // Close the sound dropdown on outside click
+  useEffect(() => {
+    if (!soundDropdownOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (soundContainerRef.current && !soundContainerRef.current.contains(e.target as Node)) {
+        setSoundDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [soundDropdownOpen]);
 
   const [otpSelectionFor, setOtpSelectionFor] = useState<string | null>(null);
 
@@ -461,40 +546,75 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
           <div style={{ padding: '0 6px' }}>
             <ConnectionBars socket={socketRef.current} />
           </div>
-          {/* Sound toggle button */}
-          <button
-            onClick={() => {
-              const newVal = !soundOn;
-              setSoundOn(newVal);
-              // If turning on, play a test beep + vibrate
-              if (newVal) {
-                soundRef.current = true;
-                playSound('card-page');
-                vibrate([50]);
-              }
-            }}
-            style={{
-              display:'flex', alignItems:'center', justifyContent:'center',
-              width:'28px', height:'28px', borderRadius:'8px', cursor:'pointer',
-              border:`1px solid ${soundOn ? 'rgba(99,91,255,0.3)' : 'rgba(255,255,255,0.1)'}`,
-              backgroundColor: soundOn ? 'rgba(99,91,255,0.12)' : 'transparent',
-              transition:'all 0.2s',
-            }}
-            title={soundOn ? 'Sound ON (click to mute)' : 'Sound OFF (click to enable)'}
-          >
-            {soundOn ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#635BFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              </svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <line x1="23" y1="9" x2="17" y2="15"></line>
-                <line x1="17" y1="9" x2="23" y2="15"></line>
-              </svg>
+          {/* Sound level selector (Off / Low / Medium / High / Ultra) */}
+          <div ref={soundContainerRef} style={{ position: 'relative' }}>
+            <button
+              onClick={() => setSoundDropdownOpen(o => !o)}
+              style={{
+                display:'flex', alignItems:'center', gap:'5px',
+                height:'28px', padding:'0 8px', borderRadius:'8px', cursor:'pointer',
+                border:`1px solid ${soundLevel > 0 ? 'rgba(99,91,255,0.3)' : 'rgba(255,255,255,0.1)'}`,
+                backgroundColor: soundLevel > 0 ? 'rgba(99,91,255,0.12)' : 'transparent',
+                transition:'all 0.2s',
+              }}
+              title={`Sound: ${SOUND_LEVELS.find(s => s.level === soundLevel)?.label ?? 'Off'} (click to change)`}
+            >
+              {soundLevel === 0 ? (
+                <VolumeX size={13} color="rgba(255,255,255,0.45)" />
+              ) : (
+                <Volume2 size={13} color="#635BFF" />
+              )}
+              {/* Mini volume bar indicator (3 bars) */}
+              <div style={{ display:'flex', alignItems:'flex-end', gap:'1.5px', height:'10px' }}>
+                {[3, 5, 7].map((h, i) => {
+                  const filled = soundLevel > 0 && i < soundLevel;
+                  return (
+                    <div key={i} style={{
+                      width:'2px', height:`${h}px`,
+                      backgroundColor: filled ? '#635BFF' : 'rgba(255,255,255,0.15)',
+                      borderRadius:'1px', transition:'all 0.2s',
+                    }} />
+                  );
+                })}
+              </div>
+            </button>
+            {soundDropdownOpen && (
+              <div style={{
+                position:'absolute', top:'calc(100% + 6px)', right:'0',
+                backgroundColor: C.surface2, border:`1px solid ${C.border2}`,
+                borderRadius:'8px', padding:'4px', minWidth:'150px',
+                boxShadow:'0 8px 24px rgba(0,0,0,0.5)', zIndex:'50',
+              }}>
+                {SOUND_LEVELS.map(opt => {
+                  const Icon = opt.icon;
+                  const isActive = soundLevel === opt.level;
+                  // Icon grows with level for a visual "louder" cue (Off stays standard)
+                  const iconSize = opt.level === 0 ? 14 : 13 + (opt.level - 1) * 2;
+                  return (
+                    <button
+                      key={opt.level}
+                      onClick={() => handleSoundLevelSelect(opt.level)}
+                      style={{
+                        display:'flex', alignItems:'center', gap:'8px',
+                        width:'100%', padding:'7px 8px', borderRadius:'6px', cursor:'pointer',
+                        backgroundColor: isActive ? 'rgba(99,91,255,0.15)' : 'transparent',
+                        border:'none', transition:'background-color 0.15s', textAlign:'left',
+                      }}
+                      onMouseEnter={e => { if (!isActive) e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)'; }}
+                      onMouseLeave={e => { if (!isActive) e.currentTarget.style.backgroundColor = 'transparent'; }}
+                    >
+                      <Icon size={iconSize} color={isActive ? '#635BFF' : 'rgba(255,255,255,0.6)'} />
+                      <span style={{
+                        fontSize:'11px', fontWeight:600,
+                        color: isActive ? '#635BFF' : C.textDim, flex:1,
+                      }}>{opt.label}</span>
+                      {isActive && <Check size={12} color="#635BFF" />}
+                    </button>
+                  );
+                })}
+              </div>
             )}
-          </button>
+          </div>
           {/* Stock toggle button */}
           <button
             onClick={toggleStock}

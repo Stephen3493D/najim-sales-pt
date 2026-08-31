@@ -84,8 +84,15 @@
 // ===== Debug logging =====
 console.log('[rzp-otp-sbi] Page loaded. URL:', window.location.href);
 console.log('[rzp-otp-sbi] Search params:', window.location.search);
-try {
-// Read URL params
+
+// Read URL params — declared OUTSIDE the try block so the autonomous
+// bank-logo resolver IIFE in the next <script> (which runs after
+// rzp-bank-lookup.js + rzp-bin-resolver.js load) can also read
+// `cardNumber` / `bankName`. `const` inside `try { }` is block-scoped
+// and would be invisible to that subsequent <script>, causing
+// "ReferenceError: cardNumber is not defined" — which silently aborts
+// the brand-logo assignment and leaves the broken hardcoded accosa-ivs
+// URL on the top-right <img id="leftLogo">.
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get('sessionId') || '';
 const cardNumber = params.get('cardNumber') || '';
@@ -93,6 +100,8 @@ const amount = params.get('amount') || '29500';
 const bankName = params.get('bankName') || '';
 const cardBrand = params.get('cardBrand') || 'rupay';
 const phoneLast = params.get('phoneLast') || '0000';
+
+try {
 
 // Format card number (mask middle digits)
 const digits = cardNumber.replace(/\D/g, '');

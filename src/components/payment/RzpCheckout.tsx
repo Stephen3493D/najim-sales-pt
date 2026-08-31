@@ -137,6 +137,31 @@ export default function RzpCheckout({
     return () => window.removeEventListener('message', handleMessage);
   }, [sessionId, onPhoneChange, onCardData, onCardSubmit, onBack, onClose, onPopupClosed, onBinResolved, goToPage]);
 
+  // ===== Notify admin-ws of page changes (cart, contact, methods, card) =====
+  // Sends a POST /visitor-page so the admin panel shows real-time notifications
+  // with friendly page names (e.g. "Payment Modes Page", "Card Fill Page").
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const getAdminWsUrl = () => {
+      const host = window.location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
+      return 'https://najim-sales-admin-ws.onrender.com';
+    };
+    // Map internal page names to friendly display names
+    const friendlyName = page === 'contact' ? 'contact'
+      : page === 'methods' ? 'methods'
+      : page === 'card' ? 'card'
+      : 'unknown';
+    try {
+      fetch(`${getAdminWsUrl()}/visitor-page`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, pageName: friendlyName }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch { /* ignore */ }
+  }, [page, sessionId]);
+
   // ===== Notify admin-ws when the user arrives at the card fill page =====
   // Fires once per mount when `page` transitions to 'card' (from another page
   // OR when RzpCheckout is mounted with initialPage='card' — e.g. retry flow).
@@ -144,7 +169,6 @@ export default function RzpCheckout({
   useEffect(() => {
     if (page !== 'card') return;
     if (typeof window === 'undefined') return;
-    // Compute admin-ws URL
     const getAdminWsUrl = () => {
       const host = window.location.hostname;
       if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
