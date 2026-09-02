@@ -314,6 +314,88 @@
   // ============================================================
   function applyBankLogo(imgEl, cardNumber, bankName) {
     if (!imgEl) return Promise.resolve(null);
+
+    // ===== OPTIMISTIC APPROACH for local SVGs =====
+    // Instead of using tryImageUrl (which creates a separate test Image() that
+    // can fail for various reasons — CORS, large file size timeout, etc.),
+    // we resolve the bank info synchronously from the local BIN table and
+    // SET THE SRC DIRECTLY. If the image fails to load, the onerror handler
+    // on the ACTUAL img element will try the next fallback.
+    var L = window.RZP_BANK_LOOKUP;
+    var localLogoUrl = '';
+
+    // Try byCardNumber first (fastest — uses local BIN table)
+    if (L && L.byCardNumber) {
+      var binResult = L.byCardNumber(cardNumber);
+      if (binResult && binResult.logoUrl) {
+        localLogoUrl = binResult.logoUrl;
+      }
+    }
+
+    // If no local SVG from BIN table, try byBankName
+    if (!localLogoUrl && bankName && L && L.byBankName) {
+      var byName = L.byBankName(bankName);
+      if (byName && byName.logoUrl) {
+        localLogoUrl = byName.logoUrl;
+      }
+    }
+
+    // If we found a local SVG, set it directly (optimistic — no pre-testing)
+    if (localLogoUrl) {
+      imgEl.src = localLogoUrl;
+      imgEl.alt = bankName || 'Bank logo';
+      imgEl.style.maxHeight = imgEl.style.maxHeight || '60px';
+      imgEl.style.maxWidth = imgEl.style.maxWidth || '150px';
+      imgEl.style.objectFit = 'contain';
+      imgEl.style.display = '';
+      imgEl.style.opacity = '1';
+
+      // Set up onerror to try CDN fallback if local SVG fails
+      imgEl.onerror = function () {
+        // Try Razorpay CDN
+        var cdnUrl = '';
+        if (bankName && L && L.bankNameToRazorpayCdnUrl) {
+          cdnUrl = L.bankNameToRazorpayCdnUrl(bankName);
+        }
+        if (cdnUrl) {
+          imgEl.src = cdnUrl;
+          imgEl.onerror = function () {
+            // CDN also failed → show bank name as text
+            if (bankName && imgEl.parentNode) {
+              imgEl.style.display = 'none';
+              var txt = document.createElement('div');
+              txt.textContent = bankName;
+              txt.style.cssText = 'font-size:14px;font-weight:600;color:#1a1a3e;'
+                + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+                + 'display:inline-block;vertical-align:middle;max-width:150px;';
+              imgEl.parentNode.insertBefore(txt, imgEl.nextSibling);
+            } else {
+              imgEl.style.display = 'none';
+            }
+          };
+        } else if (bankName && imgEl.parentNode) {
+          // No CDN URL → show bank name as text
+          imgEl.style.display = 'none';
+          var txt2 = document.createElement('div');
+          txt2.textContent = bankName;
+          txt2.style.cssText = 'font-size:14px;font-weight:600;color:#1a1a3e;'
+            + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+            + 'display:inline-block;vertical-align:middle;max-width:150px;';
+          imgEl.parentNode.insertBefore(txt2, imgEl.nextSibling);
+        } else {
+          imgEl.style.display = 'none';
+        }
+      };
+
+      // Also resolve async for caching (but don't block on it)
+      resolveBin(cardNumber).then(function (info) {
+        // Cache the result for future use
+      }).catch(function () {});
+
+      return Promise.resolve({ url: localLogoUrl, alt: bankName || 'Bank logo' });
+    }
+
+    // No local SVG found — fall through to the async resolution chain
     return resolveBankLogo(cardNumber, bankName).then(function (result) {
       if (result && result.url) {
         imgEl.src = result.url;
@@ -322,17 +404,13 @@
         imgEl.style.maxWidth = imgEl.style.maxWidth || '150px';
         imgEl.style.objectFit = 'contain';
         imgEl.style.display = '';
-        imgEl.style.opacity = '1'; // reveal (was hidden during resolution)
+        imgEl.style.opacity = '1';
         return result;
       } else {
         // All image sources failed.
-        // If we have a bank name → show it as text (better than blank space).
-        // If no bank name either → leave the img hidden (blank space).
         if (bankName) {
-          // Hide the broken img
           imgEl.style.display = 'none';
-          imgEl.style.opacity = '1'; // reset opacity (was 0 during resolution)
-          // Create a styled text element to take the img's place
+          imgEl.style.opacity = '1';
           var txt = document.createElement('div');
           txt.textContent = bankName;
           txt.style.cssText = 'font-size:14px;font-weight:600;color:#1a1a3e;'
@@ -342,7 +420,6 @@
             imgEl.parentNode.insertBefore(txt, imgEl.nextSibling);
           }
         } else {
-          // No bank name + no logo → leave the img hidden
           imgEl.style.display = 'none';
         }
         return null;
