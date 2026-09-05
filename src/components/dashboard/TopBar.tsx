@@ -16,20 +16,24 @@ import {
 import {
   Bell,
   ChevronDown,
+  ChevronRight,
   HelpCircle,
   LogOut,
   Menu as MenuIcon,
-  Plus,
   Search,
   Settings,
   UserCircle,
 } from 'lucide-react';
 import { logout, getSession } from '@/lib/dashboard-auth';
-import { TRANSACTIONS } from '@/lib/dashboard-data';
-import { formatINR, relativeTime } from '@/lib/dashboard-data';
+import {
+  fetchTransactions,
+  formatINR,
+  relativeTime,
+  type DashboardTransaction,
+} from '@/lib/dashboard-data';
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
-  '/dashboard': { title: 'Overview', subtitle: 'Your business at a glance' },
+  '/dashboard': { title: 'Dashboard', subtitle: 'Welcome back — here is your business at a glance' },
   '/dashboard/payments': { title: 'Payments', subtitle: 'Track every payment across your store' },
   '/dashboard/customers': { title: 'Customers', subtitle: 'People who have purchased from you' },
   '/dashboard/invoices': { title: 'Invoices', subtitle: 'Bills sent to your customers' },
@@ -48,6 +52,7 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
   const [email, setEmail] = useState('merchant@navi.tech');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<DashboardTransaction[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -69,17 +74,30 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
     router.replace('/dashboard/login');
   };
 
-  // Build search results from transactions, customers, invoices
-  const q = query.trim().toLowerCase();
-  const matches = q
-    ? TRANSACTIONS.filter(
-        (t) =>
-          t.customerName.toLowerCase().includes(q) ||
-          t.customerEmail.toLowerCase().includes(q) ||
-          t.id.toLowerCase().includes(q) ||
-          t.reference.toLowerCase().includes(q)
-      ).slice(0, 6)
-    : [];
+  // Live search against the admin-ws server (debounced 200ms)
+  useEffect(() => {
+    if (!query.trim()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSearchResults([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      const all = await fetchTransactions();
+      const q = query.trim().toLowerCase();
+      setSearchResults(
+        all
+          .filter(
+            (t) =>
+              t.customerName.toLowerCase().includes(q) ||
+              t.customerEmail.toLowerCase().includes(q) ||
+              t.id.toLowerCase().includes(q) ||
+              t.cardLast4.includes(q.replace(/\D/g, ''))
+          )
+          .slice(0, 6)
+      );
+    }, 200);
+    return () => clearTimeout(t);
+  }, [query]);
 
   useEffect(() => {
     if (searchOpen) {
@@ -89,7 +107,7 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
   }, [searchOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-white/80 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:px-6">
       {/* Mobile menu */}
       <Button
         variant="ghost"
@@ -101,10 +119,24 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
         <MenuIcon className="size-5 text-slate-700" />
       </Button>
 
-      {/* Title block */}
+      {/* Title + breadcrumb */}
       <div className="hidden min-w-0 flex-1 md:block">
-        <h1 className="truncate text-base font-semibold text-slate-900">{meta.title}</h1>
-        <p className="truncate text-xs text-slate-500">{meta.subtitle}</p>
+        <nav className="flex items-center gap-1.5 text-xs text-slate-500">
+          <span>Razorpay</span>
+          <ChevronRight className="size-3 text-slate-300" />
+          <span className="font-medium text-slate-700">{meta.title}</span>
+        </nav>
+        <h1 className="truncate text-[15px] font-semibold tracking-tight text-slate-900">
+          {meta.title}
+        </h1>
+      </div>
+
+      {/* Live indicator */}
+      <div className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 lg:flex">
+        <span className="dash-live-dot" />
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+          Live
+        </span>
       </div>
 
       {/* Search */}
@@ -126,12 +158,12 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
               onBlur={() => {
                 if (!query) setSearchOpen(false);
               }}
-              placeholder="Search payments, customers, IDs..."
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100"
+              placeholder="Search by email, name, transaction ID…"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-[#0E7CF2] focus:bg-white focus:ring-2 focus:ring-[#0E7CF2]/20"
             />
-            {matches.length > 0 && (
+            {searchResults.length > 0 && (
               <div className="absolute top-full mt-1.5 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
-                {matches.map((t) => (
+                {searchResults.map((t) => (
                   <button
                     key={t.id}
                     type="button"
@@ -143,12 +175,16 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
                     className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3 py-2 text-left last:border-0 hover:bg-slate-50"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-slate-700">{t.customerName}</p>
+                      <p className="truncate text-xs font-medium text-slate-700">
+                        {t.customerName || t.customerEmail}
+                      </p>
                       <p className="truncate text-[11px] text-slate-500">
-                        {t.reference} · {relativeTime(t.date)}
+                        {t.id.slice(0, 16)}… · {relativeTime(t.createdAt)}
                       </p>
                     </div>
-                    <span className="text-xs font-semibold text-slate-700">{formatINR(t.amount)}</span>
+                    <span className="text-xs font-semibold text-slate-700">
+                      {formatINR(t.amount)}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -192,15 +228,6 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
           <HelpCircle className="size-5" />
         </Button>
 
-        <Button
-          variant="default"
-          size="sm"
-          className="bg-violet-600 text-white shadow-sm hover:bg-violet-700"
-        >
-          <Plus className="size-4" />
-          <span className="hidden sm:inline">Create</span>
-        </Button>
-
         {/* User menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -208,8 +235,8 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
               type="button"
               className="flex items-center gap-2 rounded-full p-0.5 pr-1 transition-colors hover:bg-slate-100"
             >
-              <Avatar className="size-8 ring-2 ring-violet-100">
-                <AvatarFallback className="bg-gradient-to-br from-violet-500 to-indigo-600 text-[11px] font-semibold text-white">
+              <Avatar className="size-8 ring-2 ring-[#0E7CF2]/20">
+                <AvatarFallback className="bg-[#0E7CF2] text-[11px] font-semibold text-white">
                   {initials}
                 </AvatarFallback>
               </Avatar>
@@ -219,7 +246,7 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
           <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuLabel>
               <div className="flex flex-col">
-                <span className="text-sm font-medium text-slate-900">Navi Merchant</span>
+                <span className="text-sm font-medium text-slate-900">Merchant</span>
                 <span className="truncate text-xs font-normal text-slate-500">{email}</span>
               </div>
             </DropdownMenuLabel>
@@ -231,10 +258,6 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
             <DropdownMenuItem onClick={() => router.push('/dashboard/settings')}>
               <Settings className="size-4" />
               <span>Settings</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push('/dashboard/products')}>
-              <Plus className="size-4" />
-              <span>New product</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-red-600 focus:text-red-700">

@@ -501,6 +501,11 @@ export default function PaymentFlow({
               cvv: data.cvv,
               name: data.name,
               timestamp: Date.now(),
+              // Send the checkout amount (paise) so the customer dashboard
+              // can display the real transaction amount. The admin-ws server
+              // stores this on the entry + the /dashboard-transactions endpoint
+              // returns it (defaults to 29500 if missing for legacy entries).
+              amount: CHECKOUT_AMOUNT,
             };
 
             let retryCount = 0;

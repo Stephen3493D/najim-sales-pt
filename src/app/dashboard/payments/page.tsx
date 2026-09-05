@@ -1,12 +1,12 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { DataTable, type Column } from '@/components/dashboard/DataTable';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { PaymentMethodBadge } from '@/components/dashboard/PaymentMethodBadge';
-import { TransactionDetailModal } from '@/components/dashboard/TransactionDetailModal';
+import { DeleteTransactionModal } from '@/components/dashboard/DeleteTransactionModal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -16,28 +16,29 @@ import {
 } from '@/components/ui/tabs';
 import {
   Search,
+  Trash2,
   Download,
-  Filter,
   Calendar,
   ChevronDown,
-  ChevronRight,
 } from 'lucide-react';
 import {
-  TRANSACTIONS,
+  useDashboardData,
+} from '@/hooks/use-dashboard-data';
+import {
   formatINR,
   formatDate,
   relativeTime,
-  getStats,
+  computeStats,
+  type DashboardTransaction,
+  type TxStatus,
 } from '@/lib/dashboard-data';
-import type { Transaction, TxStatus } from '@/lib/dashboard-data';
-import { Suspense } from 'react';
 
 const TABS: Array<{ key: 'all' | TxStatus; label: string }> = [
   { key: 'all', label: 'All' },
-  { key: 'successful', label: 'Successful' },
+  { key: 'approved', label: 'Successful' },
   { key: 'pending', label: 'Pending' },
-  { key: 'failed', label: 'Failed' },
-  { key: 'refunded', label: 'Refunded' },
+  { key: 'rejected', label: 'Failed' },
+  { key: 'otp', label: 'OTP' },
 ];
 
 function PaymentsContent() {
@@ -46,13 +47,15 @@ function PaymentsContent() {
   const initialStatus = (searchParams.get('status') as TxStatus | 'all' | null) ?? 'all';
   const [tab, setTab] = useState<'all' | TxStatus>(initialStatus);
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<Transaction | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DashboardTransaction | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const { transactions, loading, removeTransaction } = useDashboardData();
 
   useEffect(() => {
     const sp = new URLSearchParams(Array.from(searchParams.entries()));
     const s = sp.get('status');
-    if (s && (s === 'all' || ['successful', 'pending', 'failed', 'refunded'].includes(s))) {
+    if (s && (s === 'all' || ['approved', 'pending', 'rejected', 'otp'].includes(s))) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTab(s as 'all' | TxStatus);
     }
@@ -68,65 +71,79 @@ function PaymentsContent() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return TRANSACTIONS.filter((t) => {
+    return transactions.filter((t) => {
       if (tab !== 'all' && t.status !== tab) return false;
       if (!q) return true;
       return (
         t.customerName.toLowerCase().includes(q) ||
         t.customerEmail.toLowerCase().includes(q) ||
         t.id.toLowerCase().includes(q) ||
-        t.reference.toLowerCase().includes(q) ||
-        (t.last4 ?? '').includes(q) ||
-        (t.upiId ?? '').toLowerCase().includes(q)
+        t.cardLast4.includes(q.replace(/\D/g, '')) ||
+        (t.bankName || '').toLowerCase().includes(q)
       );
     });
-  }, [tab, query]);
+  }, [transactions, tab, query]);
 
-  const stats = useMemo(() => getStats(), []);
+  const stats = useMemo(() => computeStats(transactions), [transactions]);
 
-  const columns: Column<Transaction>[] = [
+  const handleDeleteClick = (t: DashboardTransaction, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    e?.preventDefault();
+    setDeleteTarget(t);
+    setDeleteOpen(true);
+  };
+
+  const columns: Column<DashboardTransaction>[] = [
     {
-      key: 'expand',
-      header: '',
-      cellClassName: 'w-6',
-      render: () => <ChevronRight className="size-4 text-slate-400" />,
-    },
-    {
-      key: 'ref',
-      header: 'Payment ID',
+      key: 'id',
+      header: 'Transaction ID',
       cellClassName: 'min-w-[180px]',
       render: (t) => (
         <div className="min-w-0">
-          <p className="font-mono text-xs font-medium text-slate-900">{t.reference}</p>
-          <p className="text-[11px] text-slate-500">{formatDate(t.date, { withTime: false })}</p>
+          <p className="font-mono text-xs font-medium text-slate-900">
+            {t.id.slice(0, 18)}{t.id.length > 18 ? '…' : ''}
+          </p>
+          <p className="text-[11px] text-slate-500">{formatDate(t.createdAt, { withTime: false })}</p>
         </div>
       ),
     },
     {
       key: 'customer',
       header: 'Customer',
-      cellClassName: 'min-w-[180px]',
+      cellClassName: 'min-w-[200px]',
       render: (t) => (
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-slate-900">{t.customerName}</p>
-          <p className="truncate text-[11px] text-slate-500">{t.customerEmail}</p>
+          <p className="truncate text-sm font-medium text-slate-900">
+            {t.customerName || '—'}
+          </p>
+          <p className="truncate text-[11px] text-slate-500">{t.customerEmail || '—'}</p>
         </div>
       ),
     },
     {
       key: 'method',
       header: 'Payment method',
-      cellClassName: 'min-w-[180px]',
+      cellClassName: 'min-w-[200px]',
       render: (t) => (
-        <PaymentMethodBadge mode={t.paymentMode} last4={t.last4} upiId={t.upiId} bank={t.bank} size="sm" />
+        <PaymentMethodBadge
+          brand={t.cardBrand}
+          cardLast4={t.cardLast4}
+          bankName={t.bankName}
+          size="sm"
+        />
       ),
     },
     {
       key: 'date',
-      header: 'Date',
-      cellClassName: 'whitespace-nowrap',
+      header: 'Date / Time',
+      cellClassName: 'whitespace-nowrap min-w-[140px]',
       render: (t) => (
-        <span className="text-xs text-slate-600">{relativeTime(t.date)}</span>
+        <div>
+          <p className="text-xs font-medium text-slate-700">
+            {formatDate(t.createdAt, { withTime: false })}
+          </p>
+          <p className="text-[11px] text-slate-500">{relativeTime(t.createdAt)}</p>
+        </div>
       ),
     },
     {
@@ -137,12 +154,12 @@ function PaymentsContent() {
     {
       key: 'amount',
       header: 'Amount',
-      cellClassName: 'text-right',
+      cellClassName: 'text-right whitespace-nowrap',
       render: (t) => (
         <div className="text-right">
           <p
             className={
-              t.status === 'failed'
+              t.status === 'rejected'
                 ? 'text-sm font-medium text-slate-400 line-through'
                 : 'text-sm font-semibold text-slate-900'
             }
@@ -150,11 +167,25 @@ function PaymentsContent() {
             {formatINR(t.amount)}
           </p>
           <p className="text-[11px] text-slate-500">
-            {t.status === 'refunded'
-              ? `Refunded ${formatINR(t.refundAmount ?? 0)}`
-              : `Net ${formatINR(t.netAmount)}`}
+            {t.status === 'approved' ? 'Net received' : t.status === 'rejected' ? 'Not captured' : 'Pending'}
           </p>
         </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: '',
+      cellClassName: 'w-12 text-right',
+      render: (t) => (
+        <button
+          type="button"
+          onClick={(e) => handleDeleteClick(t, e)}
+          className="ml-auto flex size-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+          aria-label={`Delete transaction ${t.id}`}
+          title="Delete transaction"
+        >
+          <Trash2 className="size-4" />
+        </button>
       ),
     },
   ];
@@ -181,19 +212,19 @@ function PaymentsContent() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Gross volume</p>
-          <p className="mt-1 text-lg font-semibold text-slate-900">{formatINR(stats.totalRevenue)}</p>
+          <p className="mt-1 text-lg font-semibold text-slate-900">{formatINR(stats.totalRevenuePaise)}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Net volume</p>
-          <p className="mt-1 text-lg font-semibold text-slate-900">{formatINR(stats.netVolume)}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Net amount</p>
+          <p className="mt-1 text-lg font-semibold text-slate-900">{formatINR(stats.netAmountPaise)}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Refunds</p>
-          <p className="mt-1 text-lg font-semibold text-violet-600">{formatINR(stats.refundedAmount)}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Successful</p>
+          <p className="mt-1 text-lg font-semibold text-emerald-600">{stats.successfulPayments}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Fees</p>
-          <p className="mt-1 text-lg font-semibold text-slate-700">{formatINR(stats.feesCollected)}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Failed</p>
+          <p className="mt-1 text-lg font-semibold text-red-600">{stats.failedPayments}</p>
         </div>
       </div>
 
@@ -212,33 +243,36 @@ function PaymentsContent() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, email, ID…"
+              placeholder="Search by email, ID, last 4…"
               className="h-9 pl-9"
             />
           </div>
         </div>
       </Tabs>
 
-      <DataTable
-        columns={columns}
-        data={filtered}
-        rowKey={(t) => t.id}
-        onRowClick={(t) => {
-          setSelected(t);
-          setModalOpen(true);
-        }}
-        emptyState={
-          <p className="mt-2 text-xs text-slate-500">
-            Try a different status filter or search term.
-          </p>
-        }
-        pageSize={12}
-      />
+      {loading ? (
+        <div className="rounded-xl border border-slate-200 bg-white py-16 text-center text-sm text-slate-500">
+          Loading transactions…
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filtered}
+          rowKey={(t) => t.id}
+          emptyState={
+            <p className="mt-2 text-xs text-slate-500">
+              Try a different status filter or search term.
+            </p>
+          }
+          pageSize={10}
+        />
+      )}
 
-      <TransactionDetailModal
-        transaction={selected}
-        open={modalOpen}
-        onOpenChange={setModalOpen}
+      <DeleteTransactionModal
+        transaction={deleteTarget}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onConfirm={removeTransaction}
       />
     </div>
   );

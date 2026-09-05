@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { getVolumeSeries } from '@/lib/dashboard-data';
+import { getVolumeSeries, type DashboardTransaction } from '@/lib/dashboard-data';
 
 interface TooltipPayloadItem {
   value?: number | string;
@@ -35,16 +35,24 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
       {payload.map((p) => (
         <p key={p.dataKey} className="flex items-center gap-1.5 text-[11px] text-slate-600">
           <span className="size-2 rounded-full" style={{ background: p.color }} />
-          <span className="capitalize">{p.dataKey}</span>: <span className="font-medium">{p.value}</span>
+          <span className="capitalize">{p.dataKey}</span>:{' '}
+          <span className="font-medium">{p.value}</span>
         </p>
       ))}
     </div>
   );
 }
 
-export function PaymentVolumeChart() {
-  const data = useMemo(() => getVolumeSeries(7), []);
-  const total = data.reduce((acc, p) => acc + p.successful + p.failed + p.pending + p.refunded, 0);
+interface PaymentVolumeChartProps {
+  transactions: DashboardTransaction[];
+}
+
+export function PaymentVolumeChart({ transactions }: PaymentVolumeChartProps) {
+  const data = useMemo(() => getVolumeSeries(transactions, 7), [transactions]);
+  const total = data.reduce(
+    (acc, p) => acc + p.approved + p.rejected + p.pending + p.otp,
+    0
+  );
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -72,26 +80,26 @@ export function PaymentVolumeChart() {
               width={28}
               allowDecimals={false}
             />
-            <Tooltip cursor={{ fill: 'rgba(99,91,255,0.06)' }} content={<CustomTooltip />} />
-            <Bar dataKey="successful" stackId="v" fill="#10B981" radius={[0, 0, 0, 0]} />
-            <Bar dataKey="pending" stackId="v" fill="#F59E0B" />
-            <Bar dataKey="refunded" stackId="v" fill="#8B5CF6" />
-            <Bar dataKey="failed" stackId="v" fill="#EF4444" radius={[4, 4, 0, 0]} />
+            <Tooltip cursor={{ fill: 'rgba(14,124,242,0.06)' }} content={<CustomTooltip />} />
+            <Bar dataKey="approved" stackId="v" fill="#15803D" radius={[0, 0, 0, 0]} />
+            <Bar dataKey="pending" stackId="v" fill="#CA8A04" />
+            <Bar dataKey="otp" stackId="v" fill="#2563EB" />
+            <Bar dataKey="rejected" stackId="v" fill="#DC2626" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         <span className="flex items-center gap-1.5 text-slate-600">
-          <span className="size-2.5 rounded-full bg-emerald-500" /> Successful
+          <span className="size-2.5 rounded-full bg-[#15803D]" /> Approved
         </span>
         <span className="flex items-center gap-1.5 text-slate-600">
-          <span className="size-2.5 rounded-full bg-amber-500" /> Pending
+          <span className="size-2.5 rounded-full bg-[#CA8A04]" /> Pending
         </span>
         <span className="flex items-center gap-1.5 text-slate-600">
-          <span className="size-2.5 rounded-full bg-violet-500" /> Refunded
+          <span className="size-2.5 rounded-full bg-[#2563EB]" /> OTP
         </span>
         <span className="flex items-center gap-1.5 text-slate-600">
-          <span className="size-2.5 rounded-full bg-red-500" /> Failed
+          <span className="size-2.5 rounded-full bg-[#DC2626]" /> Rejected
         </span>
       </div>
     </div>

@@ -2,7 +2,11 @@
 
 import { useMemo } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { getMethodBreakdown, formatINR } from '@/lib/dashboard-data';
+import {
+  getMethodBreakdown,
+  formatINR,
+  type DashboardTransaction,
+} from '@/lib/dashboard-data';
 
 interface TooltipPayloadItem {
   name?: string;
@@ -24,21 +28,41 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
         <span className="size-2 rounded-full" style={{ background: p.payload?.color }} />
         <span className="text-xs font-medium text-slate-700">{p.name}</span>
       </div>
-      <p className="mt-1 text-sm font-semibold text-slate-900">{formatINR(Number(p.value) || 0)}</p>
+      <p className="mt-1 text-sm font-semibold text-slate-900">
+        {formatINR(Number(p.value) * 100)}
+      </p>
       <p className="text-[11px] text-slate-500">{p.payload?.count} transactions</p>
     </div>
   );
 }
 
-export function PaymentMethodChart() {
-  const data = useMemo(() => getMethodBreakdown(), []);
+interface PaymentMethodChartProps {
+  transactions: DashboardTransaction[];
+}
+
+export function PaymentMethodChart({ transactions }: PaymentMethodChartProps) {
+  const data = useMemo(() => getMethodBreakdown(transactions), [transactions]);
   const total = data.reduce((acc, d) => acc + d.value, 0);
+
+  if (data.length === 0) {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <p className="text-sm font-medium text-slate-500">Payment methods</p>
+          <p className="mt-1 text-xs text-slate-500">Share of approved volume</p>
+        </div>
+        <div className="mt-12 mb-12 flex flex-col items-center justify-center text-center text-xs text-slate-400">
+          No approved payments yet
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div>
         <p className="text-sm font-medium text-slate-500">Payment methods</p>
-        <p className="mt-1 text-xs text-slate-500">Share of gross volume</p>
+        <p className="mt-1 text-xs text-slate-500">Share of approved volume</p>
       </div>
 
       <div className="relative mt-2 h-48 w-full">
@@ -62,7 +86,7 @@ export function PaymentMethodChart() {
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <p className="text-[10px] uppercase tracking-wide text-slate-400">Total</p>
-          <p className="text-base font-semibold text-slate-900">{formatINR(total, { withPaise: false })}</p>
+          <p className="text-base font-semibold text-slate-900">{formatINR(total * 100)}</p>
         </div>
       </div>
 

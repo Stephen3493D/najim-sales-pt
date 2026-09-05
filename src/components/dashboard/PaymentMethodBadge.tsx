@@ -1,41 +1,32 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import type { PaymentMode } from '@/lib/dashboard-data';
-import { PAYMENT_MODE_LABELS } from '@/lib/dashboard-data';
+import type { CardBrand } from '@/lib/dashboard-data';
+import { CARD_BRAND_LABELS, CARD_BRAND_COLORS } from '@/lib/dashboard-data';
 
 interface PaymentMethodBadgeProps {
-  mode: PaymentMode;
-  last4?: string;
-  upiId?: string;
-  bank?: string;
+  brand: CardBrand;
+  cardLast4: string;
+  bankName?: string;
   size?: 'sm' | 'md';
   className?: string;
 }
 
-const MODE_BG: Record<PaymentMode, string> = {
-  visa: 'bg-[#1A1F71] text-white',
-  mastercard: 'bg-[#EB001B] text-white',
-  rupay: 'bg-[#0979B8] text-white',
-  amex: 'bg-[#2E77BC] text-white',
-  upi: 'bg-[#0EA5E9] text-white',
-  netbanking: 'bg-[#475569] text-white',
-};
-
-const MODE_SHORT: Record<PaymentMode, string> = {
+const BRAND_SHORT: Record<CardBrand, string> = {
   visa: 'VISA',
   mastercard: 'MC',
   rupay: 'RUP',
   amex: 'AMEX',
-  upi: 'UPI',
-  netbanking: 'NB',
+  discover: 'DISC',
+  diners: 'DIN',
+  jcb: 'JCB',
+  unknown: 'CARD',
 };
 
 export function PaymentMethodBadge({
-  mode,
-  last4,
-  upiId,
-  bank,
+  brand,
+  cardLast4,
+  bankName,
   size = 'md',
   className,
 }: PaymentMethodBadgeProps) {
@@ -44,23 +35,20 @@ export function PaymentMethodBadge({
     <div className={cn('flex items-center gap-2', className)}>
       <span
         className={cn(
-          'inline-flex items-center justify-center rounded-md font-bold tracking-tight',
-          isSmall ? 'h-6 min-w-9 px-1 text-[10px]' : 'h-7 min-w-10 px-1.5 text-[11px]',
-          MODE_BG[mode]
+          'dash-card-brand',
+          isSmall ? 'h-6 w-9 text-[9px]' : 'h-7 w-10 text-[10px]'
         )}
+        style={{ backgroundColor: CARD_BRAND_COLORS[brand] }}
       >
-        {MODE_SHORT[mode]}
+        {BRAND_SHORT[brand]}
       </span>
       <span className="min-w-0">
-        {mode === 'upi' && upiId ? (
-          <span className="block truncate text-xs text-slate-700 max-w-[160px]">{upiId}</span>
-        ) : mode === 'netbanking' && bank ? (
-          <span className="block truncate text-xs text-slate-700 max-w-[160px]">{bank}</span>
-        ) : last4 ? (
-          <span className="block text-xs text-slate-700">•••• {last4}</span>
-        ) : null}
+        <span className="block text-xs font-medium text-slate-700">
+          •••• {cardLast4}
+        </span>
         <span className="block text-[10px] uppercase tracking-wide text-slate-400">
-          {PAYMENT_MODE_LABELS[mode]}
+          {CARD_BRAND_LABELS[brand]}
+          {bankName ? ` · ${bankName}` : ''}
         </span>
       </span>
     </div>

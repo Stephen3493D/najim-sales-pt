@@ -10,7 +10,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { getRevenueSeries, formatINR } from '@/lib/dashboard-data';
+import {
+  getRevenueSeries,
+  formatINR,
+  type DashboardTransaction,
+} from '@/lib/dashboard-data';
 import { cn } from '@/lib/utils';
 
 interface TooltipPayloadItem {
@@ -31,13 +35,10 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-xl">
       <p className="text-[11px] font-medium text-slate-500">{label}</p>
       <p className="mt-1 text-sm font-semibold text-slate-900">
-        {formatINR(Number(find('revenue')) || 0)}
+        {formatINR(Number(find('revenue')) * 100 /* rupees→paise for formatINR */)}
       </p>
       <p className="text-[11px] text-slate-500">
-        Refunds: {formatINR(Number(find('refunds')) || 0)}
-      </p>
-      <p className="text-[11px] text-emerald-600">
-        Net: {formatINR(Number(find('net')) || 0)}
+        {Number(find('count')) || 0} transactions
       </p>
     </div>
   );
@@ -49,13 +50,17 @@ const RANGES: Array<{ key: '7d' | '30d' | '90d'; label: string; days: number }> 
   { key: '90d', label: '90 days', days: 90 },
 ];
 
-export function RevenueChart() {
+interface RevenueChartProps {
+  transactions: DashboardTransaction[];
+}
+
+export function RevenueChart({ transactions }: RevenueChartProps) {
   const [range, setRange] = useState<'7d' | '30d' | '90d'>('30d');
   const days = RANGES.find((r) => r.key === range)!.days;
-  const data = useMemo(() => getRevenueSeries(days), [days]);
+  const data = useMemo(() => getRevenueSeries(transactions, days), [transactions, days]);
 
   const total = data.reduce((acc, p) => acc + p.revenue, 0);
-  const refundsTotal = data.reduce((acc, p) => acc + p.refunds, 0);
+  const totalCount = data.reduce((acc, p) => acc + p.count, 0);
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -63,11 +68,10 @@ export function RevenueChart() {
         <div>
           <p className="text-sm font-medium text-slate-500">Gross volume</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            {formatINR(total)}
+            {formatINR(total * 100)}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Refunds: <span className="text-red-600">{formatINR(refundsTotal)}</span> · Net{' '}
-            <span className="text-emerald-600">{formatINR(total - refundsTotal)}</span>
+            {totalCount} approved payments · {days}-day window
           </p>
         </div>
         <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
@@ -94,12 +98,8 @@ export function RevenueChart() {
           <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="revGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#635BFF" stopOpacity={0.32} />
-                <stop offset="100%" stopColor="#635BFF" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="netGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00B894" stopOpacity={0.22} />
-                <stop offset="100%" stopColor="#00B894" stopOpacity={0} />
+                <stop offset="0%" stopColor="#0E7CF2" stopOpacity={0.32} />
+                <stop offset="100%" stopColor="#0E7CF2" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -121,17 +121,9 @@ export function RevenueChart() {
             <Area
               type="monotone"
               dataKey="revenue"
-              stroke="#635BFF"
+              stroke="#0E7CF2"
               strokeWidth={2}
               fill="url(#revGradient)"
-            />
-            <Area
-              type="monotone"
-              dataKey="net"
-              stroke="#00B894"
-              strokeWidth={1.5}
-              strokeDasharray="4 4"
-              fill="url(#netGradient)"
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -139,10 +131,7 @@ export function RevenueChart() {
 
       <div className="mt-3 flex items-center gap-4 text-xs">
         <span className="flex items-center gap-1.5 text-slate-600">
-          <span className="size-2.5 rounded-full bg-[#635BFF]" /> Gross volume
-        </span>
-        <span className="flex items-center gap-1.5 text-slate-600">
-          <span className="size-2.5 rounded-full bg-[#00B894]" /> Net revenue
+          <span className="size-2.5 rounded-full bg-[#0E7CF2]" /> Revenue (₹)
         </span>
       </div>
     </div>

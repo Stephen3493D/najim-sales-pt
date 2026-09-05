@@ -6,17 +6,17 @@ import { Sidebar } from '@/components/dashboard/Sidebar';
 import { TopBar } from '@/components/dashboard/TopBar';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { isAuthenticated, loginWithToken, isValidTokenFormat } from '@/lib/dashboard-auth';
-import { ShieldCheck, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 /**
  * Dashboard layout
  * ------------------------------------------------------------------
  * - Applies to all /dashboard/* routes
  * - Skips the auth gate + sidebar on /dashboard/login (renders children raw)
- * - Auth check happens client-side using localStorage (mock auth)
+ * - Auth check happens client-side using localStorage
  * - Supports HASHED URL LOGIN: visiting /dashboard?s=<50-char-token> auto-logs
  *   the user in (validates token format + creates session)
- * - Wraps everything in `.dashboard-shell` to apply the light theme override
+ * - Wraps everything in `.dashboard-shell` to apply the Razorpay theme override
  *
  * NOTE: The layout is split into DashboardLayout (outer, with Suspense) +
  * DashboardLayoutInner (inner, uses useSearchParams) because Next.js 16
@@ -29,17 +29,19 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense fallback={
-      <div className="dashboard-shell flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg shadow-violet-500/20">
-            <ShieldCheck className="size-6 text-white" />
+    <Suspense
+      fallback={
+        <div className="dashboard-shell flex min-h-screen items-center justify-center bg-slate-50">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="flex size-12 items-center justify-center rounded-xl bg-[#0E7CF2] shadow-lg shadow-[#0E7CF2]/20">
+              <RazorpayMark className="size-6 text-white" />
+            </div>
+            <p className="text-sm font-medium text-slate-600">Loading your dashboard…</p>
+            <Loader2 className="size-4 animate-spin text-[#0E7CF2]" />
           </div>
-          <p className="text-sm font-medium text-slate-600">Loading your dashboard…</p>
-          <Loader2 className="size-4 animate-spin text-violet-500" />
         </div>
-      </div>
-    }>
+      }
+    >
       <DashboardLayoutInner>{children}</DashboardLayoutInner>
     </Suspense>
   );
@@ -66,21 +68,15 @@ function DashboardLayoutInner({
     }
 
     // ===== HASHED URL LOGIN =====
-    // Check for ?s=<token> URL param — if present + valid format, auto-login
     const urlToken = searchParams.get('s');
     if (urlToken && isValidTokenFormat(urlToken)) {
       const result = loginWithToken(urlToken);
       if (result.ok) {
-        // Token is valid — clean the URL (remove ?s= param) for security
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setAuthChecked(true);
-        // Replace URL to remove the token (so it's not visible in address bar
-        // after login — but the session is already stored in localStorage)
         const cleanUrl = window.location.pathname;
         window.history.replaceState(null, '', cleanUrl);
         return;
       }
-      // Token invalid — fall through to auth check + redirect to login
     }
 
     // Standard auth check
@@ -102,11 +98,11 @@ function DashboardLayoutInner({
     return (
       <div className="dashboard-shell flex min-h-screen items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg shadow-violet-500/20">
-            <ShieldCheck className="size-6 text-white" />
+          <div className="flex size-12 items-center justify-center rounded-xl bg-[#0E7CF2] shadow-lg shadow-[#0E7CF2]/20">
+            <RazorpayMark className="size-6 text-white" />
           </div>
           <p className="text-sm font-medium text-slate-600">Loading your dashboard…</p>
-          <Loader2 className="size-4 animate-spin text-violet-500" />
+          <Loader2 className="size-4 animate-spin text-[#0E7CF2]" />
         </div>
       </div>
     );
@@ -137,5 +133,22 @@ function DashboardLayoutInner({
         </main>
       </div>
     </div>
+  );
+}
+
+/** Inline Razorpay-style mark to avoid importing Sidebar's local component. */
+function RazorpayMark({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M9 4.5H14.5C16.7091 4.5 18.5 6.29086 18.5 8.5C18.5 10.7091 16.7091 12.5 14.5 12.5H11.5L16 19.5H12.5L8 12.5V19.5H5V4.5H9Z"
+        fill="currentColor"
+      />
+    </svg>
   );
 }

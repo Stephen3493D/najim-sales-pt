@@ -79,7 +79,7 @@ export function DataTable<T>({
                 <TableHead
                   key={c.key}
                   className={cn(
-                    'h-11 px-4 text-[12px] font-semibold uppercase tracking-wide text-slate-500',
+                    'h-11 px-4 text-[11px] font-semibold uppercase tracking-wide text-slate-500',
                     c.className
                   )}
                 >

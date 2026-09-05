@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { use } from 'react';
 import { PageHeader } from '@/components/dashboard/PageHeader';
 import { DataTable, type Column } from '@/components/dashboard/DataTable';
@@ -14,31 +13,44 @@ import { Separator } from '@/components/ui/separator';
 import {
   ArrowLeft,
   Mail,
-  Phone,
-  MapPin,
-  Calendar,
-  Download,
   Wallet,
-  Receipt,
   ShoppingBag,
   TrendingUp,
 } from 'lucide-react';
 import {
-  getCustomerById,
-  getCustomerTransactions,
+  useDashboardData,
+} from '@/hooks/use-dashboard-data';
+import {
+  deriveCustomers,
   formatINR,
   formatDate,
   relativeTime,
+  type DashboardTransaction,
 } from '@/lib/dashboard-data';
-import type { Transaction } from '@/lib/dashboard-data';
 
 export default function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const [selected, setSelected] = useState<Transaction | null>(null);
+  const { transactions, loading } = useDashboardData();
 
-  const customer = useMemo(() => getCustomerById(id), [id]);
-  const txs = useMemo(() => (customer ? getCustomerTransactions(customer.email) : []), [customer]);
+  const customer = useMemo(
+    () => deriveCustomers(transactions).find((c) => c.id === id),
+    [transactions, id]
+  );
+  const txs = useMemo(
+    () => (customer ? transactions.filter((t) => t.customerEmail === customer.email) : []),
+    [transactions, customer]
+  );
+  const [selected, setSelected] = useState<DashboardTransaction | null>(null);
+  void selected;
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
+        Loading customer…
+      </div>
+    );
+  }
 
   if (!customer) {
     return (
@@ -51,15 +63,17 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     );
   }
 
-  const columns: Column<Transaction>[] = [
+  const columns: Column<DashboardTransaction>[] = [
     {
-      key: 'ref',
-      header: 'Payment ID',
+      key: 'id',
+      header: 'Transaction ID',
       cellClassName: 'min-w-[180px]',
       render: (t) => (
         <div>
-          <p className="font-mono text-xs font-medium text-slate-900">{t.reference}</p>
-          <p className="text-[11px] text-slate-500">{formatDate(t.date, { withTime: false })}</p>
+          <p className="font-mono text-xs font-medium text-slate-900">
+            {t.id.slice(0, 18)}{t.id.length > 18 ? '…' : ''}
+          </p>
+          <p className="text-[11px] text-slate-500">{formatDate(t.createdAt, { withTime: false })}</p>
         </div>
       ),
     },
@@ -68,13 +82,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       header: 'Method',
       cellClassName: 'min-w-[180px]',
       render: (t) => (
-        <PaymentMethodBadge mode={t.paymentMode} last4={t.last4} upiId={t.upiId} bank={t.bank} size="sm" />
+        <PaymentMethodBadge
+          brand={t.cardBrand}
+          cardLast4={t.cardLast4}
+          bankName={t.bankName}
+          size="sm"
+        />
       ),
-    },
-    {
-      key: 'desc',
-      header: 'Description',
-      render: (t) => <span className="text-xs text-slate-600">{t.description}</span>,
     },
     {
       key: 'status',
@@ -87,8 +101,16 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       cellClassName: 'text-right',
       render: (t) => (
         <div className="text-right">
-          <p className="text-sm font-semibold text-slate-900">{formatINR(t.amount)}</p>
-          <p className="text-[11px] text-slate-500">Net {formatINR(t.netAmount)}</p>
+          <p
+            className={
+              t.status === 'rejected'
+                ? 'text-sm font-medium text-slate-400 line-through'
+                : 'text-sm font-semibold text-slate-900'
+            }
+          >
+            {formatINR(t.amount)}
+          </p>
+          <p className="text-[11px] text-slate-500">{relativeTime(t.createdAt)}</p>
         </div>
       ),
     },
@@ -116,16 +138,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
       <PageHeader
         title={customer.name}
-        subtitle={`Customer since ${formatDate(customer.createdAt, { withTime: false })}`}
+        subtitle={`Customer since ${formatDate(customer.lastActive, { withTime: false })}`}
         actions={
-          <>
-            <Button variant="outline" size="sm" className="gap-1.5">
+          <Button variant="outline" size="sm" className="gap-1.5" asChild>
+            <a href={`mailto:${customer.email}`}>
               <Mail className="size-4" /> Email
-            </Button>
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <Download className="size-4" /> Export
-            </Button>
-          </>
+            </a>
+          </Button>
         }
       />
 
@@ -134,9 +153,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
-              <Avatar className="size-14 ring-2 ring-violet-100">
-                <AvatarFallback className="bg-gradient-to-br from-violet-500 to-indigo-600 text-base font-semibold text-white">
-                  {initials}
+              <Avatar className="size-14 ring-2 ring-[#0E7CF2]/20">
+                <AvatarFallback className="bg-[#0E7CF2] text-base font-semibold text-white">
+                  {initials || '?'}
                 </AvatarFallback>
               </Avatar>
               <div>
@@ -144,7 +163,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                 <p className="text-xs text-slate-500">{customer.id}</p>
               </div>
             </div>
-            <StatusBadge status="active" />
           </div>
 
           <Separator className="my-4" />
@@ -154,30 +172,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               <Mail className="mt-0.5 size-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
                 <p className="text-[11px] uppercase tracking-wide text-slate-500">Email</p>
-                <p className="truncate text-slate-700">{customer.email}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5 text-sm">
-              <Phone className="mt-0.5 size-4 shrink-0 text-slate-400" />
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">Phone</p>
-                <p className="text-slate-700">{customer.phone}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5 text-sm">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-slate-400" />
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">Location</p>
-                <p className="text-slate-700">
-                  {customer.city}, {customer.state}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5 text-sm">
-              <Calendar className="mt-0.5 size-4 shrink-0 text-slate-400" />
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">Last active</p>
-                <p className="text-slate-700">{relativeTime(customer.lastActive)}</p>
+                <p className="truncate text-slate-700">{customer.email || '—'}</p>
               </div>
             </div>
           </div>
@@ -190,7 +185,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               <Wallet className="size-3.5" /> Lifetime value
             </div>
             <p className="mt-1 text-xl font-semibold text-slate-900">
-              {formatINR(customer.totalSpent)}
+              {formatINR(customer.totalSpent * 100)}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -205,7 +200,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       {/* Stat strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Successful</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Approved</p>
           <p className="mt-1 text-base font-semibold text-emerald-600">{customer.successfulPayments}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -215,7 +210,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Avg order</p>
           <p className="mt-1 text-base font-semibold text-slate-900">
-            {formatINR(Math.round(customer.totalSpent / (customer.successfulPayments || 1)))}
+            {formatINR(customer.successfulPayments > 0 ? (customer.totalSpent / customer.successfulPayments) * 100 : 0)}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -236,12 +231,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <h2 className="text-sm font-semibold text-slate-900">Payment history</h2>
             <p className="text-xs text-slate-500">{txs.length} payments from this customer</p>
           </div>
-          <Link
-            href="/dashboard/payments"
-            className="inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-700"
-          >
-            <Receipt className="size-3.5" /> All payments
-          </Link>
         </div>
         <DataTable
           columns={columns}
@@ -253,11 +242,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         />
       </div>
 
-      {selected && (
-        <div className="text-xs text-slate-500">
-          Tip: click any row to view payment details. Selected: {selected.reference}
-        </div>
-      )}
+      <div className="flex items-center justify-end gap-1 text-xs text-slate-400">
+        <TrendingUp className="size-3" />
+        Real-time data · updates every 10s
+      </div>
     </div>
   );
 }

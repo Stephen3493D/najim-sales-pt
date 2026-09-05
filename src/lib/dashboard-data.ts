@@ -1,537 +1,160 @@
 /**
- * CUSTOMER DASHBOARD — MOCK DATA LAYER
+ * CUSTOMER DASHBOARD — REAL DATA LAYER
  * ------------------------------------------------------------------
- * Completely self-contained mock data for the customer-facing payment
- * dashboard. NO data from the secret admin panel is referenced here.
+ * Fetches REAL transaction data from the admin-ws server's
+ * /dashboard-transactions endpoint. No mock data — every transaction
+ * shown in the dashboard comes from /data/entries.json on the server.
  *
- * Only transaction-level (customer-visible) fields are exposed:
- *   • amount, date, status, payment mode
- *   • last 4 digits of card (NEVER full card numbers)
- *   • customer email, customer name
+ * Only CUSTOMER-SAFE fields are exposed:
+ *   • id (sessionId)         — never the full card number
+ *   • amount (paise)         — converted to rupees for display
+ *   • status                 — approved / rejected / pending / otp
+ *   • method = 'card'        — payment mode
+ *   • cardLast4              — last 4 digits only (masked rest)
+ *   • cardBrand              — visa / mastercard / rupay / amex / unknown
+ *   • customerEmail          — payer email
+ *   • customerName           — payer name
+ *   • createdAt (ms)         — transaction timestamp
+ *   • bankName?              — issuing bank (from BIN lookup)
  *
- * The data is generated deterministically at module load so that all
- * pages see the same dataset in a single render pass.
+ * NEVER exposed: CVV, expiry, full card number, IP, online status, OTP
+ * value, admin logs/commands, "seen" flag, binInfo object.
  */
 
 // ---------- Types ----------
 
-export type TxStatus = 'successful' | 'failed' | 'pending' | 'refunded';
-export type PaymentMode =
-  | 'visa'
-  | 'mastercard'
-  | 'rupay'
-  | 'amex'
-  | 'upi'
-  | 'netbanking';
+export type TxStatus = 'approved' | 'rejected' | 'pending' | 'otp';
+export type CardBrand = 'visa' | 'mastercard' | 'rupay' | 'amex' | 'discover' | 'diners' | 'jcb' | 'unknown';
 
-export interface Transaction {
-  id: string;
-  /** Human-readable reference id shown in the table (e.g. pay_NX4f...) */
-  reference: string;
-  date: string; // ISO
-  /** Customer display name */
-  customerName: string;
-  customerEmail: string;
-  amount: number; // gross amount in paise — convert to rupees on display
+export interface DashboardTransaction {
+  id: string;          // sessionId
+  amount: number;      // in paise — convert to rupees on display
   currency: 'INR';
   status: TxStatus;
-  paymentMode: PaymentMode;
-  /** last 4 digits only — never the full card number */
-  last4?: string;
-  /** UPI vpa, only present for UPI transactions */
-  upiId?: string;
-  /** Bank name, only for netbanking */
-  bank?: string;
-  /** Net amount after fees + refunds (in rupees) */
-  netAmount: number;
-  /** Processing fee in rupees */
-  fee: number;
-  /** GST on fee in rupees */
-  gst: number;
-  /** Refund id if refunded */
-  refundId?: string;
-  /** Refund amount if partially refunded */
-  refundAmount?: number;
-  /** Short product description that was purchased */
-  description: string;
+  method: 'card';
+  cardLast4: string;
+  cardBrand: CardBrand;
+  customerEmail: string;
+  customerName: string;
+  createdAt: number;   // timestamp (ms)
+  bankName?: string;
 }
 
 export interface Customer {
   id: string;
   name: string;
   email: string;
-  phone: string;
-  createdAt: string;
-  totalSpent: number; // rupees
+  totalSpent: number; // rupees (sum of approved transactions)
   totalPayments: number;
   successfulPayments: number;
   failedPayments: number;
-  lastActive: string;
-  city: string;
-  state: string;
+  lastActive: number; // timestamp (ms)
+  preferredBrand?: CardBrand;
 }
 
-export interface Invoice {
-  id: string;
-  number: string;
-  customerName: string;
-  customerEmail: string;
-  amount: number; // rupees
-  status: 'paid' | 'open' | 'void' | 'draft';
-  issuedAt: string;
-  dueAt: string;
-  description: string;
+// ---------- API config ----------
+
+/**
+ * Returns the base URL of the admin-ws server.
+ * - In dev (localhost / 127.0.0.1): http://localhost:3003
+ * - In prod (Render): https://najim-sales-admin-ws.onrender.com
+ *
+ * Mirrors the helper used by AdminPanel.tsx + /login page so the dashboard
+ * hits the same backend as the rest of the app.
+ */
+export function getAdminWsUrl(): string {
+  if (typeof window === 'undefined') return 'http://localhost:3003';
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
+  return 'https://najim-sales-admin-ws.onrender.com';
 }
 
-export interface Subscription {
-  id: string;
-  customerName: string;
-  customerEmail: string;
-  plan: string;
-  amount: number; // rupees per cycle
-  cadence: 'monthly' | 'yearly' | 'weekly';
-  status: 'active' | 'trialing' | 'canceled' | 'past_due' | 'paused';
-  startedAt: string;
-  currentPeriodEnd: string;
+// ---------- Fetch functions ----------
+
+/**
+ * Fetch all transactions (customer-safe view) from the admin-ws server.
+ * Returns an empty array on error so the UI can show an empty state.
+ */
+export async function fetchTransactions(): Promise<DashboardTransaction[]> {
+  try {
+    const res = await fetch(`${getAdminWsUrl()}/dashboard-transactions`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      // Always hit the network — never cache (we poll every 10s for live updates)
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+    // Coerce + validate each entry
+    return data
+      .map((t: any): DashboardTransaction => ({
+        id: String(t.id || ''),
+        amount: Number(t.amount) || 0,
+        currency: 'INR',
+        status: (['approved', 'rejected', 'pending', 'otp'].includes(t.status) ? t.status : 'pending') as TxStatus,
+        method: 'card',
+        cardLast4: String(t.cardLast4 || '••••'),
+        cardBrand: (t.cardBrand || 'unknown') as CardBrand,
+        customerEmail: String(t.customerEmail || ''),
+        customerName: String(t.customerName || ''),
+        createdAt: Number(t.createdAt) || Date.now(),
+        bankName: t.bankName ? String(t.bankName) : undefined,
+      }))
+      .filter((t: DashboardTransaction) => t.id);
+  } catch {
+    return [];
+  }
 }
 
-export interface Payout {
-  id: string;
-  reference: string;
-  amount: number; // rupees
-  status: 'paid' | 'pending' | 'in_transit' | 'failed';
-  method: 'imps' | 'neft' | 'rtgs' | 'upi';
-  bankAccountLast4: string;
-  scheduledAt: string;
-  arrivedAt?: string;
-}
-
-export interface Refund {
-  id: string;
-  reference: string;
-  paymentId: string;
-  customerName: string;
-  customerEmail: string;
-  amount: number; // rupees
-  status: 'succeeded' | 'pending' | 'failed';
-  reason: 'duplicate' | 'fraudulent' | 'requested_by_customer' | 'expired';
-  createdAt: string;
-}
-
-export interface Dispute {
-  id: string;
-  reference: string;
-  paymentId: string;
-  customerName: string;
-  customerEmail: string;
-  amount: number; // rupees
-  status: 'open' | 'under_review' | 'won' | 'lost' | 'challenged';
-  reason: 'fraudulent' | 'product_not_received' | 'product_unacceptable' | 'unrecognized';
-  createdAt: string;
-  respondBy: string;
+/**
+ * Delete a single transaction by sessionId.
+ * Returns true on success, false on failure.
+ */
+export async function deleteTransaction(sessionId: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(
+      `${getAdminWsUrl()}/dashboard-transactions/${encodeURIComponent(sessionId)}`,
+      { method: 'DELETE' }
+    );
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, error: data.error || `Failed (HTTP ${res.status})` };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'Network error' };
+  }
 }
 
 // ---------- Helpers ----------
 
-const COURSE_AMOUNTS = [
-  { amount: 29500, desc: 'Penetration Testing — Zero to Pro' },
-  { amount: 14999, desc: 'Bug Bounty Mastery Bootcamp' },
-  { amount: 9999, desc: 'Web App Pentesting — Intermediate' },
-  { amount: 7999, desc: 'Network Pentesting Fundamentals' },
-  { amount: 4999, desc: 'OSCP Exam Prep Pack' },
-  { amount: 2999, desc: 'Red Team Operations — Mini Course' },
-  { amount: 1999, desc: 'Wireshark for Pentesters' },
-  { amount: 29950, desc: 'Penetration Testing — Zero to Pro (EMI 1/3)' },
-];
-
-const CUSTOMER_NAMES = [
-  'Aarav Sharma', 'Vivaan Iyer', 'Aditya Nair', 'Vihaan Mehta', 'Arjun Reddy',
-  'Sai Krishnan', 'Reyansh Kumar', 'Ayaan Singh', 'Krishna Gupta', 'Ishaan Verma',
-  'Ananya Desai', 'Diya Patel', 'Aadhya Joshi', 'Saanvi Rao', 'Aaradhya Menon',
-  'Riya Nair', 'Kavya Reddy', 'Ishita Sharma', 'Myra Iyer', 'Anika Gupta',
-  'Dhruv Khanna', 'Kabir Malhotra', 'Rohan Bhatia', 'Karan Agarwal', 'Arnav Chauhan',
-  'Tanvi Kulkarni', 'Sara Pillai', 'Nisha Raghavan', 'Pooja Hegde', 'Meera Subramaniam',
-  'Rahul Saxena', 'Nikhil Kapoor', 'Manish Tripathi', 'Saurabh Mishra', 'Amitabh Banerjee',
-  'Priyanka Deshmukh', 'Lakshmi Venkatesh', 'Divya Iyengar', 'Sneha Bhat', 'Anjali Shetty',
-];
-
-const CITIES: Array<[string, string]> = [
-  ['Bengaluru', 'Karnataka'],
-  ['Mumbai', 'Maharashtra'],
-  ['Pune', 'Maharashtra'],
-  ['Hyderabad', 'Telangana'],
-  ['Chennai', 'Tamil Nadu'],
-  ['Delhi', 'Delhi'],
-  ['Gurgaon', 'Haryana'],
-  ['Noida', 'Uttar Pradesh'],
-  ['Kolkata', 'West Bengal'],
-  ['Ahmedabad', 'Gujarat'],
-  ['Jaipur', 'Rajasthan'],
-  ['Kochi', 'Kerala'],
-  ['Indore', 'Madhya Pradesh'],
-  ['Chandigarh', 'Chandigarh'],
-];
-
-const BANKS = [
-  'HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank', 'Kotak Mahindra Bank',
-  'IndusInd Bank', 'Yes Bank', 'IDFC First Bank', 'Federal Bank', 'RBL Bank',
-];
-
-const STATUSES: TxStatus[] = ['successful', 'failed', 'pending', 'refunded'];
-const STATUS_WEIGHTS = [0.78, 0.12, 0.05, 0.05]; // successful dominates
-
-const MODES: PaymentMode[] = ['visa', 'mastercard', 'rupay', 'amex', 'upi', 'netbanking'];
-const MODE_WEIGHTS = [0.32, 0.24, 0.16, 0.06, 0.16, 0.06];
-
-// ---------- Seeded RNG (deterministic) ----------
-
-let _seed = 1337;
-function rand(): number {
-  // Mulberry32
-  _seed |= 0;
-  _seed = (_seed + 0x6D2B79F5) | 0;
-  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-
-function pick<T>(arr: T[], weights?: number[]): T {
-  if (!weights) return arr[Math.floor(rand() * arr.length)];
-  const total = weights.reduce((a, b) => a + b, 0);
-  let r = rand() * total;
-  for (let i = 0; i < arr.length; i++) {
-    r -= weights[i];
-    if (r <= 0) return arr[i];
-  }
-  return arr[arr.length - 1];
-}
-
-function randInt(min: number, max: number): number {
-  return Math.floor(rand() * (max - min + 1)) + min;
-}
-
-function randLast4(): string {
-  return String(randInt(1000, 9999));
-}
-
-function randEmail(name: string): string {
-  const handle = name.toLowerCase().replace(/[^a-z]+/g, '.');
-  const domains = ['gmail.com', 'yahoo.in', 'outlook.com', 'protonmail.com', 'icloud.com', 'hotmail.com'];
-  // Occasionally use a custom domain to look like a working professional
-  if (rand() < 0.12) {
-    const c = ['security.io', 'pentester.in', 'redteam.dev', 'cybersec.co', 'infosec.in'];
-    return `${handle}@${pick(c)}`;
-  }
-  // Make handle unique
-  const suffix = rand() < 0.4 ? String(randInt(1, 99)) : '';
-  return `${handle}${suffix}@${pick(domains)}`;
-}
-
-function randPhone(): string {
-  return `+91 ${randInt(70, 99)}${randInt(10, 99)} ${randInt(100, 999)} ${randInt(1000, 9999)}`;
-}
-
-function genReference(prefix: string): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let s = '';
-  for (let i = 0; i < 10; i++) s += chars[Math.floor(rand() * chars.length)];
-  return `${prefix}_${s}`;
-}
-
-// Fee model — 2% + ₹3 INR, GST 18% on fee
-function computeFees(amount: number) {
-  const fee = Math.round((amount * 0.02 + 3) * 100) / 100;
-  const gst = Math.round(fee * 0.18 * 100) / 100;
-  return { fee, gst };
-}
-
-// ---------- Generate transactions ----------
-
-function genTransaction(daysAgo: number): Transaction {
-  const { amount, desc } = pick(COURSE_AMOUNTS);
-  const status = pick(STATUSES, STATUS_WEIGHTS);
-  const mode = pick(MODES, MODE_WEIGHTS);
-  const customerName = pick(CUSTOMER_NAMES);
-  const customerEmail = randEmail(customerName);
-
-  const now = new Date();
-  // Set a deterministic-ish date: choose a random moment within daysAgo day window
-  const date = new Date(now.getTime() - daysAgo * 86400000 - randInt(0, 86400000));
-  const { fee, gst } = computeFees(amount);
-
-  let refundAmount: number | undefined;
-  let refundId: string | undefined;
-  if (status === 'refunded') {
-    // partial or full
-    refundAmount = rand() < 0.3 ? Math.round(amount * 0.5 * 100) / 100 : amount;
-    refundId = genReference('rfd');
-  }
-
-  const netAmount =
-    status === 'refunded'
-      ? Math.max(0, amount - (refundAmount ?? 0) - fee - gst)
-      : status === 'successful'
-      ? Math.round((amount - fee - gst) * 100) / 100
-      : 0; // failed/pending don't settle
-
-  const t: Transaction = {
-    id: `tx_${Math.floor(rand() * 1e12).toString(36)}`,
-    reference: genReference('pay'),
-    date: date.toISOString(),
-    customerName,
-    customerEmail,
-    amount,
-    currency: 'INR',
-    status,
-    paymentMode: mode,
-    description: desc,
-    fee,
-    gst,
-    netAmount,
-    refundAmount,
-    refundId,
-  };
-
-  if (mode === 'upi') {
-    t.upiId = randEmail(customerName).split('@')[0] + '@' + pick(['oksbi', 'okhdfcbank', 'okaxis', 'ybl', 'apl', 'paytm']);
-  } else if (mode === 'netbanking') {
-    t.bank = pick(BANKS);
-  } else {
-    t.last4 = randLast4();
-  }
-
-  return t;
-}
-
-// Generate 60 transactions over the last 90 days
-export const TRANSACTIONS: Transaction[] = (() => {
-  const arr: Transaction[] = [];
-  // 4 per day for first 12 days, sparse after
-  for (let d = 0; d < 90; d++) {
-    const count = d < 12 ? randInt(1, 3) : d < 30 ? randInt(0, 2) : randInt(0, 1);
-    for (let i = 0; i < count; i++) arr.push(genTransaction(d));
-  }
-  return arr.sort((a, b) => (a.date < b.date ? 1 : -1));
-})();
-
-// ---------- Derive customers ----------
-
-interface CustomerAgg {
-  name: string;
-  email: string;
-  phone: string;
-  createdAt: string;
-  totalSpent: number;
-  totalPayments: number;
-  successfulPayments: number;
-  failedPayments: number;
-  lastActive: string;
-  city: string;
-  state: string;
-}
-
-export const CUSTOMERS: Customer[] = (() => {
-  const map = new Map<string, CustomerAgg>();
-  for (const t of TRANSACTIONS) {
-    const key = t.customerEmail;
-    if (!map.has(key)) {
-      const [city, state] = pick(CITIES);
-      map.set(key, {
-        name: t.customerName,
-        email: t.customerEmail,
-        phone: randPhone(),
-        createdAt: t.date,
-        totalSpent: 0,
-        totalPayments: 0,
-        successfulPayments: 0,
-        failedPayments: 0,
-        lastActive: t.date,
-        city,
-        state,
-      });
-    }
-    const c = map.get(key)!;
-    if (t.date < c.createdAt) c.createdAt = t.date;
-    if (t.date > c.lastActive) c.lastActive = t.date;
-    c.totalPayments += 1;
-    if (t.status === 'successful' || t.status === 'refunded') {
-      c.successfulPayments += 1;
-      // For refunded, count only net received (gross - refund)
-      c.totalSpent += t.netAmount + (t.refundAmount ?? 0);
-    } else if (t.status === 'failed') {
-      c.failedPayments += 1;
-    }
-  }
-  return Array.from(map.values())
-    .map((c, i) => ({
-      ...c,
-      id: `cus_${(i + 1).toString().padStart(5, '0')}`,
-      totalSpent: Math.round(c.totalSpent * 100) / 100,
-    }))
-    .sort((a, b) => b.totalSpent - a.totalSpent);
-})();
-
-// ---------- Generate invoices ----------
-
-export const INVOICES: Invoice[] = TRANSACTIONS.filter((t) => t.status === 'successful' || t.status === 'refunded')
-  .slice(0, 40)
-  .map((t, i) => {
-    const d = new Date(t.date);
-    const due = new Date(d.getTime() + 7 * 86400000);
-    return {
-      id: `inv_${(i + 1).toString().padStart(5, '0')}`,
-      number: `INV-${2026}-${String(i + 1).padStart(4, '0')}`,
-      customerName: t.customerName,
-      customerEmail: t.customerEmail,
-      amount: t.amount,
-      status: t.status === 'refunded' ? 'void' : 'paid',
-      issuedAt: t.date,
-      dueAt: due.toISOString(),
-      description: t.description,
-    };
-  });
-
-// ---------- Generate subscriptions ----------
-
-const SUB_PLANS = [
-  { name: 'Pentest Pro — Monthly', amount: 2999, cadence: 'monthly' as const },
-  { name: 'Pentest Pro — Yearly', amount: 29999, cadence: 'yearly' as const },
-  { name: 'Lab Access — Monthly', amount: 1499, cadence: 'monthly' as const },
-  { name: 'Mentor Group — Weekly', amount: 799, cadence: 'weekly' as const },
-  { name: 'CTF Coaching — Monthly', amount: 1999, cadence: 'monthly' as const },
-];
-
-export const SUBSCRIPTIONS: Subscription[] = (() => {
-  const arr: Subscription[] = [];
-  const subs: Array<Subscription['status']> = ['active', 'active', 'active', 'active', 'trialing', 'canceled', 'past_due', 'paused'];
-  for (let i = 0; i < 24; i++) {
-    const cust = pick(CUSTOMERS);
-    const plan = pick(SUB_PLANS);
-    const startedDaysAgo = randInt(20, 320);
-    const startedAt = new Date(Date.now() - startedDaysAgo * 86400000);
-    const periodEnd =
-      plan.cadence === 'monthly'
-        ? new Date(startedAt.getTime() + 30 * 86400000)
-        : plan.cadence === 'yearly'
-        ? new Date(startedAt.getTime() + 365 * 86400000)
-        : new Date(startedAt.getTime() + 7 * 86400000);
-    arr.push({
-      id: `sub_${(i + 1).toString().padStart(4, '0')}`,
-      customerName: cust.name,
-      customerEmail: cust.email,
-      plan: plan.name,
-      amount: plan.amount,
-      cadence: plan.cadence,
-      status: pick(subs),
-      startedAt: startedAt.toISOString(),
-      currentPeriodEnd: periodEnd.toISOString(),
-    });
-  }
-  return arr.sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
-})();
-
-// ---------- Generate payouts ----------
-
-export const PAYOUTS: Payout[] = (() => {
-  const arr: Payout[] = [];
-  const methods: Payout['method'][] = ['imps', 'neft', 'rtgs', 'upi'];
-  const statuses: Payout['status'][] = ['paid', 'paid', 'paid', 'pending', 'in_transit', 'failed'];
-  let rollingAmount = 0;
-  for (const t of TRANSACTIONS) {
-    if (t.status === 'successful' || t.status === 'refunded') rollingAmount += t.netAmount;
-  }
-  // Split into ~10 payouts
-  const totalRevenue = rollingAmount;
-  const perPayout = Math.round(totalRevenue / 10);
-  for (let i = 0; i < 10; i++) {
-    const daysAgo = (10 - i) * 7 + randInt(-2, 2);
-    const scheduled = new Date(Date.now() - daysAgo * 86400000);
-    const status = i < 7 ? 'paid' : pick(statuses);
-    const arrived = status === 'paid' ? new Date(scheduled.getTime() + randInt(1, 6) * 3600000) : undefined;
-    arr.push({
-      id: `payout_${(i + 1).toString().padStart(4, '0')}`,
-      reference: genReference('pout'),
-      amount: i === 9 ? Math.round(totalRevenue - perPayout * 9) : perPayout,
-      status,
-      method: pick(methods),
-      bankAccountLast4: randLast4(),
-      scheduledAt: scheduled.toISOString(),
-      arrivedAt: arrived?.toISOString(),
-    });
-  }
-  return arr.sort((a, b) => (a.scheduledAt < b.scheduledAt ? 1 : -1));
-})();
-
-// ---------- Generate refunds ----------
-
-export const REFUNDS: Refund[] = TRANSACTIONS.filter((t) => t.status === 'refunded')
-  .map((t) => {
-    const reasons: Refund['reason'][] = ['duplicate', 'fraudulent', 'requested_by_customer', 'expired'];
-    const statuses: Refund['status'][] = ['succeeded', 'succeeded', 'pending', 'failed'];
-    return {
-      id: t.refundId ?? `rfd_${t.id}`,
-      reference: genReference('rfd'),
-      paymentId: t.id,
-      customerName: t.customerName,
-      customerEmail: t.customerEmail,
-      amount: t.refundAmount ?? t.amount,
-      status: pick(statuses),
-      reason: pick(reasons),
-      createdAt: t.date,
-    };
-  })
-  .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-
-// ---------- Generate disputes ----------
-
-export const DISPUTES: Dispute[] = (() => {
-  const arr: Dispute[] = [];
-  const disputed = TRANSACTIONS.filter((t) => t.status === 'successful').slice(0, 6);
-  const statuses: Dispute['status'][] = ['open', 'under_review', 'won', 'lost', 'challenged'];
-  const reasons: Dispute['reason'][] = ['fraudulent', 'product_not_received', 'product_unacceptable', 'unrecognized'];
-  for (const t of disputed) {
-    const created = new Date(new Date(t.date).getTime() + randInt(2, 14) * 86400000);
-    const respondBy = new Date(created.getTime() + 7 * 86400000);
-    arr.push({
-      id: `dp_${(arr.length + 1).toString().padStart(4, '0')}`,
-      reference: genReference('dp'),
-      paymentId: t.id,
-      customerName: t.customerName,
-      customerEmail: t.customerEmail,
-      amount: t.amount,
-      status: pick(statuses),
-      reason: pick(reasons),
-      createdAt: created.toISOString(),
-      respondBy: respondBy.toISOString(),
-    });
-  }
-  return arr.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-})();
-
-// ---------- Helper functions ----------
-
-export function formatINR(amount: number, opts: { withSymbol?: boolean; withPaise?: boolean } = {}): string {
+export function formatINR(amountInPaise: number, opts: { withSymbol?: boolean; withPaise?: boolean } = {}): string {
   const { withSymbol = true, withPaise = false } = opts;
+  // Convert paise → rupees
+  const rupees = amountInPaise / 100;
   const formatter = new Intl.NumberFormat('en-IN', {
     style: withSymbol ? 'currency' : 'decimal',
     currency: 'INR',
     minimumFractionDigits: withPaise ? 2 : 0,
     maximumFractionDigits: withPaise ? 2 : 0,
   });
-  return formatter.format(amount);
+  return formatter.format(rupees);
 }
 
-export function formatDate(iso: string, opts: { withTime?: boolean } = {}): string {
+export function formatDate(ts: number, opts: { withTime?: boolean } = {}): string {
   const { withTime = true } = opts;
-  const d = new Date(iso);
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '—';
   const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
   if (!withTime) return dateStr;
   const timeStr = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${dateStr}, ${timeStr}`;
 }
 
-export function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
+export function relativeTime(ts: number): string {
+  const diff = Date.now() - ts;
+  if (diff < 0) return 'just now';
   const s = Math.floor(diff / 1000);
   if (s < 60) return `${s}s ago`;
   const m = Math.floor(s / 60);
@@ -549,61 +172,62 @@ export function relativeTime(iso: string): string {
 // ---------- Aggregate stats ----------
 
 export interface DashboardStats {
-  totalRevenue: number;
-  availableBalance: number;
+  totalRevenue: number;       // rupees (sum of approved amounts)
+  totalRevenuePaise: number;  // paise (for formatINR)
   successfulPayments: number;
   failedPayments: number;
   pendingPayments: number;
-  refundedAmount: number;
+  otpPayments: number;
+  totalPayments: number;
+  netAmount: number;          // rupees (= totalRevenue, no fees deducted in dashboard view)
+  netAmountPaise: number;
+  successRate: number;        // percentage (0-100)
+  avgOrderValue: number;      // rupees
+  avgOrderValuePaise: number;
   totalCustomers: number;
-  netVolume: number;
-  feesCollected: number;
-  successRate: number;
-  avgOrderValue: number;
-  disputesOpen: number;
 }
 
-export function getStats(): DashboardStats {
-  let totalRevenue = 0;
+export function computeStats(transactions: DashboardTransaction[]): DashboardStats {
+  let totalRevenuePaise = 0;
   let successful = 0;
   let failed = 0;
   let pending = 0;
-  let refundedAmount = 0;
-  let fees = 0;
+  let otp = 0;
 
-  for (const t of TRANSACTIONS) {
-    if (t.status === 'successful') {
-      totalRevenue += t.amount;
+  for (const t of transactions) {
+    if (t.status === 'approved') {
+      totalRevenuePaise += t.amount;
       successful += 1;
-      fees += t.fee + t.gst;
-    } else if (t.status === 'failed') {
+    } else if (t.status === 'rejected') {
       failed += 1;
     } else if (t.status === 'pending') {
       pending += 1;
-    } else if (t.status === 'refunded') {
-      refundedAmount += t.refundAmount ?? t.amount;
-      successful += 1; // was successful then refunded
-      fees += t.fee + t.gst;
+    } else if (t.status === 'otp') {
+      otp += 1;
     }
   }
 
-  const availableBalance = Math.round((totalRevenue - refundedAmount - fees) * 100) / 100;
-  const successRate = successful + failed > 0 ? Math.round((successful / (successful + failed)) * 1000) / 10 : 0;
-  const avgOrderValue = successful > 0 ? Math.round(totalRevenue / successful) : 0;
+  const total = transactions.length;
+  const successRate = successful + failed > 0
+    ? Math.round((successful / (successful + failed)) * 1000) / 10
+    : 0;
+  const avgOrderValuePaise = successful > 0 ? Math.round(totalRevenuePaise / successful) : 0;
+  const uniqueEmails = new Set(transactions.map((t) => t.customerEmail).filter(Boolean));
 
   return {
-    totalRevenue,
-    availableBalance,
+    totalRevenue: totalRevenuePaise / 100,
+    totalRevenuePaise,
     successfulPayments: successful,
     failedPayments: failed,
     pendingPayments: pending,
-    refundedAmount,
-    totalCustomers: CUSTOMERS.length,
-    netVolume: availableBalance,
-    feesCollected: Math.round(fees * 100) / 100,
+    otpPayments: otp,
+    totalPayments: total,
+    netAmount: totalRevenuePaise / 100,
+    netAmountPaise: totalRevenuePaise,
     successRate,
-    avgOrderValue,
-    disputesOpen: DISPUTES.filter((d) => d.status === 'open' || d.status === 'under_review').length,
+    avgOrderValue: avgOrderValuePaise / 100,
+    avgOrderValuePaise,
+    totalCustomers: uniqueEmails.size,
   };
 }
 
@@ -612,37 +236,33 @@ export function getStats(): DashboardStats {
 export interface RevenuePoint {
   date: string;
   label: string;
-  revenue: number;
-  refunds: number;
-  net: number;
+  revenue: number;   // rupees
+  count: number;
 }
 
-export function getRevenueSeries(days = 30): RevenuePoint[] {
-  const now = new Date();
-  const buckets = new Map<string, { revenue: number; refunds: number }>();
+export function getRevenueSeries(transactions: DashboardTransaction[], days = 30): RevenuePoint[] {
+  const now = Date.now();
+  const buckets = new Map<string, { revenue: number; count: number }>();
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now.getTime() - i * 86400000);
+    const d = new Date(now - i * 86400000);
     const key = d.toISOString().slice(0, 10);
-    buckets.set(key, { revenue: 0, refunds: 0 });
+    buckets.set(key, { revenue: 0, count: 0 });
   }
-  for (const t of TRANSACTIONS) {
-    const key = t.date.slice(0, 10);
+  for (const t of transactions) {
+    if (t.status !== 'approved') continue;
+    const key = new Date(t.createdAt).toISOString().slice(0, 10);
     if (!buckets.has(key)) continue;
     const b = buckets.get(key)!;
-    if (t.status === 'successful') b.revenue += t.amount;
-    else if (t.status === 'refunded') {
-      b.revenue += t.amount;
-      b.refunds += t.refundAmount ?? t.amount;
-    }
+    b.revenue += t.amount / 100; // paise → rupees
+    b.count += 1;
   }
   const out: RevenuePoint[] = [];
   buckets.forEach((v, k) => {
     out.push({
       date: k,
       label: new Date(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      revenue: v.revenue,
-      refunds: v.refunds,
-      net: v.revenue - v.refunds,
+      revenue: Math.round(v.revenue),
+      count: v.count,
     });
   });
   return out;
@@ -650,28 +270,28 @@ export function getRevenueSeries(days = 30): RevenuePoint[] {
 
 export interface VolumePoint {
   label: string;
-  successful: number;
-  failed: number;
+  approved: number;
+  rejected: number;
   pending: number;
-  refunded: number;
+  otp: number;
 }
 
-export function getVolumeSeries(days = 7): VolumePoint[] {
-  const now = new Date();
+export function getVolumeSeries(transactions: DashboardTransaction[], days = 7): VolumePoint[] {
+  const now = Date.now();
   const buckets = new Map<string, VolumePoint>();
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now.getTime() - i * 86400000);
+    const d = new Date(now - i * 86400000);
     const key = d.toISOString().slice(0, 10);
     buckets.set(key, {
       label: d.toLocaleDateString('en-US', { weekday: 'short' }),
-      successful: 0,
-      failed: 0,
+      approved: 0,
+      rejected: 0,
       pending: 0,
-      refunded: 0,
+      otp: 0,
     });
   }
-  for (const t of TRANSACTIONS) {
-    const key = t.date.slice(0, 10);
+  for (const t of transactions) {
+    const key = new Date(t.createdAt).toISOString().slice(0, 10);
     if (!buckets.has(key)) continue;
     const b = buckets.get(key)!;
     b[t.status] += 1;
@@ -681,79 +301,163 @@ export function getVolumeSeries(days = 7): VolumePoint[] {
 
 export interface MethodSlice {
   name: string;
-  value: number;
+  value: number;   // rupees
   count: number;
   color: string;
+  brand: CardBrand;
 }
 
-export function getMethodBreakdown(): MethodSlice[] {
-  const map = new Map<PaymentMode, { value: number; count: number }>();
-  const colors: Record<PaymentMode, string> = {
-    visa: '#635BFF',
-    mastercard: '#FF9500',
+export function getMethodBreakdown(transactions: DashboardTransaction[]): MethodSlice[] {
+  const map = new Map<CardBrand, { value: number; count: number }>();
+  const colors: Record<CardBrand, string> = {
+    visa: '#1A1F71',
+    mastercard: '#EB001B',
     rupay: '#0979B8',
-    amex: '#00B894',
-    upi: '#0EA5E9',
-    netbanking: '#94A3B8',
+    amex: '#2E77BC',
+    discover: '#FF6600',
+    diners: '#0079BE',
+    jcb: '#0E4C96',
+    unknown: '#64748B',
   };
-  const labels: Record<PaymentMode, string> = {
+  const labels: Record<CardBrand, string> = {
     visa: 'Visa',
     mastercard: 'Mastercard',
     rupay: 'RuPay',
     amex: 'Amex',
-    upi: 'UPI',
-    netbanking: 'Netbanking',
+    discover: 'Discover',
+    diners: 'Diners',
+    jcb: 'JCB',
+    unknown: 'Other',
   };
-  for (const t of TRANSACTIONS) {
-    if (t.status !== 'successful' && t.status !== 'refunded') continue;
-    if (!map.has(t.paymentMode)) map.set(t.paymentMode, { value: 0, count: 0 });
-    const e = map.get(t.paymentMode)!;
-    e.value += t.amount - (t.refundAmount ?? 0);
+  for (const t of transactions) {
+    if (t.status !== 'approved') continue;
+    if (!map.has(t.cardBrand)) map.set(t.cardBrand, { value: 0, count: 0 });
+    const e = map.get(t.cardBrand)!;
+    e.value += t.amount / 100;
     e.count += 1;
   }
-  return Array.from(map.entries()).map(([mode, v]) => ({
-    name: labels[mode],
+  return Array.from(map.entries()).map(([brand, v]) => ({
+    name: labels[brand],
     value: Math.round(v.value),
     count: v.count,
-    color: colors[mode],
+    color: colors[brand],
+    brand,
   }));
+}
+
+// ---------- Derive customers from transactions ----------
+
+export function deriveCustomers(transactions: DashboardTransaction[]): Customer[] {
+  const map = new Map<string, {
+    name: string;
+    email: string;
+    totalSpentPaise: number;
+    totalPayments: number;
+    successfulPayments: number;
+    failedPayments: number;
+    lastActive: number;
+    brandCounts: Map<CardBrand, number>;
+  }>();
+
+  for (const t of transactions) {
+    const key = t.customerEmail || `(unknown-${t.id.slice(0, 8)})`;
+    if (!map.has(key)) {
+      map.set(key, {
+        name: t.customerName || key,
+        email: t.customerEmail,
+        totalSpentPaise: 0,
+        totalPayments: 0,
+        successfulPayments: 0,
+        failedPayments: 0,
+        lastActive: t.createdAt,
+        brandCounts: new Map(),
+      });
+    }
+    const c = map.get(key)!;
+    if (t.createdAt > c.lastActive) c.lastActive = t.createdAt;
+    c.totalPayments += 1;
+    if (t.status === 'approved') {
+      c.successfulPayments += 1;
+      c.totalSpentPaise += t.amount;
+    } else if (t.status === 'rejected') {
+      c.failedPayments += 1;
+    }
+    c.brandCounts.set(t.cardBrand, (c.brandCounts.get(t.cardBrand) || 0) + 1);
+  }
+
+  return Array.from(map.entries())
+    .map(([email, c], i) => {
+      // Preferred brand = most-used card brand
+      let preferredBrand: CardBrand | undefined;
+      let maxCount = 0;
+      for (const [brand, count] of c.brandCounts.entries()) {
+        if (count > maxCount) {
+          maxCount = count;
+          preferredBrand = brand;
+        }
+      }
+      return {
+        id: `cus_${(i + 1).toString().padStart(5, '0')}`,
+        name: c.name,
+        email,
+        totalSpent: c.totalSpentPaise / 100,
+        totalPayments: c.totalPayments,
+        successfulPayments: c.successfulPayments,
+        failedPayments: c.failedPayments,
+        lastActive: c.lastActive,
+        preferredBrand,
+      };
+    })
+    .sort((a, b) => b.totalSpent - a.totalSpent);
 }
 
 // ---------- Filters / queries ----------
 
-export function getTransactionsByStatus(status?: TxStatus): Transaction[] {
-  if (!status) return TRANSACTIONS;
-  return TRANSACTIONS.filter((t) => t.status === status);
+export function getTransactionsByStatus(transactions: DashboardTransaction[], status?: TxStatus): DashboardTransaction[] {
+  if (!status) return transactions;
+  return transactions.filter((t) => t.status === status);
 }
 
-export function getCustomerById(id: string): Customer | undefined {
-  return CUSTOMERS.find((c) => c.id === id);
+export function getCustomerByEmail(transactions: DashboardTransaction[], email: string): Customer | undefined {
+  const customers = deriveCustomers(transactions);
+  return customers.find((c) => c.email === email);
 }
 
-export function getCustomerTransactions(email: string): Transaction[] {
-  return TRANSACTIONS.filter((t) => t.customerEmail === email);
+export function getCustomerTransactions(transactions: DashboardTransaction[], email: string): DashboardTransaction[] {
+  return transactions.filter((t) => t.customerEmail === email);
 }
 
-export function getTransactionById(id: string): Transaction | undefined {
-  return TRANSACTIONS.find((t) => t.id === id || t.reference === id);
+export function getTransactionById(transactions: DashboardTransaction[], id: string): DashboardTransaction | undefined {
+  return transactions.find((t) => t.id === id);
 }
 
 // ---------- Misc ----------
 
-export const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
+export const CARD_BRAND_LABELS: Record<CardBrand, string> = {
   visa: 'Visa',
   mastercard: 'Mastercard',
   rupay: 'RuPay',
   amex: 'Amex',
-  upi: 'UPI',
-  netbanking: 'Netbanking',
+  discover: 'Discover',
+  diners: 'Diners Club',
+  jcb: 'JCB',
+  unknown: 'Card',
 };
 
-export const PAYMENT_MODE_BRAND_COLORS: Record<PaymentMode, string> = {
+export const CARD_BRAND_COLORS: Record<CardBrand, string> = {
   visa: '#1A1F71',
   mastercard: '#EB001B',
   rupay: '#0979B8',
   amex: '#2E77BC',
-  upi: '#0EA5E9',
-  netbanking: '#64748B',
+  discover: '#FF6600',
+  diners: '#0079BE',
+  jcb: '#0E4C96',
+  unknown: '#64748B',
+};
+
+export const STATUS_LABELS: Record<TxStatus, string> = {
+  approved: 'Approved',
+  rejected: 'Rejected',
+  pending: 'Pending',
+  otp: 'OTP Verification',
 };

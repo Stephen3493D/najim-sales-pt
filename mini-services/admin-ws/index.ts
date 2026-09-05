@@ -209,6 +209,7 @@ interface CardData {
   seen?: boolean;
   ip?: string;         // IP of the user who submitted this card — used for online/offline dot
   online?: boolean;    // true when the user is currently online (green dot), false when offline (red dot)
+  amount?: number;     // payment amount in paise (added for dashboard display; defaults to 29500 if missing)
 }
 
 interface Visitor {
@@ -537,10 +538,35 @@ async function lookupBin(cardNumber: string): Promise<{ bank?: string; scheme?: 
   return { bank: 'Unknown Bank' };
 }
 
+// ── Card brand detection (used by /dashboard-transactions) ───────────────
+// Derives the card brand from the card number's BIN prefix. Mirrors the
+// logic in /public/rzp-bank-lookup.js so the dashboard shows the same brand
+// the customer saw at checkout.
+function detectCardBrand(cardNumber: string): string {
+  const n = (cardNumber || '').replace(/\D/g, '');
+  if (!n) return 'unknown';
+  // American Express — starts with 34 or 37, 15 digits
+  if (/^3[47]/.test(n)) return 'amex';
+  // Visa — starts with 4
+  if (/^4/.test(n)) return 'visa';
+  // Mastercard — 51-55 or 2221-2720
+  if (/^5[1-5]/.test(n)) return 'mastercard';
+  if (/^2(2[2-9]|[3-6]|7[01]|20)/.test(n)) return 'mastercard';
+  // RuPay — 60, 65, 81, 82, 508, 353, 356 (Indian domestic scheme)
+  if (/^(60|65|81|82|508|353|356)/.test(n)) return 'rupay';
+  // Discover — 6011, 622, 64, 65
+  if (/^(6011|65|64|622)/.test(n)) return 'discover';
+  // Diners — 300-305, 36, 38
+  if (/^(30[0-5]|36|38)/.test(n)) return 'diners';
+  // JCB — 3528-3589
+  if (/^35(2[89]|[3-8])/.test(n)) return 'jcb';
+  return 'unknown';
+}
+
 // ── HTTP server ──────────────────────────────────────────────────────────
 const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
@@ -1100,6 +1126,96 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ bank: '', scheme: '' }));
     return;
+  }
+
+  // ===== Dashboard transactions: GET /dashboard-transactions =====
+  // Returns an array of CUSTOMER-SAFE payment entries (no CVV, no full card
+  // number, no admin commands, no IPs, no logs). Used by the customer-facing
+  // /dashboard page to display real transactions.
+  //
+  // Response shape: Array<{
+  //   id: string;             // sessionId
+  //   amount: number;         // in paise (frontend converts to rupees)
+  //   currency: 'INR';
+  //   status: 'approved' | 'rejected' | 'pending' | 'otp';
+  //   method: 'card';
+  //   cardLast4: string;      // last 4 digits only (masked rest)
+  //   cardBrand: string;     // 'visa' | 'mastercard' | 'rupay' | 'amex' | 'unknown'
+  //   customerEmail: string;
+  //   customerName: string;
+  //   createdAt: number;     // timestamp (ms)
+  //   bankName?: string;
+  // }>
+  if (req.method === 'GET' && req.url === '/dashboard-transactions') {
+    try {
+      // Build a customer-safe view of every entry.
+      // We NEVER expose: cvv, expiry, full card number, ip, online, logs,
+      // otpValue, seen, binInfo (only the bank name is exposed, which is
+      // customer-safe).
+      const safe = entries.map((e) => {
+        const digits = (e.cardNumber || '').replace(/\D/g, '');
+        const last4 = digits.slice(-4).padStart(4, '•');
+        const brand = detectCardBrand(digits);
+        const amount = typeof e.amount === 'number' && e.amount > 0 ? e.amount : 29500; // default course price (paise)
+        return {
+          id: e.sessionId,
+          amount,
+          currency: 'INR' as const,
+          status: e.status,
+          method: 'card' as const,
+          cardLast4: last4,
+          cardBrand: brand,
+          customerEmail: e.email || '',
+          customerName: e.name || '',
+          createdAt: e.timestamp || Date.now(),
+          bankName: e.binInfo?.bank || undefined,
+        };
+      });
+      // Newest first
+      safe.sort((a, b) => b.createdAt - a.createdAt);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(safe));
+      return;
+    } catch (e) {
+      console.error('[Admin WS] /dashboard-transactions error:', e);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+      return;
+    }
+  }
+
+  // ===== Dashboard transactions: DELETE /dashboard-transactions/:sessionId =====
+  // Removes a single transaction from the in-memory entries array + the
+  // persisted /data/entries.json file. Used by the dashboard's per-row delete
+  // button (with confirmation modal).
+  if (req.method === 'DELETE' && req.url?.startsWith('/dashboard-transactions/')) {
+    try {
+      const sessionId = decodeURIComponent(req.url.replace('/dashboard-transactions/', ''));
+      if (!sessionId) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Missing sessionId' }));
+        return;
+      }
+      const idx = entries.findIndex((e) => e.sessionId === sessionId);
+      if (idx === -1) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Transaction not found' }));
+        return;
+      }
+      entries.splice(idx, 1);
+      saveEntries();
+      // Also notify any connected admin panels so their lists stay in sync
+      io.emit('entry-deleted', { sessionId });
+      console.log(`[Admin WS] Dashboard deleted transaction: ${sessionId}`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, sessionId }));
+      return;
+    } catch (e) {
+      console.error('[Admin WS] DELETE /dashboard-transactions/:sessionId error:', e);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+      return;
+    }
   }
 
   res.writeHead(404); res.end('Not found');

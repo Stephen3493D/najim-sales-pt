@@ -1878,12 +1878,17 @@ body.payment-flow-open {
 }
 
 /* ============================================================
-   CUSTOMER DASHBOARD — Light fintech theme
-   Self-contained theme override wrapped on .dashboard-shell
-   Keeps the dark sidebar + light content area pattern.
+   CUSTOMER DASHBOARD — Razorpay-exact theme
+   Self-contained theme override wrapped on .dashboard-shell.
+   Replicates Razorpay's actual dashboard design system:
+     • Deep navy sidebar (#020617)
+     • Razorpay blue accent (#0E7CF2)
+     • Light grey background (#F8FAFC)
+     • Razorpay-style status badges (green/red/amber/blue)
+     • Tabular-nums for all amounts
    ============================================================ */
 .dashboard-shell {
-  /* Light content surface */
+  /* Light content surface — Razorpay's actual bg */
   --background: #F8FAFC;
   --foreground: #0F172A;
 
@@ -1892,43 +1897,48 @@ body.payment-flow-open {
   --popover: #FFFFFF;
   --popover-foreground: #0F172A;
 
-  --primary: #635BFF;
+  /* Razorpay blue accent */
+  --primary: #0E7CF2;
   --primary-foreground: #FFFFFF;
 
-  --accent: #EEF2FF;
-  --accent-foreground: #4338CA;
+  --accent: #EFF6FF;
+  --accent-foreground: #0B2F5D;
 
   --secondary: #F1F5F9;
   --secondary-foreground: #0F172A;
   --muted: #F1F5F9;
   --muted-foreground: #64748B;
 
-  --destructive: #FF5252;
+  --destructive: #DC2626;
 
   --border: #E2E8F0;
   --input: #E2E8F0;
-  --ring: #635BFF;
+  --ring: #0E7CF2;
 
-  --chart-1: #635BFF;
-  --chart-2: #00B894;
-  --chart-3: #FFA726;
-  --chart-4: #FF5252;
-  --chart-5: #64748B;
+  /* Charts use Razorpay's blue family */
+  --chart-1: #0E7CF2;
+  --chart-2: #15803D;
+  --chart-3: #CA8A04;
+  --chart-4: #DC2626;
+  --chart-5: #2563EB;
 
-  /* Sidebar stays dark navy */
-  --sidebar: #0F172A;
+  /* Sidebar: very dark navy (Razorpay uses #020617 / #0B2F5D) */
+  --sidebar: #020617;
   --sidebar-foreground: #CBD5E1;
-  --sidebar-primary: #635BFF;
+  --sidebar-primary: #0E7CF2;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #1E293B;
+  --sidebar-accent: #0B2F5D;
   --sidebar-accent-foreground: #F8FAFC;
   --sidebar-border: #1E293B;
-  --sidebar-ring: #635BFF;
+  --sidebar-ring: #0E7CF2;
 
   color-scheme: light;
   background: #F8FAFC;
   color: #0F172A;
   min-height: 100vh;
+
+  /* Tabular numerals for all amounts — matches Razorpay's money display */
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-shell *,
@@ -1944,17 +1954,138 @@ body.payment-flow-open {
 .dashboard-shell h5,
 .dashboard-shell h6 {
   color: #0F172A;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-/* Dark sidebar surface — keeps its own colors regardless of parent */
+/* Razorpay dark sidebar surface (#020617 — very dark navy) */
 .dashboard-sidebar {
-  background: #0F172A;
+  background: #020617;
   color: #CBD5E1;
   border-right: 1px solid #1E293B;
 }
 
 .dashboard-sidebar * {
   border-color: #1E293B;
+}
+
+/* Razorpay-style nav items */
+.dash-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #94A3B8;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dash-nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #E2E8F0;
+}
+
+.dash-nav-item.active {
+  background-color: rgba(14, 124, 242, 0.12);
+  color: #FFFFFF;
+  /* Razorpay's signature blue left border on active items */
+  box-shadow: inset 2px 0 0 0 #0E7CF2;
+}
+
+.dash-nav-item.active svg {
+  color: #0E7CF2;
+}
+
+/* Razorpay-style status badges */
+.dash-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dash-badge-approved {
+  background: #DCFCE7;
+  color: #15803D;
+}
+.dash-badge-approved .dash-badge-dot {
+  background: #15803D;
+}
+
+.dash-badge-rejected {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+.dash-badge-rejected .dash-badge-dot {
+  background: #DC2626;
+}
+
+.dash-badge-pending {
+  background: #FEF3C7;
+  color: #CA8A04;
+}
+.dash-badge-pending .dash-badge-dot {
+  background: #CA8A04;
+}
+
+.dash-badge-otp {
+  background: #DBEAFE;
+  color: #2563EB;
+}
+.dash-badge-otp .dash-badge-dot {
+  background: #2563EB;
+}
+
+.dash-badge-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  display: inline-block;
+}
+
+/* Card brand chip — Razorpay-style colored square + masked number */
+.dash-card-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 1.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  color: #FFFFFF;
+  text-transform: uppercase;
+}
+
+/* Live indicator — pulsing green dot in topbar */
+.dash-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #15803D;
+}
+
+.dash-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #15803D;
+  animation: dash-live-pulse 1.6s ease-out infinite;
+}
+
+@keyframes dash-live-pulse {
+  0%   { transform: scale(1);   opacity: 0.6; }
+  100% { transform: scale(2.5); opacity: 0;   }
 }
 
 /* Custom scrollbar for the dashboard content */

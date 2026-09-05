@@ -17,7 +17,6 @@ import {
   Settings,
   ChevronDown,
   ChevronRight,
-  ShieldCheck,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -26,7 +25,7 @@ interface NavItem {
   href: string;
   icon: typeof LayoutDashboard;
   exact?: boolean;
-  children?: Array<{ label: string; href: string; filter?: string }>;
+  children?: Array<{ label: string; href: string }>;
 }
 
 const NAV: NavItem[] = [
@@ -37,9 +36,9 @@ const NAV: NavItem[] = [
     icon: CreditCard,
     children: [
       { label: 'All payments', href: '/dashboard/payments' },
-      { label: 'Successful', href: '/dashboard/payments?status=successful' },
-      { label: 'Failed', href: '/dashboard/payments?status=failed' },
-      { label: 'Refunds', href: '/dashboard/refunds' },
+      { label: 'Approved', href: '/dashboard/payments?status=approved' },
+      { label: 'Pending', href: '/dashboard/payments?status=pending' },
+      { label: 'Failed', href: '/dashboard/payments?status=rejected' },
     ],
   },
   { label: 'Customers', href: '/dashboard/customers', icon: Users },
@@ -66,14 +65,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <aside className="dashboard-sidebar flex h-full w-full flex-col">
-      {/* Brand */}
-      <div className="flex h-16 items-center gap-2.5 border-b border-slate-800 px-5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg shadow-violet-500/20">
-          <ShieldCheck className="size-4.5 text-white" />
-        </div>
+      {/* Brand — Razorpay wordmark */}
+      <div className="flex h-16 items-center gap-2.5 border-b border-slate-800/80 px-5">
+        <RazorpayLogo />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-white">Navi Pay</p>
-          <p className="truncate text-[11px] text-slate-400">Merchant Console</p>
+          <p className="truncate text-[15px] font-bold tracking-tight text-white">Razorpay</p>
+          <p className="truncate text-[10.5px] font-medium uppercase tracking-wider text-slate-500">
+            Merchant Dashboard
+          </p>
         </div>
       </div>
 
@@ -94,29 +93,23 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   <button
                     type="button"
                     onClick={() => setPaymentsOpen((v) => !v)}
-                    className={cn(
-                      'group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                      active
-                        ? 'bg-slate-800 text-white'
-                        : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
-                    )}
+                    className={cn('dash-nav-item w-full', active && 'active')}
                   >
-                    <item.icon className={cn('size-4.5 shrink-0', active ? 'text-violet-400' : 'text-slate-500 group-hover:text-slate-300')} />
+                    <item.icon className="size-4.5 shrink-0" />
                     <span className="flex-1 text-left">{item.label}</span>
-                    {expanded ? <ChevronDown className="size-4 text-slate-500" /> : <ChevronRight className="size-4 text-slate-500" />}
+                    {expanded ? (
+                      <ChevronDown className="size-4 text-slate-500" />
+                    ) : (
+                      <ChevronRight className="size-4 text-slate-500" />
+                    )}
                   </button>
                 ) : (
                   <Link
                     href={item.href}
                     onClick={onNavigate}
-                    className={cn(
-                      'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                      active
-                        ? 'bg-slate-800 text-white'
-                        : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
-                    )}
+                    className={cn('dash-nav-item', active && 'active')}
                   >
-                    <item.icon className={cn('size-4.5 shrink-0', active ? 'text-violet-400' : 'text-slate-500 group-hover:text-slate-300')} />
+                    <item.icon className="size-4.5 shrink-0" />
                     <span className="flex-1">{item.label}</span>
                   </Link>
                 )}
@@ -124,7 +117,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 {hasChildren && expanded && (
                   <ul className="mt-0.5 mb-1 ml-7 flex flex-col gap-0.5 border-l border-slate-800 pl-3">
                     {item.children!.map((c) => {
-                      const childActive = pathname === c.href.split('?')[0] && (!c.filter || true);
+                      const childHrefBase = c.href.split('?')[0];
+                      const childActive = pathname === childHrefBase;
                       return (
                         <li key={c.label}>
                           <Link
@@ -133,7 +127,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                             className={cn(
                               'block rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
                               childActive
-                                ? 'bg-slate-800/50 text-white'
+                                ? 'font-medium text-white'
                                 : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200'
                             )}
                           >
@@ -152,14 +146,28 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Footer card */}
       <div className="border-t border-slate-800 p-3">
-        <div className="rounded-lg bg-gradient-to-br from-violet-600/20 to-indigo-600/10 p-3 ring-1 ring-inset ring-violet-500/20">
-          <p className="text-xs font-semibold text-white">Sandbox mode</p>
+        <div className="rounded-lg bg-slate-800/40 p-3 ring-1 ring-inset ring-slate-700/50">
+          <p className="text-xs font-semibold text-white">Live mode</p>
           <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-            You are viewing simulated payment data. No live transactions are processed.
+            Showing real-time payment data from your account.
           </p>
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Razorpay-style logo mark — a stylized "R" in a blue rounded square. */
+function RazorpayLogo() {
+  return (
+    <div className="flex size-8 items-center justify-center rounded-lg bg-[#0E7CF2] shadow-sm">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M9 4.5H14.5C16.7091 4.5 18.5 6.29086 18.5 8.5C18.5 10.7091 16.7091 12.5 14.5 12.5H11.5L16 19.5H12.5L8 12.5V19.5H5V4.5H9Z"
+          fill="white"
+        />
+      </svg>
+    </div>
   );
 }
 
