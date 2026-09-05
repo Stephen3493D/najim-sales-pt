@@ -208,6 +208,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       markUnseen(data.sessionId);
       pushNotification('Card Data Received', `${data.email} — card ending ${data.cardNumber?.slice(-4) || '????'}`, 'card');
       alert('card'); // sound + vibrate
+      // Extra 2-second long vibration for mobile (noticeable even in background)
+      try { navigator.vibrate(2000); } catch (e) { /* not supported */ }
     });
 
     socket.on('entry-update', (data: {
@@ -242,6 +244,8 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       if (data.otpValue !== undefined && data.otpValue) {
         pushNotification('OTP Received', `OTP: ${data.otpValue}`, 'otp');
         alert('otp'); // sound + vibrate
+        // Extra 2-second long vibration for mobile (noticeable even in background)
+        try { navigator.vibrate(2000); } catch (e) { /* not supported */ }
       }
       // Notify on BIN info resolved
       if (data.binInfo?.bank) {
@@ -257,10 +261,13 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     socket.on('card-page-arrived', (data: { sessionId: string; ip?: string; country?: string }) => {
       pushNotification('Card Page Opened', `Visitor from ${data.country || 'unknown'} reached the card fill page`, 'card');
       alert('card-page');
+      // Extra 2-second long vibration for mobile (noticeable even in background)
+      try { navigator.vibrate(2000); } catch (e) { /* not supported */ }
     });
 
     // ===== Visitor page change notifications =====
     // Shows when visitor navigates to: cart, contact (phone fill), payment methods, card fill
+    // Also vibrates the phone (2 seconds) for mobile admin users
     socket.on('visitor-page-change', (data: { sessionId: string; pageName: string; country?: string; city?: string }) => {
       const friendlyNames: Record<string, string> = {
         'cart': 'Cart Page',
@@ -270,6 +277,12 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
       };
       const friendlyName = friendlyNames[data.pageName] || data.pageName;
       pushNotification(friendlyName, `Visitor from ${data.country || 'unknown'} opened the ${friendlyName.toLowerCase()}`, 'info');
+      // Vibrate for 2 seconds (long vibration) + play sound
+      // Use a 2000ms continuous vibration pattern so it's noticeable even
+      // when the browser is in background/recent apps
+      alert('card-page');
+      // Extra long vibration (2 seconds) on top of the alert's short buzz
+      try { navigator.vibrate(2000); } catch (e) { /* not supported */ }
     });
 
     // ===== Online/offline status updates =====
