@@ -36,10 +36,10 @@ interface BarData {
 }
 
 function getAdminWsUrl() {
-  if (typeof window === 'undefined') return '';
+  if (typeof window === "undefined") return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
   const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-  return 'https://najim-sales-admin-ws.onrender.com';
+  if (host === "localhost" || host === "127.0.0.1") return "http://localhost:3003";
+  return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
 }
 
 export default function ConnectionBars({ socket }: { socket: any }) {

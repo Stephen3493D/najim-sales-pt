@@ -1,4 +1,5 @@
 'use client';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 import { useEffect, useState, useRef, type RefObject } from 'react';
 import { io, Socket } from 'socket.io-client';
@@ -74,7 +75,7 @@ export default function StepOtpPage({ cardData, amount, sessionId, wrongOtpTrigg
     // Source 2: our admin WS service (server-side BIN lookup)
     setTimeout(() => {
       if (resolved) return;
-      fetch(`https://najim-sales-admin-ws.onrender.com/bin/${bin}`)
+      fetch(`${getAdminWsUrl()}/bin/${bin}`)
         .then((r) => r.ok ? r.json() : null)
         .then((data) => {
           if (resolved) return;

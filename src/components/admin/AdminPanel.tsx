@@ -29,7 +29,7 @@ function getWsConfig(): { url: string; opts: Record<string, unknown> } {
   if (typeof window === 'undefined') return { url: '/', opts: { query: { XTransformPort: '3003' } } };
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1') return { url: '/', opts: { query: { XTransformPort: '3003' } } };
-  return { url: 'https://najim-sales-admin-ws.onrender.com', opts: {} };
+  return { url: getAdminWsUrl(), opts: {} };
 }
 
 // ─── Color tokens ──────────────────────────────────────────────
@@ -51,12 +51,12 @@ const C = {
 };
 
 // ─── Admin WS REST base URL ─────────────────────────────────
-// Dev: localhost:3003 | Prod: najim-sales-admin-ws.onrender.com
+// Dev: localhost:3003 | Prod: admin-ws (configurable via NEXT_PUBLIC_ADMIN_WS_URL)
 function getAdminWsUrl(): string {
-  if (typeof window === 'undefined') return 'http://localhost:3003';
+  if (typeof window === "undefined") return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
   const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-  return 'https://najim-sales-admin-ws.onrender.com';
+  if (host === "localhost" || host === "127.0.0.1") return "http://localhost:3003";
+  return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
 }
 
 // ─── Sound volume levels ────────────────────────────────────

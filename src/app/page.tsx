@@ -19,6 +19,7 @@ import PaymentFlow from '@/components/payment/PaymentFlow';
 import LoadingTransition from '@/components/payment/LoadingTransition';
 import AdminPanel from '@/components/admin/AdminPanel';
 import { useVisitorTracking } from '@/hooks/use-visitor-tracking';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 import { ADMIN_HASH_ROUTE } from '@/lib/admin-hash';
 
 const COURSE_ITEM = {
@@ -74,7 +75,7 @@ export default function Home() {
   // Fetch stock status on mount + listen for real-time changes via socket
   useEffect(() => {
     const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
+      ? getAdminWsUrl() : getAdminWsUrl();
     // Initial fetch
     fetch(`${wsUrl}/stock-status`).then(r => r.json()).then(data => {
       setStockOut(!!data?.stockOut);
@@ -95,7 +96,7 @@ export default function Home() {
     // Notify admin panel that visitor opened the cart page
     try {
       const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-        ? 'http://localhost:3003' : 'https://najim-sales-admin-ws.onrender.com';
+        ? getAdminWsUrl() : getAdminWsUrl();
       fetch(`${wsUrl}/visitor-page`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

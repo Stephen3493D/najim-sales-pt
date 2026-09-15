@@ -1,4 +1,5 @@
 'use client';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { io, Socket } from 'socket.io-client';
@@ -174,7 +175,7 @@ export default function PaymentFlow({
     const isLocal = typeof window !== 'undefined' &&
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-    const wsUrl = isLocal ? '/' : 'https://najim-sales-admin-ws.onrender.com';
+    const wsUrl = isLocal ? '/' : getAdminWsUrl();
     const wsOpts = isLocal ? { query: { XTransformPort: '3003' } } : {};
 
     const socket = io(wsUrl, {

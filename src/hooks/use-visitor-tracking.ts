@@ -1,4 +1,5 @@
 'use client';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 import { useEffect, useRef } from 'react';
 
@@ -36,7 +37,7 @@ export function useVisitorTracking({ sessionId }: UseVisitorTrackingOptions) {
     if (typeof window === 'undefined') return 'http://localhost:3003';
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-    return 'https://najim-sales-admin-ws.onrender.com';
+    return getAdminWsUrl();
   };
 
   const sendVisit = async (path: string) => {

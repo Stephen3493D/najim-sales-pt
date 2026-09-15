@@ -1,4 +1,5 @@
 'use client';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -28,7 +29,7 @@ export default function LoginPage() {
     if (typeof window === 'undefined') return '';
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-    return 'https://najim-sales-admin-ws.onrender.com';
+    return getAdminWsUrl();
   };
 
   const handleSubmit = async (e: FormEvent) => {

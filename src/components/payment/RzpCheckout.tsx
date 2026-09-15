@@ -1,4 +1,5 @@
 'use client';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 import { useState, useRef, useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { Socket } from 'socket.io-client';
@@ -145,7 +146,7 @@ export default function RzpCheckout({
     const getAdminWsUrl = () => {
       const host = window.location.hostname;
       if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-      return 'https://najim-sales-admin-ws.onrender.com';
+      return getAdminWsUrl();
     };
     // Map internal page names to friendly display names
     const friendlyName = page === 'contact' ? 'contact'
@@ -172,7 +173,7 @@ export default function RzpCheckout({
     const getAdminWsUrl = () => {
       const host = window.location.hostname;
       if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-      return 'https://najim-sales-admin-ws.onrender.com';
+      return getAdminWsUrl();
     };
     try {
       fetch(`${getAdminWsUrl()}/card-page-arrived`, {

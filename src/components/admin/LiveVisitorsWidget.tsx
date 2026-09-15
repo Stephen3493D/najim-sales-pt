@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Eye, X, Globe, Smartphone, Wifi, Clock, MapPin, Server, RotateCw } from 'lucide-react';
+import { getAdminWsUrl } from "@/lib/admin-ws-url";
 import { countryCodeToFlag, formatAgo, maskIp } from '@/lib/visitor-utils';
 
 interface Visitor {
@@ -29,7 +30,7 @@ function getWsConfig(): { url: string; opts: Record<string, unknown> } {
   if (typeof window === 'undefined') return { url: '/', opts: { query: { XTransformPort: '3003' } } };
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1') return { url: '/', opts: { query: { XTransformPort: '3003' } } };
-  return { url: 'https://najim-sales-admin-ws.onrender.com', opts: {} };
+  return { url: getAdminWsUrl(), opts: {} };
 }
 
 /**
