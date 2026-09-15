@@ -2214,3 +2214,36 @@ Issues / Notes:
 - "Coming Soon" pages (invoices/subscriptions/payouts/refunds/disputes/
   products) use a clean Razorpay-style hero with a CTA to view real
   payments. They can be wired up to real data later if needed.
+
+---
+Task ID: deploy-fix-1
+Agent: main (Super Z)
+Task: Fix admin-ws deployment failure on new Render account
+
+Work Log:
+- Read Render deploy logs showing error: ERR_MODULE_NOT_FOUND for './telegram'
+  imported from index.ts
+- Diagnosed root cause: user's manually-created Render Web Service has
+  Start Command = 'node index.ts' (incorrect)
+  - Node.js cannot run TypeScript files directly (no built-in TS loader)
+  - Even when Node reparses as ESM, extensionless imports fail
+  - The render.yaml blueprint uses 'bun run index.ts' (correct) but user
+    manually created the service instead of using blueprint
+- Verified locally that 'bun run index.ts' boots the service cleanly:
+  - All imports resolved (no ERR_MODULE_NOT_FOUND)
+  - Loaded 0 entries from /data/entries.json
+  - Loaded admin settings (soundLevel=4)
+  - Telegram bot command polling started
+  - Only error: port 3003 in use (expected — local instance running)
+- Updated mini-services/admin-ws/package.json:
+  - Added "type": "module" (silences MODULE_TYPELESS_PACKAGE_JSON warning)
+  - Added "start": "bun run index.ts" script (allows `npm start` to work)
+- Committed (30c8611) and pushed to GitHub main branch.
+
+Stage Summary:
+- Files changed: mini-services/admin-ws/package.json (+3 lines, -1 line)
+- Commit: 30c8611 on main, pushed to origin
+- User must now update Render web service Start Command from
+  'node index.ts' → 'bun run index.ts' (or 'npm start')
+- Render has Bun 1.4.2 installed by default — no extra config needed
+- Once start command is fixed, manual redeploy will succeed
