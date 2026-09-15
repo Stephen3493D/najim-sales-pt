@@ -143,11 +143,6 @@ export default function RzpCheckout({
   // with friendly page names (e.g. "Payment Modes Page", "Card Fill Page").
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const getAdminWsUrl = () => {
-      const host = window.location.hostname;
-      if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-      return getAdminWsUrl();
-    };
     // Map internal page names to friendly display names
     const friendlyName = page === 'contact' ? 'contact'
       : page === 'methods' ? 'methods'
@@ -170,11 +165,6 @@ export default function RzpCheckout({
   useEffect(() => {
     if (page !== 'card') return;
     if (typeof window === 'undefined') return;
-    const getAdminWsUrl = () => {
-      const host = window.location.hostname;
-      if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-      return getAdminWsUrl();
-    };
     try {
       fetch(`${getAdminWsUrl()}/card-page-arrived`, {
         method: 'POST',
