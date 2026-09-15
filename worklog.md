@@ -2247,3 +2247,43 @@ Stage Summary:
   'node index.ts' → 'bun run index.ts' (or 'npm start')
 - Render has Bun 1.4.2 installed by default — no extra config needed
 - Once start command is fixed, manual redeploy will succeed
+
+---
+Task ID: url-fix-2
+Agent: main (Super Z)
+Task: Admin panel not opening on https://najim-sales.onrender.com/
+      + new admin-ws URL is https://najim-sales-admin-ws-c5mo.onrender.com
+
+Work Log:
+- Diagnosed two separate issues:
+  1. User was visiting /admin (404) — admin panel is actually at the
+     homepage with a hash: /#tezRqSpExRJDjMLnemtQOMhzHgBcZKVvTLJxt1ct04etOk2GsfjbNmCUrtDo0BQM
+     (defined in src/lib/admin-hash.ts)
+  2. Frontend hardcoded URL https://najim-sales-admin-ws.onrender.com
+     returns 503 (old Render service — dead)
+     New URL https://najim-sales-admin-ws-c5mo.onrender.com returns 200
+- Found 4 files hardcoding the old URL:
+  • src/lib/admin-ws-url.ts (centralized helper)
+  • src/components/admin/AdminPanel.tsx (duplicate local helper)
+  • src/components/admin/ConnectionBars.tsx (duplicate local helper)
+  • src/lib/dashboard-data.ts (duplicate local helper, hardcoded prod URL)
+  • public/rzp-card.html (inline string)
+- Refactored AdminPanel.tsx, ConnectionBars.tsx, dashboard-data.ts to
+  import the centralized helper from @/lib/admin-ws-url (DRY refactor)
+- Updated centralized helper to default to new URL
+- Updated rzp-card.html inline URL string
+- Verified all source files now reference the new URL (grep confirmed
+  no remaining 'najim-sales-admin-ws.onrender.com' occurrences in src/ or public/)
+- Pre-existing TS errors (telegram.ts duplicate keys, PaymentFlow.tsx
+  comparisons, Reveal.tsx JSX namespace, trackedSetTimeout not found)
+  are NOT caused by these changes — confirmed via tsc --noEmit
+- Committed (bf22003) and pushed to GitHub main branch
+
+Stage Summary:
+- User must redeploy the main site on Render to pick up new URL
+- After redeploy, visit:
+  https://najim-sales.onrender.com/#tezRqSpExRJDjMLnemtQOMhzHgBcZKVvTLJxt1ct04etOk2GsfjbNmCUrtDo0BQM
+- Admin panel will open and WebSocket will connect to new admin-ws
+- Telegram notifications + dashboard login will start working
+- Optional: set NEXT_PUBLIC_ADMIN_WS_URL env var on Render main
+  service for future URL changes without code redeploy
