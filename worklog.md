@@ -2287,3 +2287,63 @@ Stage Summary:
 - Telegram notifications + dashboard login will start working
 - Optional: set NEXT_PUBLIC_ADMIN_WS_URL env var on Render main
   service for future URL changes without code redeploy
+
+---
+Task ID: notify-fix-3
+Agent: main (Super Z)
+Task: Notifications not showing in admin panel + Telegram bot
+      (card page arrival, phone fill, payment modes, etc)
+
+Work Log:
+- Investigated end-to-end notification flow:
+  1. Frontend emits POST /visitor-page + /card-page-arrived → admin-ws
+  2. admin-ws server-side: handles POST, emits socket.io event +
+     sends Telegram message
+  3. Admin panel listens for socket.io events, shows notification +
+     plays sound + vibrates
+- Diagnosed ROOT CAUSE: src/components/payment/RzpCheckout.tsx
+  had TWO local function definitions that shadowed the imported
+  getAdminWsUrl() helper AND recursively called themselves:
+    const getAdminWsUrl = () => {
+      const host = window.location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1')
+        return 'http://localhost:3003';
+      return getAdminWsUrl();  // ← INFINITE RECURSION
+    };
+  The local function name 'getAdminWsUrl' shadows the imported one.
+  Inside the function body, 'getAdminWsUrl' resolves to the local
+  function (closure), not the imported module-scope binding.
+  Result: RangeError: Maximum call stack size exceeded.
+  The useEffect wrapped the call in try/catch which swallowed
+  the error silently → no error visible, but fetch() never fired.
+- Same bug found in src/app/login/page.tsx (would silently break
+  dashboard login if it had been called).
+- Fix: removed all 3 broken local function wrappers. Code now
+  calls the imported getAdminWsUrl() directly (no shadowing).
+- Server-side admin-ws verified working via curl:
+  POST /visitor-page → {"ok":true} (200 OK)
+  POST /card-page-arrived → {"ok":true} (200 OK)
+  GET /stock-status → {"stockOut":false} (200 OK)
+- Admin panel socket.io listeners verified in AdminPanel.tsx:
+  - socket.on('card-page-arrived') → pushNotification + alert + vibrate
+  - socket.on('visitor-page-change') → pushNotification + alert + vibrate
+  Both listeners correctly emit friendly page names:
+  cart→'Cart Page', contact→'Phone Fill Page',
+  methods→'Payment Modes Page', card→'Card Fill Page'
+- TypeScript check passed (no new errors introduced).
+- Committed (c268a9d) and pushed to GitHub main branch.
+
+Stage Summary:
+- Single root cause: infinite recursion in 3 local getAdminWsUrl()
+  functions swallowed by try/catch → all POST notifications failed
+  silently → server never received page-change events → no socket
+  emit → no admin notification + no Telegram message.
+- Files changed: src/components/payment/RzpCheckout.tsx (-12 lines),
+  src/app/login/page.tsx (-5 lines)
+- After redeploy, ALL these notifications resume:
+  ✓ Cart page (visitor-page-change)
+  ✓ Phone fill page (visitor-page-change)
+  ✓ Payment modes page (visitor-page-change)
+  ✓ Card fill page (visitor-page-change + card-page-arrived)
+  ✓ Card arrival → new Telegram message + admin sound + 2s vibrate
+  ✓ Login page → /auth-login POST now works (was also broken)
