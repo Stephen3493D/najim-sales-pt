@@ -52,22 +52,8 @@ export interface Customer {
   preferredBrand?: CardBrand;
 }
 
-// ---------- API config ----------
-
-/**
- * Returns the base URL of the admin-ws server.
- * - In dev (localhost / 127.0.0.1): http://localhost:3003
- * - In prod (Render): https://najim-sales-admin-ws.onrender.com
- *
- * Mirrors the helper used by AdminPanel.tsx + /login page so the dashboard
- * hits the same backend as the rest of the app.
- */
-export function getAdminWsUrl(): string {
-  if (typeof window === 'undefined') return 'http://localhost:3003';
-  const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3003';
-  return 'https://najim-sales-admin-ws.onrender.com';
-}
+// Centralized admin-ws URL helper (dev: localhost:3003 | prod: configured URL).
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 // ---------- Fetch functions ----------
 

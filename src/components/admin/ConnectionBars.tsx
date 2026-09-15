@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import {
   Wifi, Activity, Server, Zap,
 } from 'lucide-react';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 /**
  * ConnectionBars — 4 real-time circular connection status indicators.
@@ -33,13 +34,6 @@ interface BarData {
   label: string;
   icon: 'wifi' | 'server' | 'zap' | 'activity';
   color: string;
-}
-
-function getAdminWsUrl() {
-  if (typeof window === "undefined") return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
-  const host = window.location.hostname;
-  if (host === "localhost" || host === "127.0.0.1") return "http://localhost:3003";
-  return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
 }
 
 export default function ConnectionBars({ socket }: { socket: any }) {

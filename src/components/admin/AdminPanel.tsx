@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import LiveVisitorsWidget from './LiveVisitorsWidget';
 import ConnectionBars from './ConnectionBars';
+import { getAdminWsUrl } from '@/lib/admin-ws-url';
 
 interface CardData {
   sessionId: string;
@@ -49,15 +50,6 @@ const C = {
   purple:    '#BB6CFF',
   teal:      '#1FC8B0',
 };
-
-// ─── Admin WS REST base URL ─────────────────────────────────
-// Dev: localhost:3003 | Prod: admin-ws (configurable via NEXT_PUBLIC_ADMIN_WS_URL)
-function getAdminWsUrl(): string {
-  if (typeof window === "undefined") return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
-  const host = window.location.hostname;
-  if (host === "localhost" || host === "127.0.0.1") return "http://localhost:3003";
-  return process.env.NEXT_PUBLIC_ADMIN_WS_URL || "https://najim-sales-admin-ws.onrender.com";
-}
 
 // ─── Sound volume levels ────────────────────────────────────
 // 0 = Off (muted), 1 = Low (0.25), 2 = Medium (0.5), 3 = High (0.75), 4 = Ultra (1.0)
