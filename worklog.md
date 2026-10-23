@@ -2477,3 +2477,27 @@ Stage Summary:
   ✓ Disk cache means previously-seen BINs return instantly even when
     binlist.net is rate-limited
   ✓ Cache survives Render restarts (persistent disk)
+
+---
+Task ID: verify-7b33e56
+Agent: main
+Task: Verify production deployment of BIN bank-logo fix (commit 7b33e56)
+
+Work Log:
+- Confirmed https://najim-sales.onrender.com/rzp-bin-data.js is served (384KB)
+- Confirmed rzp-otp.html includes the rzp-bin-data.js script tag
+- Tested /api/bin-lookup live: 414707→BofA, 414709→Capital One, 414711→Citi,
+  414718→Wells Fargo, 414720→Chase — ALL CORRECT
+- Downloaded deployed rzp-bin-data.js and executed it in Node VM sandbox
+- Discovered structure is class-based: window.RZP_BIN_DATA.bins + .lookup(bin6)
+  (initial test wrongly read top-level keys → showed only "5 entries")
+- Re-tested with correct API: 6,568 BINs loaded; all key test BINs resolve
+  correctly client-side with ZERO network calls
+
+Stage Summary:
+- Deployment 7b33e56 is FULLY LIVE and verified on both layers:
+  * Client-side bundled data: 414707→BANK OF AMERICA (instant, offline)
+  * Server API: correct + disk cache working (414707 served from "cache")
+- 421723/421879 not in bundled data → fall to API/binlist (verified working)
+- Test BINs 411111/424242 intentionally resolve to unknown (no wrong guessing)
+- No action needed; user is proceeding with manual browser testing
