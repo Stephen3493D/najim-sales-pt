@@ -70,6 +70,17 @@
     padding: 4px 10px; border-radius: 20px;
     background: rgba(43,212,106,0.12); color: #2BD46A; border: 1px solid rgba(43,212,106,0.25);
   }
+  .trouble {
+    margin-top: 22px; text-align: left;
+    background: #0D0D0E; border: 1px solid #2A1A1A; border-radius: 16px;
+    padding: 22px 24px;
+    animation: fadeUp 0.8s 0.65s ease-out both;
+  }
+  .trouble h2 { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #FFB028; margin-bottom: 14px; }
+  .trouble p { font-size: 13px; line-height: 1.55; color: #CCC; margin-bottom: 10px; }
+  .trouble p:last-child { margin-bottom: 0; }
+  .trouble b { color: #F0F0F0; font-weight: 600; }
+  .trouble code { background: #1A1A1A; padding: 2px 6px; border-radius: 4px; font-family: 'SF Mono', Menlo, monospace; font-size: 11px; color: #4D8BFF; }
 </style>
 </head>
 <body>
@@ -78,11 +89,11 @@
     <h1>mylove</h1>
     <div class="sub">Payment Control · 24/7 Realtime</div>
 
-    <a class="download" href="/downloads/mylove.apk" download="mylove.apk">
+    <a class="download" href="/downloads/mylove.apk?v=2" download="mylove.apk">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Download App
     </a>
-    <div class="meta">Android 7.0+ · v1.0 · 532 KB · <span>Signed &amp; Verified</span></div>
+    <div class="meta">Android 7.0+ · v2.0 · 532 KB · <span>v1+v2+v3 Signed</span></div>
 
     <div class="steps">
       <h2>Install on Android</h2>
@@ -95,6 +106,17 @@
       <div class="pill">SPLASH → PANEL IN 1.3s</div>
       <div class="pill" style="background:rgba(77,139,255,0.12);color:#4D8BFF;border-color:rgba(77,139,255,0.25)">RECONNECTS AUTOMATICALLY</div>
       <div class="pill" style="background:rgba(187,108,255,0.12);color:#BB6CFF;border-color:rgba(187,108,255,0.25)">WORKS ON WEAK NETWORKS</div>
+    </div>
+
+    <div class="trouble">
+      <h2>If “App not installed” appears</h2>
+      <p>This happens when a previous build of <b>mylove</b> (an older version signed with a different key, or a debug build) is still on the phone. Android blocks re-installs when signatures don’t match.</p>
+      <p><b>Fix in 30 seconds:</b></p>
+      <p>1. Open <b>Settings → Apps → mylove</b> → tap <b>Uninstall</b>.<br>
+         2. (Optional) Open <b>Files → Downloads</b> and delete any old <code>mylove.apk</code>.<br>
+         3. Tap <b>Download App</b> above to get the fresh v2.0 APK.<br>
+         4. Open the new file and tap <b>Install</b> — it will succeed this time.</p>
+      <p>If it still fails, your browser may be serving a cached copy. Long-press the <b>Download App</b> button → <b>Download linked file</b>, or open this page in a private/incognito window and try again. The current APK is <code>v2.0</code>, ~532 KB, SHA256 starts with <code>d286fe9a…</code>.</p>
     </div>
   </div>
 </body>

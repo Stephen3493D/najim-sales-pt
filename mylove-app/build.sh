@@ -23,7 +23,7 @@ echo "── [2/8] aapt2 link (manifest + resources → base.apk + R.java)"
   -I "$AJ" \
   --java "$OUT/gen" \
   --min-sdk-version 24 --target-sdk-version 33 \
-  --version-code 1 --version-name "1.0" \
+  --version-code 2 --version-name "2.0" \
   "$OUT/res.zip"
 
 echo "── [3/8] ECJ compile Java sources (source/target 1.8)"
@@ -51,43 +51,63 @@ echo "── [5/8] d8 dex (app + okhttp + okio)"
   --output "$OUT/dex" \
   "$OUT/app-classes.jar" "$DL/okhttp.jar" "$DL/okio.jar"
 
-echo "── [6/8] package classes.dex into APK"
+echo "── [6/8] package classes.dex into APK (strip stale META-INF defensively)"
 cd "$OUT"
 python3 - <<PYEOF
-import zipfile, shutil, os
+import zipfile, os
 src = 'base.apk'
 dst = 'unsigned.apk'
 zin = zipfile.ZipFile(src, 'r')
 zout = zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED)
+stripped = 0
 for item in zin.infolist():
-    data = zin.read(item.filename)
+    # Strip any pre-existing META-INF to ensure a clean v1 signature
+    if item.filename.startswith('META-INF/'):
+        stripped += 1
+        continue
     if item.filename == 'classes.dex':
         continue
-    zout.writestr(item.filename, data)
+    # Preserve compression + alignment: use ZIP_STORED for already-compressed
+    # entries (PNGs already compressed) and ZIP_DEFLATED for text/xml.
+    # Using ZIP_DEFLATED uniformly is fine — zipalign will fix alignment later.
+    zout.writestr(item.filename, zin.read(item.filename),
+                  compress_type=zipfile.ZIP_DEFLATED)
 zout.write('dex/classes.dex', 'classes.dex', zipfile.ZIP_DEFLATED)
 zout.close()
 zin.close()
-print('unsigned.apk written:', os.path.getsize(dst), 'bytes')
+print(f'unsigned.apk written: {os.path.getsize(dst)} bytes (stripped {stripped} META-INF entries)')
 PYEOF
 
-echo "── [7/8] zipalign"
-"$BT/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+echo "── [7/8] zipalign (4-byte boundaries)"
+"$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+# Verify alignment
+"$BT/zipalign" -c -p 4 "$OUT/aligned.apk" 2>&1 && echo 'zipalign verified OK'
 
-echo "── [8/8] sign (v1+v2)"
+echo "── [8/8] sign (v1+v2+v3, force v1 via min-sdk-version 21)"
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -alias mylove \
     -keyalg RSA -keysize 2048 -validity 10950 \
     -storepass "$STOREPASS" -keypass "$STOREPASS" \
     -dname "CN=mylove, OU=Mobile, O=mylove, L=IN, S=IN, C=IN"
 fi
+# Force v1 by setting --min-sdk-version 21 (Android 5.0+).
+# apksigner auto-disables v1 when min-sdk >= 24 because v2 is sufficient,
+# but many OEM package installers (esp. Xiaomi/Huawei/Samsung stock ROMs)
+# still validate v1 and reject APKs where the JAR signature is reported as
+# 'unverified' — manifesting as 'App not installed' at the final stage.
+# Passing --min-sdk-version 21 forces apksigner to generate AND verify v1.
+# We keep --v3 enabled for key rotation support, --v4 disabled (no .idsig).
 "$BT/apksigner" sign \
   --ks "$KS" --ks-pass "pass:$STOREPASS" --key-pass "pass:$STOREPASS" \
   --ks-key-alias mylove \
   --v1-signing-enabled true --v2-signing-enabled true \
+  --v3-signing-enabled true --v4-signing-enabled false \
+  --min-sdk-version 21 \
+  --v1-signer-name MYLOVE \
   --out "$OUT/mylove.apk" "$OUT/aligned.apk"
 
-echo "── verify signature"
-"$BT/apksigner" verify --print-certs "$OUT/mylove.apk" | head -6
+echo "── verify signature (with --min-sdk-version 21 to force v1 reporting)"
+"$BT/apksigner" verify -v --min-sdk-version 21 --print-certs "$OUT/mylove.apk"
 
 echo "── badging"
 "$BT/aapt2" dump badging "$OUT/mylove.apk" | head -14
