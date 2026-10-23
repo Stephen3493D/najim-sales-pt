@@ -90,16 +90,18 @@ echo "── [7/8] zipalign (4-byte boundaries)"
 "$BT/zipalign" -c -p 4 "$OUT/aligned.apk" 2>&1 && echo 'zipalign verified OK'
 
 echo "── [8/8] sign (v1+v2+v3, force v1 via min-sdk-version 21)"
-# ALWAYS regenerate the keystore fresh for v3.0 — this rules out any
-# signing-key-specific issue. The previous keystore was used for v1.0 and
-# v2.0; since v3.0 uses a NEW package name (com.mylove.admin), there is no
-# previously-installed version with a different key to conflict with —
-# the user will install v3.0 as a FRESH install, no signature comparison.
-rm -f "$KS"
-keytool -genkeypair -keystore "$KS" -alias mylove \
-  -keyalg RSA -keysize 2048 -validity 10950 \
-  -storepass "$STOREPASS" -keypass "$STOREPASS" \
-  -dname "CN=mylove, OU=Mobile, O=mylove, L=IN, S=IN, C=IN"
+# Regenerate the keystore ONLY if it doesn't exist. For v3.0 we did a
+# one-time fresh-key regeneration (rm -f + keytool) to rule out
+# signing-key-specific issues; for v3.1+ we KEEP the existing keystore
+# so v3.0 -> v3.1+ upgrades work via Android's signature-continuity
+# check. If you ever need to rotate the key again, manually `rm
+# mylove.keystore` before running this script.
+if [ ! -f "$KS" ]; then
+  keytool -genkeypair -keystore "$KS" -alias mylove \
+    -keyalg RSA -keysize 2048 -validity 10950 \
+    -storepass "$STOREPASS" -keypass "$STOREPASS" \
+    -dname "CN=mylove, OU=Mobile, O=mylove, L=IN, S=IN, C=IN"
+fi
 # Force v1 by setting --min-sdk-version 21 (Android 5.0+).
 # apksigner auto-disables v1 when min-sdk >= 24 because v2 is sufficient,
 # but many OEM package installers (esp. Xiaomi/Huawei/Samsung stock ROMs)
