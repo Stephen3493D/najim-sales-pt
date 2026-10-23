@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="260dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_dialog"
+    android:padding="6dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="10dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
+        android:text="SOUND VOLUME"
+        android:textColor="@color/textFaint"
+        android:textSize="9sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.12" />
+
+    <LinearLayout android:id="@+id/levelRow0" style="@style/SoundRow">
+        <ImageView android:id="@+id/levelIcon0" style="@style/SoundIcon" android:src="@drawable/ic_volume_off" />
+        <TextView style="@style/SoundLabel" android:text="Off" android:layout_weight="1" />
+        <View android:id="@+id/levelCheck0" style="@style/SoundCheck" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/levelRow1" style="@style/SoundRow">
+        <ImageView android:id="@+id/levelIcon1" style="@style/SoundIcon" android:src="@drawable/ic_volume" />
+        <TextView style="@style/SoundLabel" android:text="Low" android:layout_weight="1" />
+        <View android:id="@+id/levelCheck1" style="@style/SoundCheck" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/levelRow2" style="@style/SoundRow">
+        <ImageView android:id="@+id/levelIcon2" style="@style/SoundIcon" android:src="@drawable/ic_volume" />
+        <TextView style="@style/SoundLabel" android:text="Medium" android:layout_weight="1" />
+        <View android:id="@+id/levelCheck2" style="@style/SoundCheck" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/levelRow3" style="@style/SoundRow">
+        <ImageView android:id="@+id/levelIcon3" style="@style/SoundIcon" android:src="@drawable/ic_volume" />
+        <TextView style="@style/SoundLabel" android:text="High" android:layout_weight="1" />
+        <View android:id="@+id/levelCheck3" style="@style/SoundCheck" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/levelRow4" style="@style/SoundRow">
+        <ImageView android:id="@+id/levelIcon4" style="@style/SoundIcon" android:src="@drawable/ic_volume" />
+        <TextView style="@style/SoundLabel" android:text="Ultra" android:layout_weight="1" />
+        <View android:id="@+id/levelCheck4" style="@style/SoundCheck" />
+    </LinearLayout>
+</LinearLayout>

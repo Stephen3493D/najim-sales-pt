@@ -1,0 +1,8 @@
+# Android build artifacts
+*.apk
+*.aab
+build/
+local.properties
+*.keystore
+.cxx/
+.gradle/

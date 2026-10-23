@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core dark palette (mirrors the web admin panel) -->
+    <color name="bg">#FF080808</color>
+    <color name="surface">#FF0F0F0F</color>
+    <color name="surface2">#FF161616</color>
+    <color name="surface3">#FF1A1A1A</color>
+    <color name="border">#FF222222</color>
+    <color name="border2">#FF2E2E2E</color>
+    <color name="text">#FFF0F0F0</color>
+    <color name="textDim">#FFAAAAAA</color>
+    <color name="textFaint">#FF777777</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+
+    <!-- Accents -->
+    <color name="blue">#FF4D8BFF</color>
+    <color name="blueDim">#1F4D8BFF</color>
+    <color name="green">#FF2BD46A</color>
+    <color name="greenDim">#1F2BD46A</color>
+    <color name="red">#FFFF5757</color>
+    <color name="redDim">#1FFF5757</color>
+    <color name="amber">#FFFFB028</color>
+    <color name="amberDim">#1FFFB028</color>
+    <color name="purple">#FFBB6CFF</color>
+    <color name="purpleDim">#1FBB6CFF</color>
+    <color name="teal">#FF1FC8B0</color>
+    <color name="tealDim">#1F1FC8B0</color>
+
+    <!-- Online dots -->
+    <color name="onlineGreen">#FF22C55E</color>
+    <color name="offlineRed">#FFEF4444</color>
+
+    <!-- Translucent whites -->
+    <color name="white5">#0DFFFFFF</color>
+    <color name="white10">#1AFFFFFF</color>
+    <color name="white15">#26FFFFFF</color>
+    <color name="white25">#40FFFFFF</color>
+    <color name="white45">#73FFFFFF</color>
+</resources>

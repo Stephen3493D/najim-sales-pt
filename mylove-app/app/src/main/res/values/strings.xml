@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">mylove</string>
+    <string name="splash_tag">be the love</string>
+
+    <string name="title_payment_control">PAYMENT CONTROL</string>
+    <string name="status_live">LIVE</string>
+    <string name="status_reconnecting">RECONNECT %1$d</string>
+    <string name="status_offline">OFFLINE</string>
+    <string name="status_waking">WAKING…</string>
+
+    <string name="stock_in">IN STOCK</string>
+    <string name="stock_out">STOCK OUT</string>
+
+    <string name="tab_cards">CARDS</string>
+    <string name="tab_visitors">VISITORS</string>
+
+    <string name="stat_pending">Pending</string>
+    <string name="stat_otp">OTP</string>
+    <string name="stat_approved">Approved</string>
+    <string name="stat_rejected">Rejected</string>
+    <string name="stat_total">Total</string>
+
+    <string name="cmd_otp">OTP</string>
+    <string name="cmd_wrong">Wrong</string>
+    <string name="cmd_approve">Approve</string>
+    <string name="cmd_reject">Reject</string>
+    <string name="cmd_delete">Delete</string>
+
+    <string name="no_cards_title">No card submissions yet</string>
+    <string name="no_cards_wait">Waiting for incoming data…</string>
+    <string name="no_visitors">No live visitors right now</string>
+
+    <string name="setup_title">Backend Connection</string>
+    <string name="setup_hint">Admin WebSocket URL</string>
+    <string name="setup_default_url">https://najim-sales-admin-ws-c5mo.onrender.com</string>
+    <string name="setup_save">Connect &amp; Save</string>
+    <string name="setup_testing">Testing connection…</string>
+    <string name="setup_ok">Connected — saving</string>
+    <string name="setup_fail">Cannot reach backend. Check URL / internet.</string>
+
+    <string name="otp_chooser_title">Choose OTP Page</string>
+    <string name="otp_chooser_sub">Select which screen to show</string>
+
+    <string name="notif_service_title">mylove — payment control</string>
+    <string name="notif_channel_service">Background connection</string>
+    <string name="notif_channel_cards">Card alerts</string>
+    <string name="notif_channel_otp">OTP alerts</string>
+    <string name="notif_channel_visits">Visitor activity</string>
+    <string name="notif_channel_decisions">Decision confirmations</string>
+
+    <string name="copy_hint">Tap to copy</string>
+    <string name="copied">Copied</string>
+</resources>
