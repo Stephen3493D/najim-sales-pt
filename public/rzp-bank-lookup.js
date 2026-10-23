@@ -1301,29 +1301,68 @@
     if (!n) return null;
     var brand = brandFor(n);
     var slug = null;
-    // Try 6-digit prefix first, then 4-digit, then 2-digit
-    if (n.length >= 6) slug = BIN_TABLE[n.slice(0, 6)];
-    if (!slug && n.length >= 4) slug = BIN_TABLE[n.slice(0, 4)];
-    if (!slug && n.length >= 2) {
-      // Try the 4-digit prefix match against the 2-digit fallback table
-      var two = n.slice(0, 2);
-      // Bank of America: 42, 43, 46, 49 (catches most BofA cards if exact 6 didn't match)
-      // but we want to be conservative — don't guess unless the brand is known.
-      // Skip the 2-digit fallback to avoid false positives.
-      void two;
+    var bankNameFromData = null;
+
+    // ===== PRIORITY 1: Bundled open-source BIN data (rzp-bin-data.js) =====
+    // 6,568 BIN entries covering worldwide banks. EXACT 6-digit match only.
+    // This is the most reliable source — instant, no rate limits, no API calls.
+    if (n.length >= 6 && window.RZP_BIN_DATA && window.RZP_BIN_DATA.lookup) {
+      var dataResult = window.RZP_BIN_DATA.lookup(n.slice(0, 6));
+      if (dataResult && dataResult.bank) {
+        bankNameFromData = dataResult.bank;
+        // Try to find a local SVG slug from the bank name (e.g., "HDFC Bank" → "hdfc-bank")
+        if (BANK_ALIASES) {
+          var key = bankNameFromData.toLowerCase().trim()
+            .replace(/\./g, '').replace(/\s+/g, ' ');
+          slug = BANK_ALIASES[key];
+          if (!slug) {
+            var stripped = key.replace(/\b(bank|ltd|limited|co|inc|plc|n\.a\.|national association|n\.t\.\s*&\s*s\.a\.)\b/g, '').replace(/\s+/g, ' ').trim();
+            slug = BANK_ALIASES[stripped];
+          }
+        }
+      }
     }
+
+    // ===== PRIORITY 2: Local Indian bank BIN table (exact 6-digit match only) =====
+    // The BIN_TABLE has Indian bank 4-digit prefixes (4147, 4111, 5241, etc.).
+    // We ONLY use the EXACT 6-digit entries from this table (e.g., '400151' → axis-bank).
+    // We DO NOT use the 4-digit fallback — it produces wrong results for shared BINs
+    // (e.g., 4147 was wrongly returning "capital-one" for ALL 4147xx cards when only
+    // 414709 is actually Capital One — Bank of America, Citi, Wells Fargo, Chase all
+    // share the 4147 prefix).
+    if (!slug && !bankNameFromData && n.length >= 6) {
+      var s6 = BIN_TABLE[n.slice(0, 6)];
+      if (s6 && s6 !== 'unknown') {
+        slug = s6;
+      }
+    }
+
     var bank = null;
-    if (slug && slug !== 'unknown') {
+    if (bankNameFromData) {
+      // Use the bank name from the bundled open-source data (most accurate)
+      bank = {
+        slug: slug || '',
+        name: bankNameFromData,
+        logoUrl: slug ? slugToLogoUrl(slug) : ''
+      };
+    } else if (slug && slug !== 'unknown') {
+      // Use the local Indian bank table result
       bank = { slug: slug, name: slugToName(slug), logoUrl: slugToLogoUrl(slug) };
     }
+
+    // If we have a bank name but no local SVG slug, the caller can fall through to
+    // the CDN / favicon / Wikipedia fallback chain (handled in rzp-bin-resolver.js).
+
     return {
       brand: brand,
       brandName: brand === 'unknown' ? null : brand.charAt(0).toUpperCase() + brand.slice(1),
       brandLogoUrl: brandLogoUrl(brand),
       bank: bank,
-      slug: bank ? bank.slug : null,
+      slug: bank ? bank.slug || null : null,
       name: bank ? bank.name : null,
       logoUrl: bank ? bank.logoUrl : null,
+      // Source flag for debugging: 'bin-data' (open source) | 'local-table' (Indian BINs) | null
+      source: bankNameFromData ? 'bin-data' : (slug ? 'local-table' : null),
     };
   }
 

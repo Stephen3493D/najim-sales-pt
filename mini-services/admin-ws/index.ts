@@ -1112,19 +1112,104 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   }
 
   // BIN lookup endpoint: GET /bin/:bin
+  // CRITICAL: binlist.net now rate-limits to 5 requests/hour per IP.
+  // On Render's shared egress IP, this quota exhausts fast.
+  // Solution: use a persistent disk cache at /data/bin-cache.json so BINs
+  // we've seen before are returned instantly with ZERO API calls.
   if (req.method === 'GET' && req.url?.startsWith('/bin/')) {
-    const bin = req.url.replace('/bin/', '');
+    const bin = req.url.replace('/bin/', '').split('?')[0].split('/')[0];
+    // Validate: 6-digit BIN
+    if (!/^\d{6}$/.test(bin)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'invalid bin — must be 6 digits', bank: '', scheme: '' }));
+      return;
+    }
+
+    const BIN_CACHE_FILE = join(DATA_DIR, 'bin-cache.json');
+    const BIN_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+    function readBinCache(): Record<string, any> {
+      try {
+        if (!existsSync(BIN_CACHE_FILE)) return {};
+        return JSON.parse(readFileSync(BIN_CACHE_FILE, 'utf8')) as Record<string, any>;
+      } catch { return {}; }
+    }
+    function writeBinCache(cache: Record<string, any>): void {
+      try { writeFileSync(BIN_CACHE_FILE, JSON.stringify(cache), 'utf8'); } catch {}
+    }
+
+    // 1. Check disk cache first
+    const cache = readBinCache();
+    const cached = cache[bin];
+    if (cached && (Date.now() - cached.ts) < BIN_CACHE_TTL_MS) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        bank: cached.bank || '',
+        scheme: cached.scheme || '',
+        country: cached.country || '',
+        source: 'cache',
+      }));
+      return;
+    }
+
+    // 2. Try binlist.net (server-side — may fail with 429 rate limit)
+    let bankName = '';
+    let scheme = '';
+    let country = '';
+    let source = 'none';
     try {
-      const r = await fetch(`https://lookup.binlist.net/${bin}`, { headers: { 'Accept-Version': '3' } });
+      const r = await fetch(`https://lookup.binlist.net/${bin}`, {
+        headers: { 'Accept-Version': '3' },
+        signal: AbortSignal.timeout(8000),
+      });
       if (r.ok) {
         const data = await r.json();
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ bank: data.bank?.name || '', scheme: data.scheme, country: data.country?.name }));
-        return;
+        if (data && data.bank && data.bank.name) {
+          bankName = data.bank.name;
+          scheme = data.scheme || '';
+          country = data.country?.name || '';
+          source = 'binlist';
+        }
       }
     } catch {}
+
+    // 3. Indian bank hardcoded fallback
+    if (!bankName) {
+      const indianPrefixes: Record<string, string> = {
+        '4553': 'HDFC Bank', '4577': 'HDFC Bank', '4061': 'HDFC Bank',
+        '5123': 'HDFC Bank', '5242': 'HDFC Bank', '5522': 'HDFC Bank',
+        '4111': 'ICICI Bank', '4029': 'ICICI Bank', '5247': 'ICICI Bank',
+        '5288': 'ICICI Bank', '4376': 'ICICI Bank',
+        '4591': 'Axis Bank', '4117': 'Axis Bank', '5239': 'Axis Bank',
+        '5249': 'Axis Bank', '4118': 'Axis Bank',
+        '4178': 'State Bank of India', '4576': 'State Bank of India',
+        '5264': 'State Bank of India', '5244': 'State Bank of India',
+        '4060': 'Kotak Mahindra Bank', '4119': 'Kotak Mahindra Bank',
+        '5241': 'Kotak Mahindra Bank', '5282': 'Kotak Mahindra Bank',
+        '4593': 'IndusInd Bank', '4166': 'IndusInd Bank',
+        '4365': 'Yes Bank', '4572': 'Yes Bank',
+        '4382': 'Bank of Baroda', '4213': 'Bank of Baroda',
+        '4571': 'IDBI Bank', '4193': 'IDBI Bank',
+        '5243': 'Federal Bank', '4391': 'Federal Bank',
+        '4371': 'Punjab National Bank', '4567': 'Punjab National Bank',
+        '4225': 'Canara Bank', '4559': 'Canara Bank',
+        '4386': 'American Express', '3742': 'American Express',
+        '3795': 'American Express',
+      };
+      const p4 = bin.slice(0, 4);
+      if (indianPrefixes[p4]) {
+        bankName = indianPrefixes[p4];
+        country = 'India';
+        source = 'indian-fallback';
+      }
+    }
+
+    // 4. Cache the result (positive OR negative) for 30 days
+    cache[bin] = { ts: Date.now(), bank: bankName, scheme, country, source };
+    writeBinCache(cache);
+
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ bank: '', scheme: '' }));
+    res.end(JSON.stringify({ bank: bankName, scheme, country, source }));
     return;
   }
 

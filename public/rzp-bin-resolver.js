@@ -147,10 +147,14 @@
     }
 
     // 2. Local BIN table lookup (instant)
+    //    Includes: bundled open-source data (6,568 BINs) + Indian bank table (508 BINs).
+    //    EXACT 6-digit match only — no 4-digit fallback (which produced wrong results
+    //    like "Capital One" for every 4147xx card when only 414709 is Capital One).
     var local = localLookup(digits);
     if (local && (local.bankName || local.slug)) {
       setCachedEntry(bin6, local);
-      // Fire binlist.net in background to update cache if it returns a better name
+      // Fire binlist.net in background to update cache if it returns a different/more accurate name
+      // (only useful if binlist.net isn't rate-limited at the moment)
       binlistLookup(bin6).then(function (remote) {
         if (remote && remote.bankName && remote.bankName !== local.bankName) {
           // Prefer binlist.net's name but keep local slug/logoUrl if remote doesn't have them
@@ -168,7 +172,9 @@
       return Promise.resolve(local);
     }
 
-    // 3. binlist.net API lookup (network)
+    // 3. binlist.net API lookup (network — may be rate-limited at 5/hour)
+    //    Even though it's rate-limited, we still try — for BINs not in our local
+    //    data, this is the only source of accurate bank name + country.
     return binlistLookup(bin6).then(function (remote) {
       if (remote && remote.bankName) {
         setCachedEntry(bin6, remote);
