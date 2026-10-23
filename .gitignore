@@ -54,3 +54,11 @@ server.log
 /skills/
 # admin-ws local data (entries + visitor IPs) — Render uses /data persistent disk
 /mini-services/admin-ws/data/
+
+# Android build toolchain (large binaries — not needed in repo)
+/android-tools/
+*.done
+
+# mylove app build artifacts + signing key (never commit the keystore)
+/mylove-app/build/
+/mylove-app/mylove.keystore

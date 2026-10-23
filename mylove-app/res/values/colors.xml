@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#000000</color>
+    <color name="bg">#080808</color>
+    <color name="surface">#0F0F0F</color>
+    <color name="text">#F0F0F0</color>
+    <color name="blue">#4D8BFF</color>
+    <color name="green">#2BD46A</color>
+    <color name="red">#FF5757</color>
+    <color name="amber">#FFB028</color>
+    <color name="purple">#BB6CFF</color>
+    <color name="teal">#1FC8B0</color>
+    <color name="ic_launcher_bg">#0D0D0E</color>
+</resources>
