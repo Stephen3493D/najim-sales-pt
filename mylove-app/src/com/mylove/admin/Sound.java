@@ -1,4 +1,4 @@
-package com.mylove.app;
+package com.mylove.admin;
 
 /**
  * Alert sounds — mirrors the web panel's WebAudio beeps:

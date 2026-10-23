@@ -1,4 +1,4 @@
-package com.mylove.app;
+package com.mylove.admin;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;

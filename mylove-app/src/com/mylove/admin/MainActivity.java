@@ -1,4 +1,4 @@
-package com.mylove.app;
+package com.mylove.admin;
 
 import android.Manifest;
 import android.app.Activity;

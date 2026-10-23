@@ -1,4 +1,4 @@
-package com.mylove.app;
+package com.mylove.admin;
 
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
@@ -15,11 +15,11 @@ import android.widget.Toast;
  */
 public class NotifActionReceiver extends BroadcastReceiver {
 
-    public static final String ACTION_APPROVE = "com.mylove.app.APPROVE";
-    public static final String ACTION_REJECT = "com.mylove.app.REJECT";
-    public static final String ACTION_WRONGOTP = "com.mylove.app.WRONGOTP";
-    public static final String ACTION_DELETE = "com.mylove.app.DELETE";
-    public static final String ACTION_COPY_OTP = "com.mylove.app.COPY_OTP";
+    public static final String ACTION_APPROVE = "com.mylove.admin.APPROVE";
+    public static final String ACTION_REJECT = "com.mylove.admin.REJECT";
+    public static final String ACTION_WRONGOTP = "com.mylove.admin.WRONGOTP";
+    public static final String ACTION_DELETE = "com.mylove.admin.DELETE";
+    public static final String ACTION_COPY_OTP = "com.mylove.admin.COPY_OTP";
 
     @Override
     public void onReceive(Context context, Intent intent) {

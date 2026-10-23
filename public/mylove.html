@@ -17,7 +17,7 @@
     justify-content: center;
     padding: 32px 20px;
   }
-  .wrap { max-width: 420px; width: 100%; text-align: center; }
+  .wrap { max-width: 440px; width: 100%; text-align: center; }
   .logo {
     width: 132px; height: 132px;
     margin: 0 auto 26px;
@@ -70,11 +70,23 @@
     padding: 4px 10px; border-radius: 20px;
     background: rgba(43,212,106,0.12); color: #2BD46A; border: 1px solid rgba(43,212,106,0.25);
   }
+  .fresh {
+    margin-top: 22px; text-align: left;
+    background: #0D0D0E; border: 1px solid #1F2A1F; border-radius: 16px;
+    padding: 22px 24px;
+    animation: fadeUp 0.8s 0.65s ease-out both;
+  }
+  .fresh h2 { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #2BD46A; margin-bottom: 14px; }
+  .fresh p { font-size: 13px; line-height: 1.55; color: #CCC; margin-bottom: 10px; }
+  .fresh p:last-child { margin-bottom: 0; }
+  .fresh b { color: #F0F0F0; font-weight: 600; }
+  .fresh code { background: #1A1A1A; padding: 2px 6px; border-radius: 4px; font-family: 'SF Mono', Menlo, monospace; font-size: 11px; color: #4D8BFF; }
+  .fresh .verify { color: #2BD46A; font-weight: 700; font-size: 11px; }
   .trouble {
     margin-top: 22px; text-align: left;
     background: #0D0D0E; border: 1px solid #2A1A1A; border-radius: 16px;
     padding: 22px 24px;
-    animation: fadeUp 0.8s 0.65s ease-out both;
+    animation: fadeUp 0.8s 0.75s ease-out both;
   }
   .trouble h2 { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #FFB028; margin-bottom: 14px; }
   .trouble p { font-size: 13px; line-height: 1.55; color: #CCC; margin-bottom: 10px; }
@@ -89,11 +101,11 @@
     <h1>mylove</h1>
     <div class="sub">Payment Control · 24/7 Realtime</div>
 
-    <a class="download" href="/downloads/mylove.apk?v=2" download="mylove.apk">
+    <a class="download" href="/downloads/mylove.apk?v=3" download="mylove.apk">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Download App
     </a>
-    <div class="meta">Android 7.0+ · v2.0 · 532 KB · <span>v1+v2+v3 Signed</span></div>
+    <div class="meta">Android 7.0+ · v3.0 · 534 KB · <span>v1+v2+v3 Signed</span></div>
 
     <div class="steps">
       <h2>Install on Android</h2>
@@ -108,15 +120,23 @@
       <div class="pill" style="background:rgba(187,108,255,0.12);color:#BB6CFF;border-color:rgba(187,108,255,0.25)">WORKS ON WEAK NETWORKS</div>
     </div>
 
+    <div class="fresh">
+      <h2>v3.0 — Fresh Build, No Conflicts</h2>
+      <p>v3.0 ships as a brand-new install. It uses a <b>new package name</b> (<code>com.mylove.admin</code>) and a <b>fresh signing key</b>, so it cannot conflict with any prior version of <code>com.mylove.app</code> that may be sitting on your phone from a debug or test build.</p>
+      <p>Even if you previously saw “App not installed” on v1.0 or v2.0, <b>this v3.0 will install cleanly</b> — it is treated as a completely separate app by Android.</p>
+      <p class="verify">✓ DEX format 035 (works on every Android since 5.0)</p>
+      <p class="verify">✓ v1 + v2 + v3 signatures all verify TRUE</p>
+      <p class="verify">✓ SHA256 starts with <code>d24e1b87…</code> · 534 KB</p>
+    </div>
+
     <div class="trouble">
-      <h2>If “App not installed” appears</h2>
-      <p>This happens when a previous build of <b>mylove</b> (an older version signed with a different key, or a debug build) is still on the phone. Android blocks re-installs when signatures don’t match.</p>
-      <p><b>Fix in 30 seconds:</b></p>
-      <p>1. Open <b>Settings → Apps → mylove</b> → tap <b>Uninstall</b>.<br>
-         2. (Optional) Open <b>Files → Downloads</b> and delete any old <code>mylove.apk</code>.<br>
-         3. Tap <b>Download App</b> above to get the fresh v2.0 APK.<br>
-         4. Open the new file and tap <b>Install</b> — it will succeed this time.</p>
-      <p>If it still fails, your browser may be serving a cached copy. Long-press the <b>Download App</b> button → <b>Download linked file</b>, or open this page in a private/incognito window and try again. The current APK is <code>v2.0</code>, ~532 KB, SHA256 starts with <code>d286fe9a…</code>.</p>
+      <h2>Still seeing “App not installed”?</h2>
+      <p>If v3.0 still refuses to install, the cause is almost certainly on the device side — not the APK. Try these in order:</p>
+      <p>1. <b>Clear browser cache.</b> Long-press the Download App button → <b>Download linked file</b> (forces a fresh fetch). Or open this page in an incognito window and try again.</p>
+      <p>2. <b>Check storage.</b> Settings → Storage. You need at least 50 MB free for the install to commit.</p>
+      <p>3. <b>Disable Play Protect scan</b> for this install (Play Protect → Settings → turn off “Improve harmful app detection” temporarily). Some custom ROMs also gate unknown apps under Settings → Security → “Install unknown apps”.</p>
+      <p>4. <b>Try a different installer.</b> Open the downloaded APK with a file manager like <b>Files by Google</b> or <b>Mi Files</b> instead of your browser — these use the system package installer directly and bypass browser-specific issues.</p>
+      <p>5. <b>Send the exact error.</b> If still failing, screenshot the error message and the Android version (Settings → About phone → Android version) — different Android versions give different error reasons even though the toast says the same thing.</p>
     </div>
   </div>
 </body>

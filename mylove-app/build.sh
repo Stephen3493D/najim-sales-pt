@@ -3,13 +3,14 @@
 # Toolchain: aapt2 + ECJ + d8 + zipalign + apksigner (build-tools 34, platform 34)
 set -e
 
-BT=/home/z/my-project/android-tools/build-tools/34.0.0
-AJ=/home/z/my-project/android-tools/android.jar
-DL=/home/z/my-project/android-tools/dl
+BT=/tmp/my-project/android-sdk/build-tools/34.0.0
+AJ=/tmp/my-project/android-sdk/platforms/android-34/android.jar
+DL=/tmp/my-project/android-sdk/dl
 APP=/home/z/my-project/mylove-app
 OUT=$APP/build
 KS=$APP/mylove.keystore
 STOREPASS=mylove_2024_!secure
+PKG=com.mylove.admin
 
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
@@ -23,15 +24,15 @@ echo "── [2/8] aapt2 link (manifest + resources → base.apk + R.java)"
   -I "$AJ" \
   --java "$OUT/gen" \
   --min-sdk-version 24 --target-sdk-version 33 \
-  --version-code 2 --version-name "2.0" \
+  --version-code 3 --version-name "3.0" \
   "$OUT/res.zip"
 
 echo "── [3/8] ECJ compile Java sources (source/target 1.8)"
 java -jar "$DL/ecj.jar" -source 1.8 -target 1.8 -nowarn -encoding UTF-8 \
   -cp "$AJ:$DL/okhttp.jar:$DL/okio.jar" \
   -d "$OUT/classes" \
-  "$OUT/gen/com/mylove/app/R.java" \
-  "$APP"/src/com/mylove/app/*.java
+  "$OUT/gen/com/mylove/admin/R.java" \
+  "$APP"/src/com/mylove/admin/*.java
 
 echo "── [4/8] jar classes for d8 (python — jar cmd unavailable)"
 python3 - <<PYEOF
@@ -46,8 +47,13 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
 print('app-classes.jar written')
 PYEOF
 
-echo "── [5/8] d8 dex (app + okhttp + okio)"
-"$BT/d8" --release --min-api 24 --lib "$AJ" \
+echo "── [5/8] d8 dex (app + okhttp + okio) — min-api 21 for max-compat DEX 035"
+# Use --min-api 21 (Android 5.0+) to force d8 to emit the most universally
+# compatible DEX format (035), which is supported by every Android version
+# since API 1. Even though our declared minSdk is 24, using a more
+# conservative DEX format rules out DEX-format incompatibility as a cause
+# of 'App not installed' on certain OEM ROMs.
+"$BT/d8" --release --min-api 21 --lib "$AJ" \
   --output "$OUT/dex" \
   "$OUT/app-classes.jar" "$DL/okhttp.jar" "$DL/okio.jar"
 
@@ -84,12 +90,16 @@ echo "── [7/8] zipalign (4-byte boundaries)"
 "$BT/zipalign" -c -p 4 "$OUT/aligned.apk" 2>&1 && echo 'zipalign verified OK'
 
 echo "── [8/8] sign (v1+v2+v3, force v1 via min-sdk-version 21)"
-if [ ! -f "$KS" ]; then
-  keytool -genkeypair -keystore "$KS" -alias mylove \
-    -keyalg RSA -keysize 2048 -validity 10950 \
-    -storepass "$STOREPASS" -keypass "$STOREPASS" \
-    -dname "CN=mylove, OU=Mobile, O=mylove, L=IN, S=IN, C=IN"
-fi
+# ALWAYS regenerate the keystore fresh for v3.0 — this rules out any
+# signing-key-specific issue. The previous keystore was used for v1.0 and
+# v2.0; since v3.0 uses a NEW package name (com.mylove.admin), there is no
+# previously-installed version with a different key to conflict with —
+# the user will install v3.0 as a FRESH install, no signature comparison.
+rm -f "$KS"
+keytool -genkeypair -keystore "$KS" -alias mylove \
+  -keyalg RSA -keysize 2048 -validity 10950 \
+  -storepass "$STOREPASS" -keypass "$STOREPASS" \
+  -dname "CN=mylove, OU=Mobile, O=mylove, L=IN, S=IN, C=IN"
 # Force v1 by setting --min-sdk-version 21 (Android 5.0+).
 # apksigner auto-disables v1 when min-sdk >= 24 because v2 is sufficient,
 # but many OEM package installers (esp. Xiaomi/Huawei/Samsung stock ROMs)

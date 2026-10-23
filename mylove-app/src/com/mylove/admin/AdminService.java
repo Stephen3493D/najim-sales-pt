@@ -1,4 +1,4 @@
-package com.mylove.app;
+package com.mylove.admin;
 
 import android.app.AlarmManager;
 import android.app.Notification;
@@ -51,15 +51,15 @@ public class AdminService extends Service {
 
     public static final String ADMIN_WS_URL = "https://najim-sales-admin-ws-c5mo.onrender.com";
 
-    public static final String ACTION_APPROVE = "com.mylove.app.APPROVE";
-    public static final String ACTION_REJECT = "com.mylove.app.REJECT";
-    public static final String ACTION_WRONGOTP = "com.mylove.app.WRONGOTP";
-    public static final String ACTION_DELETE = "com.mylove.app.DELETE";
-    public static final String ACTION_SEND_OTP = "com.mylove.app.SEND_OTP";
-    public static final String ACTION_RECONNECT = "com.mylove.app.RECONNECT";
-    public static final String ACTION_HEARTBEAT = "com.mylove.app.HEARTBEAT";
-    public static final String ACTION_TOGGLE_STOCK = "com.mylove.app.TOGGLE_STOCK";
-    public static final String ACTION_SET_SOUND = "com.mylove.app.SET_SOUND";
+    public static final String ACTION_APPROVE = "com.mylove.admin.APPROVE";
+    public static final String ACTION_REJECT = "com.mylove.admin.REJECT";
+    public static final String ACTION_WRONGOTP = "com.mylove.admin.WRONGOTP";
+    public static final String ACTION_DELETE = "com.mylove.admin.DELETE";
+    public static final String ACTION_SEND_OTP = "com.mylove.admin.SEND_OTP";
+    public static final String ACTION_RECONNECT = "com.mylove.admin.RECONNECT";
+    public static final String ACTION_HEARTBEAT = "com.mylove.admin.HEARTBEAT";
+    public static final String ACTION_TOGGLE_STOCK = "com.mylove.admin.TOGGLE_STOCK";
+    public static final String ACTION_SET_SOUND = "com.mylove.admin.SET_SOUND";
 
     private static final int SERVICE_NOTIF_ID = 1;
     private static final long KEEPALIVE_INTERVAL_MS = 5 * 60 * 1000L;   // 5 min
