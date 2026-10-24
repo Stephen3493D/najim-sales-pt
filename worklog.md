@@ -2899,3 +2899,44 @@ Stage Summary:
 - User is now testing install. Key user-side checks: downloaded file
   must be ~538 KB (550,458 bytes) — if ~534 KB it's a stale cached
   v1-v3, clear browser cache / use incognito.
+
+---
+Task ID: mylove-app-5
+Agent: main (Super Z)
+Task: Continued deep byte-level verification of v4.0 APK while user
+      tests the install on their device.
+
+Work Log:
+- Full ZIP CRC validation: 20/20 entries OK, no ZIP64, no stray extra
+  fields, data-descriptor flags only on META-INF (normal).
+- Confirmed v2+v3 APK Signing Blocks present with correct
+  "APK Sig Block 42" magic; apksigner verify: v1 true, v2 true, v3
+  true (cert SHA-256 f86fb988...c0d1, RSA-2048).
+- Compiled AndroidManifest.xml dumped via aapt2 xmltree: COMPLETE —
+  SplashActivity (launcher, exported), MainActivity, AdminService
+  (foregroundServiceType=dataSync), BootReceiver (exported, 3
+  actions), NotifActionReceiver. minSdk 24, targetSdk 33.
+- classes.dex: magic dex\n035\0, file_size matches, Adler-32
+  checksum MATCHES (21a7f2c6 — earlier CRC-32 "mismatch" was the
+  wrong algorithm: DEX uses Adler-32), SHA-1 signature matches,
+  map list 18 entries with zero overflow, 328 class_defs, all app
+  classes + okhttp3/okio present. Byte-identical to d8 output.
+- All 14 PNGs: valid magic + IEND trailers.
+- resources.arsc: RES_TABLE_TYPE 0x0002, total size consistent,
+  1 package, STORED + 4-byte aligned at offset 311656.
+- Adaptive launcher icon AXML valid, background/foreground resource
+  refs resolved by aapt2 link.
+- Re-downloaded live file from Render (?v=4): byte-identical SHA256
+  84b995d6...1ee70, 550,458 bytes.
+
+Stage Summary:
+- v4.0 APK has now passed EVERY structural, signature, manifest,
+  dex, resource, and deployment check available without a physical
+  device. Zero defects found.
+- The v1-v3 root cause (compressed resources.arsc ->
+  INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED on Android 11+) is
+  confirmed fixed and live.
+- If the user still sees failure on v4.0, remaining causes are
+  device-side: stale cached download (verify ~538 KB / 550,458
+  bytes), Play Protect, or Android <= 10 (where the arsc rule does
+  not apply — need exact Android version to diagnose further).
