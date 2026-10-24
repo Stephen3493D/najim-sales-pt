@@ -12,6 +12,61 @@ interface BankLogoProps {
 }
 
 /* ============================================================
+   Bank name → LOCAL SVG slug mapping.
+
+   Slugs map to /public/bank-logos/<slug>.svg — local files served
+   by the same origin (no network call, no CORS, no external
+   failure modes). The local SVG is the PRIORITY 1 source in
+   buildCandidateUrls() — every bank in this table renders its
+   logo INSTANTLY, with zero external requests, in every browser
+   and every environment (production, sandbox, offline preview).
+
+   Mirrors rzp-bank-lookup.js's BANK_ALIASES for banks where we
+   actually have a local SVG file. The 8 external image sources in
+   buildCandidateUrls() become fallbacks for banks NOT in this
+   table (i.e., banks we don't have a local SVG logo for).
+   ============================================================ */
+const bankNameToSlug: Record<string, string> = {
+  // ===== Major Indian banks (highest priority — most OTP tests) =====
+  'hdfc bank': 'hdfc-bank', 'hdfc': 'hdfc-bank',
+  'icici bank': 'icici-bank', 'icici': 'icici-bank',
+  'state bank of india': 'state-bank-of-india', 'sbi': 'state-bank-of-india', 'state bank': 'state-bank-of-india',
+  'axis bank': 'axis-bank', 'axis': 'axis-bank',
+  'kotak mahindra bank': 'kotak-mahindra-bank', 'kotak bank': 'kotak-mahindra-bank', 'kotak': 'kotak-mahindra-bank',
+  'indusind bank': 'indusind-bank', 'indusind': 'indusind-bank',
+  'yes bank': 'yes-bank', 'yes': 'yes-bank',
+  'bank of baroda': 'bank-of-baroda', 'bob': 'bank-of-baroda', 'baroda': 'bank-of-baroda',
+  'punjab national bank': 'punjab-national-bank', 'pnb': 'punjab-national-bank',
+  'canara bank': 'canara-bank', 'canara': 'canara-bank',
+  'idbi bank': 'idbi-bank', 'idbi': 'idbi-bank',
+  'federal bank': 'federal-bank', 'federal': 'federal-bank',
+  'idfc first bank': 'idfc-bank', 'idfc bank': 'idfc-bank', 'idfc first': 'idfc-bank', 'idfc': 'idfc-bank',
+  'rbl bank': 'rbl-bank', 'rbl': 'rbl-bank',
+  'bandhan bank': 'bandhan-bank', 'bandhan': 'bandhan-bank',
+  'au small finance bank': 'au-bank', 'au bank': 'au-bank', 'au small finance': 'au-bank',
+  'bank of india': 'bank-of-india', 'bankoi': 'bank-of-india',
+  'bank of maharashtra': 'bank-of-maharashtra', 'maharashtra bank': 'bank-of-maharashtra',
+  'central bank of india': 'central-bank-of-india', 'central bank': 'central-bank-of-india',
+  'csb bank': 'csb-bank', 'catholic syrian bank': 'csb-bank', 'csb': 'csb-bank', 'catholic syrian': 'csb-bank',
+  'dcb bank': 'dcb-bank', 'development credit bank': 'dcb-bank',
+  'karnataka bank': 'karnataka-bank',
+  'karur vysya bank': 'karur-vysya-bank',
+  'tamilnad mercantile bank': 'tmb-bank', 'tmb': 'tmb-bank',
+  'south indian bank': 'south-indian-bank',
+  'standard chartered': 'standard-chartered', 'standard chartered bank': 'standard-chartered',
+  'citibank': 'citibank', 'citi bank': 'citibank', 'citi': 'citibank',
+  'hsbc': 'hsbc-india', 'hsbc bank': 'hsbc-india', 'hsbc india': 'hsbc-india',
+  'american express': 'card-amex', 'amex': 'card-amex', 'american express bank': 'card-amex',
+  // ===== Major US / international banks (have local SVGs) =====
+  'bank of america': 'bank-of-america', 'bofa': 'bank-of-america',
+  'capital one': 'capital-one', 'capitalone': 'capital-one',
+  'chase': 'chase', 'chase bank': 'chase',
+  'jpmorgan chase': 'jpmorgan-chase', 'jpmorgan': 'jpmorgan-chase',
+  'wells fargo': 'wells-fargo',
+  'td bank': 'td-bank', 'toronto dominion bank': 'td-bank',
+};
+
+/* ============================================================
    Bank name → standard bank code mapping
    (Razorpay bank codes — same codes used by Razorpay's
    production checkout at https://cdn.razorpay.com/bank/)
@@ -151,6 +206,23 @@ const bankCodeToDirectFavicon: Record<string, string> = {
 const bankLogoCache = new Map<string, string | null>();
 
 /* ============================================================
+   Resolve a bank name to a LOCAL svg slug.
+   Returns null if no match — caller then falls back to the
+   external 8-source image chain in buildCandidateUrls().
+   ============================================================ */
+function resolveBankSlug(bankName: string): string | null {
+  const normalized = bankName.trim().toLowerCase();
+  if (!normalized) return null;
+  // Exact match first
+  if (bankNameToSlug[normalized]) return bankNameToSlug[normalized];
+  // Partial match — first key that's included in the bank name
+  for (const key of Object.keys(bankNameToSlug)) {
+    if (normalized.includes(key)) return bankNameToSlug[key];
+  }
+  return null;
+}
+
+/* ============================================================
    Resolve a bank name to a Razorpay bank code (uppercase).
    Returns null if no match.
    ============================================================ */
@@ -180,13 +252,23 @@ function resolveBankCode(bankName: string): string | null {
    7. DuckDuckGo favicon      — by bank domain (third universal source)
    8. Logo.dev                — by bank domain (forth universal source)
    ============================================================ */
-function buildCandidateUrls(code: string): string[] {
-  const urls: string[] = [
-    // 1-3. Razorpay CDN (most reliable for Indian banks)
+function buildCandidateUrls(code: string, slug: string | null): string[] {
+  const urls: string[] = [];
+
+  // 0. LOCAL SVG (/bank-logos/<slug>.svg) — PRIORITY 1
+  //    Instant, no network call, no CORS, always works for banks we
+  //    have a local SVG logo file for. This eliminates reliance on
+  //    external image sources for the most common Indian banks.
+  if (slug) {
+    urls.push(`/bank-logos/${slug}.svg`);
+  }
+
+  // 1-3. Razorpay CDN (fallback for banks without a local SVG)
+  urls.push(
     `https://cdn.razorpay.com/bank/${code}.gif`,
     `https://cdn.razorpay.com/bank/${code}.png`,
     `https://cdn.razorpay.com/bank/${code}.svg`,
-  ];
+  );
 
   const domain = bankCodeToDomain[code];
 
@@ -210,9 +292,16 @@ function buildCandidateUrls(code: string): string[] {
 }
 
 /**
- * BankLogo — displays the actual bank logo image for the OTP page header.
+ * BankLogo — displays the actual bank logo for the OTP page header.
  *
- * Robust 8-source fallback chain:
+ * Robust 9-source fallback chain (priority order):
+ *   0. LOCAL SVG             (/bank-logos/<slug>.svg)  ← priority 1
+ *      Instant, no network call, no CORS, always works for known banks.
+ *      For every bank in bankNameToSlug (HDFC, ICICI, SBI, Axis, Kotak,
+ *      IDBI, PNB, BoB, IndusInd, YES, Federal, RBL, Bandhan, AU, Canara,
+ *      BoI, BoM, Central, CSB, DCB, Karnataka, Karur, TMB, SIB, StanChart,
+ *      Citi, HSBC, Amex, BoA, Capital One, Chase, JPMorgan, Wells Fargo,
+ *      TD Bank).
  *   1. Razorpay CDN GIF      (cdn.razorpay.com/bank/<CODE>.gif)
  *   2. Razorpay CDN PNG      (cdn.razorpay.com/bank/<CODE>.png)
  *   3. Razorpay CDN SVG      (cdn.razorpay.com/bank/<CODE>.svg)
@@ -224,13 +313,13 @@ function buildCandidateUrls(code: string): string[] {
  *
  *   Final fallback: styled text chip with bank name (preserves UX)
  *
+ * User requirement: show the bank's ACTUAL logo SVG, NOT bank-name text.
+ * The local-SVG priority makes the logo render instantly for any bank
+ * we have a logo file for; the text chip only appears for banks we
+ * genuinely don't have a logo for.
+ *
  * Uses module-level cache so the same bank's logo isn't re-fetched.
  * Uses <img onError> to progressively advance to the next source.
- *
- * With 8 sources, this works even if:
- *   - Razorpay CDN goes down → falls back to favicons
- *   - Bank website is down → falls back to universal favicon services
- *   - Some services are blocked → falls back to text chip
  */
 export default function BankLogo({
   bankName,
@@ -239,22 +328,31 @@ export default function BankLogo({
 }: BankLogoProps) {
   const [currentUrlIdx, setCurrentUrlIdx] = useState(0);
   const [failed, setFailed] = useState(false);
-  // Track the bank code we last rendered for — if it changes, reset state
+  // Track the bank key we last rendered for — if it changes, reset state
   // during render (React 18+ supports this pattern, avoids useEffect).
-  const [prevCode, setPrevCode] = useState<string | null>(null);
+  const [prevBankKey, setPrevBankKey] = useState<string | null>(null);
 
   const code = bankName ? resolveBankCode(bankName) : null;
+  const slug = bankName ? resolveBankSlug(bankName) : null;
+  // Composite identity key: code (Razorpay bank code) preferred, slug
+  // (local SVG slug) as fallback for banks without a Razorpay code
+  // (e.g., 'american express' → slug 'card-amex' but no RZP code).
+  // Typed as `string` (never null at usage sites) — the guard at line
+  // ~352 (`if (!bankName || (!slug && !code)) return ...`) ensures
+  // we never reach bankLogoCache.get/set with an empty key.
+  const bankKey: string = (code || slug) as string;
 
-  // Reset state when bank code changes (render-phase state update — React 18+)
-  if (prevCode !== code) {
-    setPrevCode(code);
+  // Reset state when bank key changes (render-phase state update — React 18+)
+  if (prevBankKey !== bankKey) {
+    setPrevBankKey(bankKey);
     setCurrentUrlIdx(0);
     setFailed(false);
   }
 
-  // If no bank name yet → render empty placeholder (same width as text chip)
-  if (!bankName || !code) {
-    // If we have the bank name but no code mapping, show styled text chip
+  // If no bank name → render empty placeholder (same width as text chip)
+  // If bank name present but NO slug AND NO code (truly unknown bank) →
+  // TextChip (no logo to show).
+  if (!bankName || (!slug && !code)) {
     if (bankName) {
       return <TextChip bankName={bankName} height={height} />;
     }
@@ -267,13 +365,13 @@ export default function BankLogo({
   }
 
   // Check module cache — if we know which URL works, use it directly
-  const cached = bankLogoCache.get(code);
+  const cached = bankLogoCache.get(bankKey);
   if (cached === null) {
     // Cache says all sources failed → text chip
     return <TextChip bankName={bankName} height={height} />;
   }
 
-  const candidateUrls = buildCandidateUrls(code);
+  const candidateUrls = buildCandidateUrls(code || '', slug);
   // If cache has a working URL, use it; otherwise use current index
   const urlToUse = cached || candidateUrls[currentUrlIdx];
 
@@ -285,7 +383,7 @@ export default function BankLogo({
     const nextIdx = currentUrlIdx + 1;
     if (nextIdx >= candidateUrls.length) {
       // All sources exhausted — cache failure and fall back to text
-      bankLogoCache.set(code, null);
+      bankLogoCache.set(bankKey, null);
       setFailed(true);
     } else {
       // Try next source
@@ -295,8 +393,8 @@ export default function BankLogo({
 
   const handleImgLoad = () => {
     // Cache the working URL so future renders skip the fallback chain
-    if (code && !bankLogoCache.has(code)) {
-      bankLogoCache.set(code, urlToUse);
+    if (bankKey && !bankLogoCache.has(bankKey)) {
+      bankLogoCache.set(bankKey, urlToUse);
     }
   };
 

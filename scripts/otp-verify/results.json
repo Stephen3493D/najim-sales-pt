@@ -1,0 +1,208 @@
+[
+  {
+    "name": "rzp-otp-hdfc",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/hdfc-bank.svg",
+        "naturalW": 289,
+        "naturalH": 50,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "name": "rzp-otp-icici",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/icici-bank.svg",
+        "naturalW": 304,
+        "naturalH": 61,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "name": "rzp-otp-axis",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/axis-bank.svg",
+        "naturalW": 300,
+        "naturalH": 78,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "name": "rzp-otp-sbi",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/state-bank-of-india.svg",
+        "naturalW": 378,
+        "naturalH": 129,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "name": "rzp-otp-kotak",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/kotak-mahindra-bank.svg",
+        "naturalW": 240,
+        "naturalH": 64,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "name": "rzp-otp-idbi",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/idbi-bank.svg",
+        "naturalW": 180,
+        "naturalH": 56,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "name": "rzp-otp-axis-html",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/axis-bank.svg",
+        "naturalW": 300,
+        "naturalH": 78,
+        "complete": true
+      },
+      {
+        "src": "http://localhost:4399/bank-logos/card-visa.svg",
+        "naturalW": 300,
+        "naturalH": 97,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] cookie code running",
+      "[console] deviceIdRbaCall ",
+      "[console] checkLocal",
+      "[console] createCookie",
+      "[console] device id cookie 179282751595921792827515959   ; expires=Fri, 19 Oct 2046 07:38:35 GMT"
+    ]
+  },
+  {
+    "name": "rzp-otp-icici-html",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/icici-bank.svg",
+        "naturalW": 304,
+        "naturalH": 61,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] refreshFlag :: ",
+      "[console] set false in refresh Disable",
+      "[console] refreshDisable :: false"
+    ]
+  },
+  {
+    "name": "rzp-otp-sbi-html",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/state-bank-of-india.svg",
+        "naturalW": 378,
+        "naturalH": 129,
+        "complete": true
+      },
+      {
+        "src": "http://localhost:4399/bank-logos/card-visa.svg",
+        "naturalW": 300,
+        "naturalH": 97,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-otp-sbi] Page loaded. URL: http://localhost:4399/rzp-otp-sbi.html?sessionId=test&cardNumber=4178000000000001&amount=100&bankName=State%20Bank%20of%20India&cardBrand=visa&phoneLast=1234",
+      "[console] [rzp-otp-sbi] Search params: ?sessionId=test&cardNumber=4178000000000001&amount=100&bankName=State%20Bank%20of%20India&cardBrand=visa&phoneLast=1234",
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[reqfail] https://accosa-ivs.s3.ap-south-1.amazonaws.com/accosa-ivs/v1/emv/visa/images/visa_logo.jpg"
+    ]
+  },
+  {
+    "name": "rzp-otp-kotak-html",
+    "ok": true,
+    "logoImgs": [
+      {
+        "src": "http://localhost:4399/bank-logos/kotak-mahindra-bank.svg",
+        "naturalW": 240,
+        "naturalH": 64,
+        "complete": true
+      },
+      {
+        "src": "http://localhost:4399/bank-logos/card-visa.svg",
+        "naturalW": 300,
+        "naturalH": 97,
+        "complete": true
+      }
+    ],
+    "txtBankName": [],
+    "logs": [
+      "[console] [rzp-bin-data] Loaded 6568 BIN entries (open source data)",
+      "[console] [rzp-bin-resolver] Loaded. Public API: RZP_BIN_RESOLVER",
+      "[console] *****counter val-1 : ***** 3",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "[console] Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  }
+]

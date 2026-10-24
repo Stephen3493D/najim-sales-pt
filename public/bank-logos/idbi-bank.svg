@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- IDBI Bank — wordmark. Brand color: deep navy #003366. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 56" width="180" height="56" role="img" aria-label="IDBI Bank">
+  <!-- "IDBI" wordmark, bold navy -->
+  <text x="6" y="38" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="32" fill="#003366" letter-spacing="1.5">IDBI</text>
+  <!-- separator dot -->
+  <circle cx="89" cy="29" r="3.5" fill="#EE2E2E"/>
+  <!-- "Bank" wordmark, regular weight, lighter navy -->
+  <text x="98" y="38" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="22" fill="#003366" letter-spacing="0.5">Bank</text>
+  <!-- "DEVELOPMENT BANK" tagline below — IDBI's full legacy name -->
+  <text x="6" y="51" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="9" fill="#666666" letter-spacing="1.2">DEVELOPMENT BANK</text>
+</svg>

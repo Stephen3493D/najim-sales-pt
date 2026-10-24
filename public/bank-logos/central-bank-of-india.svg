@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Central Bank of India — wordmark. Brand color: navy #002F6C + accent #C8102E. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 60" width="260" height="60" role="img" aria-label="Central Bank of India">
+  <!-- "Central Bank" wordmark, navy bold -->
+  <text x="6" y="38" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="24" fill="#002F6C" letter-spacing="-0.3">Central Bank</text>
+  <!-- red accent dot -->
+  <circle cx="170" cy="30" r="3.5" fill="#C8102E"/>
+  <!-- "of India" wordmark, lighter weight navy -->
+  <text x="180" y="38" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="22" fill="#002F6C" letter-spacing="-0.2">of India</text>
+  <!-- tagline -->
+  <text x="6" y="52" font-family="Arial, Helvetica, sans-serif" font-weight="400" font-size="10" fill="#666666" letter-spacing="0.8">PUBLIC SECTOR BANK · EST. 1911</text>
+</svg>
