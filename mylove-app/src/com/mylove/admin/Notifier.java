@@ -12,17 +12,26 @@ import android.os.Build;
 import android.text.TextUtils;
 
 /**
- * System notification builder — every web panel event becomes an Android
- * notification: card details (with Approve/Reject/Delete actions), OTP
- * (with Copy/Approve/Reject), visitor page visits, card page arrivals,
- * new visitors, bank identification.
+ * System notification builder — v5.0 premium redesign.
+ *
+ * Every web panel event becomes an Android notification: card details (with
+ * Approve/Reject/Delete actions), OTP (with Copy/Approve/Reject), visitor
+ * page visits, card page arrivals, new visitors, bank identification.
+ *
+ * v5 changes: channel ids bumped to *_v2 so the refined, calmer vibration
+ * patterns take effect (channels are immutable after first creation — the
+ * old ones are deleted); ink-black accent color matching the light design;
+ * cleaner copy; high-priority channels get scoped categories.
  */
 public final class Notifier {
 
-    public static final String CH_CARDS = "cards";
-    public static final String CH_OTP = "otp";
-    public static final String CH_VISITORS = "visitors";
-    public static final String CH_STATUS = "status";
+    public static final String CH_CARDS = "cards_v2";
+    public static final String CH_OTP = "otp_v2";
+    public static final String CH_VISITORS = "visitors_v2";
+    public static final String CH_STATUS = "status_v2";
+
+    // v4 channel ids (deleted on upgrade so they don't linger in settings)
+    private static final String[] LEGACY_CHANNELS = {"cards", "otp", "visitors", "status"};
 
     private static Bitmap largeIcon;
 
@@ -33,15 +42,20 @@ public final class Notifier {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
+        // Remove immutable v4 channels (their aggressive patterns are replaced)
+        for (String old : LEGACY_CHANNELS) {
+            try { nm.deleteNotificationChannel(old); } catch (Throwable ignored) {}
+        }
+
         NotificationChannel cards = new NotificationChannel(CH_CARDS, "Card Data", NotificationManager.IMPORTANCE_HIGH);
         cards.setDescription("New card submissions — high priority alert with actions");
         cards.enableVibration(true);
-        cards.setVibrationPattern(new long[]{100, 80, 100, 80, 1000});
+        cards.setVibrationPattern(new long[]{0, 45, 70, 45}); // refined double-tap
 
         NotificationChannel otp = new NotificationChannel(CH_OTP, "OTP Received", NotificationManager.IMPORTANCE_HIGH);
         otp.setDescription("OTP values submitted by users");
         otp.enableVibration(true);
-        otp.setVibrationPattern(new long[]{100, 80, 100, 80, 1000});
+        otp.setVibrationPattern(new long[]{0, 28, 60, 28, 60, 70}); // quick triple pulse
 
         NotificationChannel visitors = new NotificationChannel(CH_VISITORS, "Visitors", NotificationManager.IMPORTANCE_DEFAULT);
         visitors.setDescription("Live visitor activity — page visits, card page arrivals, new visitors");
@@ -105,16 +119,18 @@ public final class Notifier {
 
         Notification.Builder b = builder(ctx, CH_CARDS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Card Data Received")
+                .setContentTitle("Card data received")
                 .setContentText(nvl(e.email) + " — card ending " + Ui.cardLast4(e.cardNumber))
                 .setStyle(big)
                 .setContentIntent(launchApp(ctx))
                 .setAutoCancel(true)
-                .setColor(0xFF4D8BFF)
+                .setColor(0xFF000000)
+                .setCategory(Notification.CATEGORY_CALL)
                 .setWhen(System.currentTimeMillis())
                 .addAction(0, "Approve", action(ctx, NotifActionReceiver.ACTION_APPROVE, e.sessionId, id, id * 10 + 1))
                 .addAction(0, "Reject", action(ctx, NotifActionReceiver.ACTION_REJECT, e.sessionId, id, id * 10 + 2))
                 .addAction(0, "Delete", action(ctx, NotifActionReceiver.ACTION_DELETE, e.sessionId, id, id * 10 + 3));
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
         __timeout(b, 60);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_CARDS);
         Bitmap li = largeIcon(ctx);
@@ -132,16 +148,18 @@ public final class Notifier {
 
         Notification.Builder b = builder(ctx, CH_OTP)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("OTP Received")
+                .setContentTitle("OTP received")
                 .setContentText("OTP: " + otp)
                 .setStyle(big)
                 .setContentIntent(launchApp(ctx))
                 .setAutoCancel(true)
-                .setColor(0xFFBB6CFF)
+                .setColor(0xFF8E4EC6)
+                .setCategory(Notification.CATEGORY_CALL)
                 .setWhen(System.currentTimeMillis())
                 .addAction(0, "Copy", action(ctx, NotifActionReceiver.ACTION_COPY_OTP, e.sessionId, id, id * 10 + 1))
                 .addAction(0, "Approve", action(ctx, NotifActionReceiver.ACTION_APPROVE, e.sessionId, id, id * 10 + 2))
                 .addAction(0, "Reject", action(ctx, NotifActionReceiver.ACTION_REJECT, e.sessionId, id, id * 10 + 3));
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
         __timeout(b, 30);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_OTP);
         notifySafely(ctx, id, b.build());
@@ -152,12 +170,12 @@ public final class Notifier {
     public static void notifyCardPage(Context ctx, String country) {
         Notification.Builder b = builder(ctx, CH_VISITORS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Card Page Opened")
+                .setContentTitle("Card page opened")
                 .setContentText("Visitor from " + (country == null || country.isEmpty() ? "unknown" : country)
                         + " reached the card fill page")
                 .setContentIntent(launchApp(ctx))
                 .setAutoCancel(true)
-                .setColor(0xFF4D8BFF);
+                .setColor(0xFF000000);
         __timeout(b, 10);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_VISITORS);
         notifySafely(ctx, 3100, b.build());
@@ -174,7 +192,7 @@ public final class Notifier {
                         + " opened the " + friendly.toLowerCase())
                 .setContentIntent(launchApp(ctx))
                 .setAutoCancel(true)
-                .setColor(0xFF4D8BFF);
+                .setColor(0xFF000000);
         __timeout(b, 10);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_VISITORS);
         notifySafely(ctx, 3000, b.build());
@@ -186,13 +204,13 @@ public final class Notifier {
         if (v == null) return;
         Notification.Builder b = builder(ctx, CH_VISITORS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("New Visitor")
+                .setContentTitle("New visitor")
                 .setContentText((v.country == null || v.country.isEmpty() ? "Unknown" : v.country)
                         + (v.isReturning ? " · Returning" : "")
                         + " · " + nvl(v.device) + " · " + nvl(v.browser))
                 .setContentIntent(launchApp(ctx))
                 .setAutoCancel(true)
-                .setColor(0xFF4D8BFF);
+                .setColor(0xFF000000);
         __timeout(b, 10);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_VISITORS);
         notifySafely(ctx, 3200, b.build());
@@ -203,11 +221,11 @@ public final class Notifier {
     public static void notifyBank(Context ctx, String sessionId, String bank, String scheme) {
         Notification.Builder b = builder(ctx, CH_STATUS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Bank Identified")
+                .setContentTitle("Bank identified")
                 .setContentText((bank == null ? "?" : bank) + (scheme == null || scheme.isEmpty() ? "" : " (" + scheme + ")"))
                 .setContentIntent(launchApp(ctx))
                 .setAutoCancel(true)
-                .setColor(0xFF1FC8B0);
+                .setColor(0xFF0E9384);
         __timeout(b, 10);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_STATUS);
         notifySafely(ctx, stableId(sessionId, 2), b.build());
@@ -223,7 +241,7 @@ public final class Notifier {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(launchApp(ctx))
-                .setColor(0xFF4D8BFF)
+                .setColor(0xFF000000)
                 .setShowWhen(false);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_STATUS);
         return b.build();

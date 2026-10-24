@@ -6,6 +6,8 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -14,11 +16,11 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.animation.TranslateAnimation;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -26,9 +28,20 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * mylove — the admin panel mirror. Dark, compact, sleek. Shows the live card
- * feed with every command button (OTP pages, Wrong, Approve, Reject, Delete),
- * live visitors with full detail, stock + sound controls, connection status.
+ * mylove — v5.0 "World-Time" premium redesign.
+ *
+ * Design language (from the reference Dribbble shot):
+ *  - Light monochrome canvas (#F4F4F6), pure white cards (22dp radius),
+ *    ink-black editorial typography with tight tracking.
+ *  - INVERTED black elements mark live/attention states: the LIVE pill,
+ *    unseen cards, the OTP bar, selected sheet rows.
+ *  - Capsule pills everywhere, floating bottom pill navigation bar,
+ *    bottom-sheet dialogs with grabber handles.
+ *  - Connection-quality indicator (signal bars + latency) in the header.
+ *  - Full advanced-haptic vocabulary on every interaction.
+ *
+ * Functionality is 1:1 with v4: live card feed with all commands, live
+ * visitors, stock + sound controls, OTP page picker, reconnect controls.
  */
 public class MainActivity extends Activity implements AppState.Listener, CardItemView.Host {
 
@@ -36,14 +49,23 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private final HashMap<String, CardItemView> cardViews = new HashMap<>();
 
     // header widgets
+    private LinearLayout statusPillInner;
+    private GradientDrawable statusPillBg;
     private TextView statusPillText;
     private View statusDot;
     private TextView stockBtn;
+    private GradientDrawable stockBg;
     private TextView soundBtn;
-    private TextView visitorsCount;
-    private View visitorsDot;
+    private GradientDrawable soundBg;
+    private Ui.IconView soundIcon;
+    // connection quality
+    private final View[] signalBars = new View[4];
+    private TextView latencyText;
     // stats
     private TextView statPending, statOtp, statApproved, statRejected, statTotal;
+    // visitors bar
+    private TextView visitorsCount;
+    private View visitorsDot;
     // feed
     private LinearLayout cardList;
     private LinearLayout emptyState;
@@ -58,9 +80,25 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         app = AppState.get(this);
+        Haptics.init(this);
+        applyLightSystemBars();
         buildUi();
         requestNotifPermission();
         ensureServiceRunning();
+    }
+
+    /** Light status/navigation bars with dark icons (the design is light). */
+    private void applyLightSystemBars() {
+        try {
+            Window w = getWindow();
+            if (Build.VERSION.SDK_INT >= 23) {
+                int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                w.getDecorView().setSystemUiVisibility(flags);
+            }
+            w.setStatusBarColor(Ui.BG);
+            w.setNavigationBarColor(Ui.BG);
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -85,27 +123,14 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 
-        // ═══ Header ═══
+        // ═══ Floating header (directly on canvas — no block background) ═══
         column.addView(buildHeader());
 
-        // ═══ Stats bar ═══
-        LinearLayout stats = new LinearLayout(this);
-        stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.setGravity(Gravity.CENTER_VERTICAL);
-        stats.setBackgroundColor(Ui.SURFACE);
-        stats.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
-        GradientDrawable divider = new GradientDrawable();
-        divider.setColor(Ui.BORDER);
-        stats.setBackground(divider);
-        statPending = stat(stats, "Pending", Ui.BLUE);
-        statOtp = stat(stats, "OTP", Ui.PURPLE);
-        statApproved = stat(stats, "Approved", Ui.GREEN);
-        statRejected = stat(stats, "Rejected", Ui.RED);
-        statTotal = stat(stats, "Total", Ui.TEXT_DIM);
-        column.addView(stats);
+        // ═══ Stats card ═══
+        column.addView(buildStatsCard());
 
-        // ═══ Visitors bar ═══
-        column.addView(buildVisitorsBar());
+        // ═══ Visitors card ═══
+        column.addView(buildVisitorsCard());
 
         // ═══ Feed ═══
         feedScroll = new ScrollView(this);
@@ -113,7 +138,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         feedScroll.setVerticalScrollBarEnabled(false);
         cardList = new LinearLayout(this);
         cardList.setOrientation(LinearLayout.VERTICAL);
-        cardList.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 24));
+        cardList.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 112));
         feedScroll.addView(cardList);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
@@ -123,16 +148,19 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // ═══ In-app toast overlay (top-right, mirrors web) ═══
+        // ═══ In-app toast overlay (top-right, inverted black) ═══
         toastBox = new LinearLayout(this);
         toastBox.setOrientation(LinearLayout.VERTICAL);
         toastBox.setGravity(Gravity.END);
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        tlp.rightMargin = Ui.dp(this, 12);
-        tlp.topMargin = Ui.dp(this, 72);
+        tlp.rightMargin = Ui.dp(this, 16);
+        tlp.topMargin = Ui.dp(this, 64);
         toastBox.setLayoutParams(tlp);
         root.addView(toastBox);
+
+        // ═══ Floating bottom pill navigation (signature element) ═══
+        root.addView(buildBottomNav());
 
         setContentView(root);
     }
@@ -140,156 +168,376 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private View buildHeader() {
         Context c = this;
         LinearLayout header = new LinearLayout(c);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(Ui.SURFACE);
-        header.setPadding(Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(Ui.dp(c, 20), Ui.dp(c, 14), Ui.dp(c, 20), Ui.dp(c, 4));
 
-        // logo glyph
-        ImageView glyph = new ImageView(c);
-        glyph.setImageResource(R.drawable.logo_glyph);
-        glyph.setBackground(Ui.rounded(c, Ui.withAlpha(Ui.BLUE, 0.14f), 0, 0, 8));
-        glyph.setPadding(Ui.dp(c, 5), Ui.dp(c, 5), Ui.dp(c, 5), Ui.dp(c, 5));
-        header.addView(glyph, new LinearLayout.LayoutParams(Ui.dp(c, 34), Ui.dp(c, 34)));
+        // Row 1 — identity + LIVE pill (inverted black = live signature)
+        LinearLayout row1 = new LinearLayout(c);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        row1.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView logoChip = Ui.display(c, "m", 17, Ui.ON_INK);
+        logoChip.setGravity(Gravity.CENTER);
+        GradientDrawable chipBg = new GradientDrawable();
+        chipBg.setShape(GradientDrawable.OVAL);
+        chipBg.setColor(Ui.INK);
+        logoChip.setBackground(chipBg);
+        row1.addView(logoChip, new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)));
 
         LinearLayout titleBox = new LinearLayout(c);
         titleBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tb = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tb.leftMargin = Ui.dp(c, 10);
-        TextView title = Ui.text(c, "mylove", 16, Ui.TEXT, true);
-        title.setLetterSpacing(0.01f);
+        tb.leftMargin = Ui.dp(c, 12);
+        TextView title = Ui.display(c, "mylove", 21, Ui.INK);
+        title.setLetterSpacing(-0.025f);
         titleBox.addView(title);
-        TextView sub = Ui.text(c, "PAYMENT CONTROL", 8, Ui.TEXT_FAINT, false);
-        sub.setLetterSpacing(0.18f);
+        TextView sub = Ui.caps(c, "Payment Control", 8, Ui.INK_SOFT);
+        sub.setLetterSpacing(0.22f);
         titleBox.addView(sub);
-        header.addView(titleBox, tb);
+        row1.addView(titleBox, tb);
 
         // LIVE pill
-        FrameLayout statusPill = new FrameLayout(c);
-        LinearLayout pillInner = new LinearLayout(c);
-        pillInner.setOrientation(LinearLayout.HORIZONTAL);
-        pillInner.setGravity(Gravity.CENTER_VERTICAL);
-        pillInner.setPadding(Ui.dp(c, 8), Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 4));
-        GradientDrawable pillBg = new GradientDrawable();
-        pillBg.setCornerRadius(Ui.dp(c, 12));
-        pillBg.setColor(Ui.withAlpha(Ui.GREEN, 0.08f));
-        pillBg.setStroke(Ui.dp(c, 1), Ui.withAlpha(Ui.GREEN, 0.15f));
-        pillInner.setBackground(pillBg);
+        statusPillInner = new LinearLayout(c);
+        statusPillInner.setOrientation(LinearLayout.HORIZONTAL);
+        statusPillInner.setGravity(Gravity.CENTER_VERTICAL);
+        statusPillInner.setPadding(Ui.dp(c, 11), Ui.dp(c, 6), Ui.dp(c, 11), Ui.dp(c, 6));
+        statusPillBg = new GradientDrawable();
+        statusPillBg.setCornerRadius(Ui.dp(c, 14));
+        statusPillBg.setColor(Ui.INK);
+        statusPillInner.setBackground(statusPillBg);
         statusDot = new View(c);
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
         dotBg.setColor(Ui.GREEN);
         statusDot.setBackground(dotBg);
-        pillInner.addView(statusDot, new LinearLayout.LayoutParams(Ui.dp(c, 6), Ui.dp(c, 6)));
-        statusPillText = Ui.text(c, "LIVE", 10, Ui.GREEN, true);
-        statusPillText.setLetterSpacing(0.04f);
+        statusPillInner.addView(statusDot, new LinearLayout.LayoutParams(Ui.dp(c, 7), Ui.dp(c, 7)));
+        statusPillText = Ui.text(c, "LIVE", 10, Ui.ON_INK, true);
+        statusPillText.setLetterSpacing(0.06f);
         LinearLayout.LayoutParams spl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        spl.leftMargin = Ui.dp(c, 5);
-        pillInner.addView(statusPillText, spl);
-        statusPill.addView(pillInner, new FrameLayout.LayoutParams(
+        spl.leftMargin = Ui.dp(c, 6);
+        statusPillInner.addView(statusPillText, spl);
+        row1.addView(statusPillInner, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        header.addView(statusPill, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.addView(row1);
 
-        // Stock button
-        stockBtn = pillButton("IN STOCK", Ui.GREEN);
+        // Row 2 — stock pill · sound pill · connection quality
+        LinearLayout row2 = new LinearLayout(c);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        row2.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams r2lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        r2lp.topMargin = Ui.dp(c, 12);
+        row2.setLayoutParams(r2lp);
+
+        // Stock pill
+        stockBtn = pillWithDot(c, "In Stock", Ui.GREEN);
+        stockBg = (GradientDrawable) stockBtn.getBackground();
         stockBtn.setOnClickListener(v -> {
+            Haptics.toggle(!app.isStockOut());
             Intent i = new Intent(this, AdminService.class);
             i.setAction(AdminService.ACTION_TOGGLE_STOCK);
             startCommandService(i);
         });
-        header.addView(stockBtn, headerBtnParams());
+        Ui.press(stockBtn);
+        row2.addView(stockBtn, pillParams());
 
-        // Sound button
-        soundBtn = pillButton("ULTRA", Ui.PURPLE);
-        soundBtn.setOnClickListener(v -> showSoundDialog());
-        header.addView(soundBtn, headerBtnParams());
+        // Sound pill
+        soundBtn = Ui.text(c, "ULTRA", 9.5f, Ui.INK, true);
+        soundBtn.setAllCaps(true);
+        soundBtn.setLetterSpacing(0.08f);
+        soundBtn.setGravity(Gravity.CENTER);
+        soundBtn.setMinHeight(Ui.dp(c, 30));
+        soundBtn.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
+        soundBg = new GradientDrawable();
+        soundBg.setCornerRadius(Ui.dp(c, 15));
+        soundBg.setColor(Ui.SURFACE);
+        soundBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        soundBtn.setBackground(Ui.ripple(soundBg, Ui.INK));
+        soundIcon = new Ui.IconView(c, Ui.iconVolume(), Ui.INK_SOFT, 1.7f);
+        soundIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13)));
+        LinearLayout soundBox = new LinearLayout(c);
+        soundBox.setOrientation(LinearLayout.HORIZONTAL);
+        soundBox.setGravity(Gravity.CENTER_VERTICAL);
+        soundBox.setOnClickListener(v -> {
+            Haptics.click();
+            showSoundDialog();
+        });
+        Ui.press(soundBox);
+        LinearLayout.LayoutParams iclp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        iclp.rightMargin = Ui.dp(c, 7);
+        soundBox.addView(soundIcon, iclp);
+        soundBox.addView(soundBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        GradientDrawable soundBoxBg = new GradientDrawable();
+        soundBoxBg.setCornerRadius(Ui.dp(c, 15));
+        soundBoxBg.setColor(Ui.SURFACE);
+        soundBoxBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        soundBox.setPadding(Ui.dp(c, 12), Ui.dp(c, 7), Ui.dp(c, 12), Ui.dp(c, 7));
+        soundBox.setBackground(Ui.ripple(soundBoxBg, Ui.INK));
+        row2.addView(soundBox, pillParams());
 
-        // Overflow menu
-        TextView more = Ui.text(c, "⋮", 18, Ui.TEXT_DIM, true);
-        more.setGravity(Gravity.CENTER);
-        more.setBackground(Ui.rounded(c, 0x00000000, Ui.BORDER, 1, 7));
-        more.setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2));
-        more.setOnClickListener(v -> showOverflowMenu(more));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
-                Ui.dp(c, 30), Ui.dp(c, 28));
-        mlp.leftMargin = Ui.dp(c, 4);
-        more.setLayoutParams(mlp);
-        header.addView(more);
+        // Connection quality (signal bars + latency)
+        LinearLayout quality = new LinearLayout(c);
+        quality.setOrientation(LinearLayout.HORIZONTAL);
+        quality.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout bars = new LinearLayout(c);
+        bars.setOrientation(LinearLayout.HORIZONTAL);
+        bars.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int[] heights = {4, 7, 10, 13};
+        for (int i = 0; i < 4; i++) {
+            View bar = new View(c);
+            GradientDrawable bbg = new GradientDrawable();
+            bbg.setColor(0xFFD9D9DE);
+            bbg.setCornerRadius(Ui.dp(c, 1.25f));
+            bar.setBackground(bbg);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 2.5f), Ui.dp(c, heights[i]));
+            blp.rightMargin = Ui.dp(c, 2);
+            bars.addView(bar, blp);
+            signalBars[i] = bar;
+        }
+        quality.addView(bars);
+        latencyText = Ui.text(c, "", 10, Ui.INK_SOFT, true);
+        latencyText.setLetterSpacing(0.02f);
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qlp.leftMargin = Ui.dp(c, 8);
+        quality.addView(latencyText, qlp);
+        LinearLayout.LayoutParams qWrap = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        qWrap.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        row2.addView(quality, qWrap);
 
         return header;
     }
 
-    private LinearLayout.LayoutParams headerBtnParams() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 28));
-        lp.leftMargin = Ui.dp(this, 6);
-        return lp;
-    }
-
-    private TextView pillButton(String label, int color) {
-        TextView t = Ui.text(this, label, 10, color, true);
-        t.setLetterSpacing(0.04f);
+    private TextView pillWithDot(Context c, String label, int dotColor) {
+        TextView t = Ui.text(c, label, 9.5f, Ui.INK, true);
         t.setAllCaps(true);
+        t.setLetterSpacing(0.08f);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-        t.setBackground(Ui.rounded(this, Ui.withAlpha(color, 0.08f), Ui.withAlpha(color, 0.20f), 1, 12));
+        t.setMinHeight(Ui.dp(c, 30));
+        t.setPadding(Ui.dp(c, 11), 0, Ui.dp(c, 11), 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(Ui.dp(c, 15));
+        bg.setColor(Ui.SURFACE);
+        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        t.setBackground(Ui.ripple(bg, Ui.INK));
+        t.setCompoundDrawablesWithIntrinsicBounds(makeDot(c, dotColor, 6), null, null, null);
+        t.setCompoundDrawablePadding(Ui.dp(c, 7));
         return t;
     }
 
-    private TextView stat(LinearLayout parent, String label, int color) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        TextView l = Ui.text(this, label + " ", 11, Ui.TEXT_DIM, false);
-        box.addView(l);
-        TextView v = Ui.text(this, "0", 15, color, true);
-        box.addView(v);
+    private android.graphics.drawable.Drawable makeDot(Context c, int color, int sizeDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(color);
+        d.setSize(Ui.dp(c, sizeDp), Ui.dp(c, sizeDp));
+        return d;
+    }
+
+    private LinearLayout.LayoutParams pillParams() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 30));
+        lp.rightMargin = Ui.dp(this, 8);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        return lp;
+    }
+
+    /** Stats strip — white card, editorial numbers, hairline dividers. */
+    private View buildStatsCard() {
+        Context c = this;
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.SURFACE);
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
+        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        card.setBackground(bg);
+        card.setPadding(Ui.dp(c, 6), Ui.dp(c, 14), Ui.dp(c, 6), Ui.dp(c, 12));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), 0);
+        card.setLayoutParams(clp);
+
+        statPending = stat(card, "Pending", Ui.BLUE);
+        addDivider(card);
+        statOtp = stat(card, "OTP", Ui.PURPLE);
+        addDivider(card);
+        statApproved = stat(card, "Approved", Ui.GREEN);
+        addDivider(card);
+        statRejected = stat(card, "Rejected", Ui.RED);
+        addDivider(card);
+        statTotal = stat(card, "Total", Ui.INK_SOFT);
+        return card;
+    }
+
+    private void addDivider(LinearLayout parent) {
+        View v = divider();
+        parent.addView(v, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private View divider() {
+        Context c = this;
+        View v = new View(c);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, Ui.dp(c, 0.75f)), Ui.dp(c, 26));
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        v.setLayoutParams(lp);
+        v.setBackgroundColor(Ui.HAIR);
+        return v;
+    }
+
+    private TextView stat(LinearLayout parent, String label, int dotColor) {
+        Context c = this;
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+
+        TextView v = Ui.display(c, "0", 20, Ui.INK);
+        box.addView(v, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout lab = new LinearLayout(c);
+        lab.setOrientation(LinearLayout.HORIZONTAL);
+        lab.setGravity(Gravity.CENTER_VERTICAL);
+        View dot = new View(c);
+        dot.setBackground(makeDot(c, dotColor, 4));
+        lab.addView(dot, new LinearLayout.LayoutParams(Ui.dp(c, 4), Ui.dp(c, 4)));
+        TextView l = Ui.caps(c, label, 8, Ui.INK_SOFT);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = Ui.dp(this, 18);
+        llp.leftMargin = Ui.dp(c, 4);
+        lab.addView(l, llp);
+        LinearLayout.LayoutParams labLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        labLp.topMargin = Ui.dp(c, 3);
+        box.addView(lab, labLp);
+
         parent.addView(box, lp);
         return v;
     }
 
-    private View buildVisitorsBar() {
+    /** Visitors card — white, globe icon, inverted count when live. */
+    private View buildVisitorsCard() {
         Context c = this;
-        LinearLayout bar = new LinearLayout(c);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Ui.SURFACE2);
-        bar.setPadding(Ui.dp(c, 14), Ui.dp(c, 9), Ui.dp(c, 14), Ui.dp(c, 9));
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.SURFACE);
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
+        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        card.setBackground(Ui.ripple(bg, Ui.INK));
+        card.setPadding(Ui.dp(c, 16), Ui.dp(c, 13), Ui.dp(c, 14), Ui.dp(c, 13));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), Ui.dp(c, 6));
+        card.setLayoutParams(clp);
 
+        Ui.IconView globe = new Ui.IconView(c, Ui.iconGlobe(), Ui.INK_SOFT, 1.7f);
+        card.addView(globe, new LinearLayout.LayoutParams(Ui.dp(c, 19), Ui.dp(c, 19)));
+
+        LinearLayout textBox = new LinearLayout(c);
+        textBox.setOrientation(LinearLayout.VERTICAL);
+        textBox.setPadding(Ui.dp(c, 11), 0, 0, 0);
+        TextView label = Ui.caps(c, "Live Visitors", 9, Ui.INK_SOFT);
+        textBox.addView(label);
+        LinearLayout dotRow = new LinearLayout(c);
+        dotRow.setOrientation(LinearLayout.HORIZONTAL);
+        dotRow.setGravity(Gravity.CENTER_VERTICAL);
         visitorsDot = new View(c);
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(0xFF555555);
+        dotBg.setColor(0xFFC7C7CC);
         visitorsDot.setBackground(dotBg);
-        bar.addView(visitorsDot, new LinearLayout.LayoutParams(Ui.dp(c, 8), Ui.dp(c, 8)));
-
-        TextView label = Ui.text(c, "  LIVE VISITORS", 11, Ui.TEXT, true);
-        label.setLetterSpacing(0.08f);
-        bar.addView(label, new LinearLayout.LayoutParams(
+        dotRow.addView(visitorsDot, new LinearLayout.LayoutParams(Ui.dp(c, 6), Ui.dp(c, 6)));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.leftMargin = Ui.dp(c, 5);
+        visitorsCount = Ui.text(c, "0", 13, Ui.INK_FAINT, true);
+        dotRow.addView(visitorsCount, dlp);
+        LinearLayout.LayoutParams drlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        drlp.topMargin = Ui.dp(c, 3);
+        textBox.addView(dotRow, drlp);
+        card.addView(textBox, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        visitorsCount = Ui.text(c, "0", 13, 0xFFFFFFFF, true);
-        GradientDrawable cbg = new GradientDrawable();
-        cbg.setColor(Ui.withAlpha(0xFF10B981, 0.16f));
-        cbg.setCornerRadius(Ui.dp(c, 10));
-        visitorsCount.setBackground(cbg);
-        visitorsCount.setGravity(Gravity.CENTER);
-        visitorsCount.setMinWidth(Ui.dp(c, 26));
-        visitorsCount.setPadding(Ui.dp(c, 8), Ui.dp(c, 2), Ui.dp(c, 8), Ui.dp(c, 2));
-        bar.addView(visitorsCount, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Ui.IconView chev = new Ui.IconView(c, Ui.iconChevron(), Ui.INK_FAINT, 2f);
+        card.addView(chev, new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)));
 
-        TextView chev = Ui.text(c, "  ▾", 13, Ui.TEXT_FAINT, true);
-        bar.addView(chev, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.setOnClickListener(v -> {
+            Haptics.soft();
+            showVisitorsDialog();
+        });
+        Ui.press(card);
+        return card;
+    }
 
-        bar.setOnClickListener(v -> showVisitorsDialog());
-        return bar;
+    /** Floating bottom pill navigation — reconnect · battery · app info. */
+    private View buildBottomNav() {
+        Context c = this;
+        LinearLayout pill = new LinearLayout(c);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setPadding(Ui.dp(c, 7), Ui.dp(c, 7), Ui.dp(c, 7), Ui.dp(c, 7));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.SURFACE);
+        bg.setCornerRadius(Ui.dp(c, 27));
+        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        pill.setBackground(bg);
+        try { pill.setElevation(Ui.dp(c, 9)); } catch (Throwable ignored) {}
+
+        pill.addView(navBtn(c, Ui.iconRefresh(), "Reconnect now", () -> {
+            Intent i = new Intent(this, AdminService.class);
+            i.setAction(AdminService.ACTION_RECONNECT);
+            startCommandService(i);
+            app.toast("Reconnecting", "Attempting immediate reconnect", "info");
+        }, true));
+        pill.addView(navBtn(c, Ui.iconShield(), "Battery optimization", () ->
+                requestIgnoreBatteryOptimizations(), false));
+        pill.addView(navBtn(c, Ui.iconInfo(), "App info", () -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", getPackageName(), null)));
+            } catch (Throwable ignored) {}
+        }, false));
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin = Ui.dp(c, 18);
+        pill.setLayoutParams(lp);
+        return pill;
+    }
+
+    private View navBtn(Context c, android.graphics.Path icon, String desc, Runnable action, boolean primary) {
+        int size = Ui.dp(c, 42);
+        FrameLayout btn = new FrameLayout(c);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(primary ? Ui.INK : Ui.SURFACE2);
+        btn.setBackground(Ui.ripple(bg, Ui.INK));
+        btn.setOnClickListener(v -> {
+            Haptics.click();
+            action.run();
+        });
+        Ui.press(btn);
+        btn.setContentDescription(desc);
+        Ui.IconView ic = new Ui.IconView(c, icon, primary ? Ui.ON_INK : Ui.INK_SOFT, 1.9f);
+        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(Ui.dp(c, 19), Ui.dp(c, 19), Gravity.CENTER);
+        ic.setLayoutParams(ilp);
+        btn.addView(ic);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        lp.rightMargin = Ui.dp(c, 4);
+        btn.setLayoutParams(lp);
+        return btn;
     }
 
     // ── Rendering ───────────────────────────────────────────────────────────
@@ -302,37 +550,54 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
 
     private void renderHeader() {
         boolean connected = app.isConnected();
-        int color = connected ? Ui.GREEN : Ui.RED;
-        statusDot.setBackgroundColor(color);
-        statusPillText.setText(connected ? "LIVE" : (app.getReconnectAttempt() > 0 ? "RETRY " + app.getReconnectAttempt() : "OFFLINE"));
-        statusPillText.setTextColor(color);
-        // pill background tint (statusPillText's direct parent = pillInner, holds the pill bg)
-        View pill = (View) statusPillText.getParent();
-        if (pill != null && pill.getBackground() instanceof GradientDrawable) {
-            GradientDrawable g = (GradientDrawable) pill.getBackground();
-            g.setColor(Ui.withAlpha(color, 0.08f));
-            g.setStroke(Ui.dp(this, 1), Ui.withAlpha(color, 0.15f));
+        if (connected) {
+            statusPillBg.setColor(Ui.INK);
+            statusPillBg.setStroke(0, 0);
+            statusPillText.setText("LIVE");
+            statusPillText.setTextColor(Ui.ON_INK);
+            statusDot.setBackgroundColor(Ui.GREEN);
+        } else if (app.getReconnectAttempt() > 0) {
+            statusPillBg.setColor(0x00000000);
+            statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.withAlpha(Ui.AMBER, 0.45f));
+            statusPillText.setText("RETRY " + app.getReconnectAttempt());
+            statusPillText.setTextColor(Ui.AMBER);
+            statusDot.setBackgroundColor(Ui.AMBER);
+        } else {
+            statusPillBg.setColor(0x00000000);
+            statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.HAIR);
+            statusPillText.setText(connected ? "LIVE" : "OFFLINE");
+            statusPillText.setTextColor(Ui.INK_SOFT);
+            statusDot.setBackgroundColor(0xFFC7C7CC);
         }
 
         boolean out = app.isStockOut();
         stockBtn.setText(out ? "STOCK OUT" : "IN STOCK");
-        stockBtn.setTextColor(out ? Ui.RED : Ui.GREEN);
-        stockBtn.setBackground(Ui.rounded(this, Ui.withAlpha(out ? Ui.RED : Ui.GREEN, out ? 0.10f : 0.08f),
-                Ui.withAlpha(out ? Ui.RED : Ui.GREEN, 0.20f), 1, 12));
+        stockBtn.setTextColor(out ? Ui.RED : Ui.INK);
+        stockBtn.setCompoundDrawablesWithIntrinsicBounds(makeDot(this, out ? Ui.RED : Ui.GREEN, 6), null, null, null);
+        stockBg.setColor(out ? Ui.withAlpha(Ui.RED, 0.07f) : Ui.SURFACE);
+        stockBg.setStroke(Math.max(1, Ui.dp(this, 0.75f)), out ? Ui.withAlpha(Ui.RED, 0.35f) : Ui.HAIR);
 
-        soundBtn.setText(soundLabel(app.getSoundLevel()));
-        soundBtn.setTextColor(app.getSoundLevel() == 0 ? Ui.TEXT_FAINT : Ui.PURPLE);
-        soundBtn.setBackground(Ui.rounded(this,
-                Ui.withAlpha(Ui.PURPLE, app.getSoundLevel() == 0 ? 0.04f : 0.10f),
-                Ui.withAlpha(Ui.PURPLE, app.getSoundLevel() == 0 ? 0.10f : 0.20f), 1, 12));
+        int lvl = app.getSoundLevel();
+        soundBtn.setText(soundLabel(lvl));
+        soundBtn.setTextColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK);
+        soundIcon.setColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK_SOFT);
+
+        // connection quality
+        long ms = AppState.getLastLatencyMs();
+        int bars = !connected ? 0 : (ms <= 0 ? 3 : ms < 900 ? 4 : ms < 2500 ? 3 : ms < 6000 ? 2 : 1);
+        for (int i = 0; i < 4; i++) {
+            ((GradientDrawable) signalBars[i].getBackground()).setColor(i < bars ? Ui.INK : 0xFFD9D9DE);
+        }
+        latencyText.setText(connected ? (ms > 0 ? Ui.formatLatency(ms) : "live") : "offline");
+        latencyText.setTextColor(connected ? Ui.INK_SOFT : Ui.INK_FAINT);
 
         if (emptyStatusText != null) {
-            emptyStatusText.setText(app.isConnected() ? "Waiting for incoming data…" : "Connecting…");
+            emptyStatusText.setText(app.isConnected() ? "Waiting for incoming data…" : "Connecting to backend…");
         }
         int vc = app.visitorCount();
         visitorsCount.setText(String.valueOf(vc));
-        visitorsCount.setTextColor(vc > 0 ? 0xFF10B981 : Ui.TEXT_FAINT);
-        visitorsDot.setBackgroundColor(vc > 0 ? 0xFF10B981 : 0xFF555555);
+        visitorsCount.setTextColor(vc > 0 ? Ui.INK : Ui.INK_FAINT);
+        visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : 0xFFC7C7CC);
     }
 
     private String soundLabel(int level) {
@@ -386,20 +651,26 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         emptyState = new LinearLayout(c);
         emptyState.setOrientation(LinearLayout.VERTICAL);
         emptyState.setGravity(Gravity.CENTER_HORIZONTAL);
-        emptyState.setPadding(0, Ui.dp(c, 90), 0, 0);
-        ImageView icon = new ImageView(c);
-        icon.setImageResource(R.drawable.logo_glyph);
-        icon.setAlpha(0.12f);
-        emptyState.addView(icon, new LinearLayout.LayoutParams(Ui.dp(c, 72), Ui.dp(c, 72)));
-        TextView t1 = Ui.text(c, "No card submissions yet", 13, Ui.TEXT_FAINT, false);
+        emptyState.setPadding(0, Ui.dp(c, 84), 0, 0);
+
+        TextView mark = Ui.display(c, "m", 26, Ui.INK_FAINT);
+        mark.setGravity(Gravity.CENTER);
+        GradientDrawable markBg = new GradientDrawable();
+        markBg.setShape(GradientDrawable.OVAL);
+        markBg.setColor(Ui.SURFACE);
+        markBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        mark.setBackground(markBg);
+        emptyState.addView(mark, new LinearLayout.LayoutParams(Ui.dp(c, 68), Ui.dp(c, 68)));
+
+        TextView t1 = Ui.text(c, "No card submissions yet", 15, Ui.INK, true);
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p1.topMargin = Ui.dp(c, 12);
+        p1.topMargin = Ui.dp(c, 14);
         emptyState.addView(t1, p1);
-        TextView t2 = Ui.text(c, "", 11, 0xFF333333, false);
+        TextView t2 = Ui.text(c, "", 11.5f, Ui.INK_SOFT, false);
         LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p2.topMargin = Ui.dp(c, 4);
+        p2.topMargin = Ui.dp(c, 5);
         emptyState.addView(t2, p2);
         emptyStatusText = t2;
         emptyState.setTag("empty");
@@ -432,8 +703,8 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                     cardViews.put(sessionId, v);
                     if (emptyState != null && emptyState.getParent() == cardList) cardList.removeView(emptyState);
                     cardList.addView(v, 0);
-                    TranslateAnimation slide = new TranslateAnimation(0, 0, Ui.dp(this, 14), 0);
-                    slide.setDuration(220);
+                    TranslateAnimation slide = new TranslateAnimation(0, 0, Ui.dp(this, 18), 0);
+                    slide.setDuration(240);
                     v.startAnimation(slide);
                     feedScroll.post(() -> feedScroll.smoothScrollTo(0, 0));
                 } else {
@@ -466,7 +737,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         runOnUiThread(() -> pushToast(title, desc, kind));
     }
 
-    // ── In-app toasts (mirror the web NotificationToast) ───────────────────
+    // ── In-app toasts (inverted black capsule — mirrors web toasts) ─────────
 
     private void pushToast(String title, String desc, String kind) {
         Context c = this;
@@ -481,20 +752,24 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         }
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(c, 12);
-        card.setPadding(pad + Ui.dp(c, 4), pad - Ui.dp(c, 2), pad, pad - Ui.dp(c, 2));
+        int pad = Ui.dp(c, 14);
+        card.setPadding(pad, Ui.dp(c, 11), pad, Ui.dp(c, 11));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Ui.withAlpha(accent, 0.12f));
-        bg.setCornerRadius(Ui.dp(c, 10));
-        bg.setStroke(Ui.dp(c, 1), Ui.withAlpha(accent, 0.25f));
+        bg.setColor(Ui.INK);
+        bg.setCornerRadius(Ui.dp(c, 16));
         card.setBackground(bg);
 
-        TextView t = Ui.text(c, title, 13, Ui.TEXT, true);
+        // accent tick on the left edge of content
+        TextView t = Ui.text(c, title, 12.5f, Ui.ON_INK, true);
+        t.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        t.setCompoundDrawablesWithIntrinsicBounds(makeDot(c, accent, 6), null, null, null);
+        t.setCompoundDrawablePadding(Ui.dp(c, 8));
         card.addView(t);
-        TextView d = Ui.text(c, desc, 11, Ui.TEXT_DIM, false);
+        TextView d = Ui.text(c, desc, 10.5f, Ui.withAlpha(Ui.ON_INK, 0.62f), false);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlp.topMargin = Ui.dp(c, 2);
+        dlp.topMargin = Ui.dp(c, 3);
+        dlp.leftMargin = Ui.dp(c, 24);
         d.setSingleLine(false);
         d.setMaxLines(3);
         card.addView(d, dlp);
@@ -509,12 +784,10 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         card.startAnimation(slide);
 
         card.postDelayed(() -> {
-            TranslateAnimation out = new TranslateAnimation(0, 360, 0, 0);
-            out.setDuration(240);
-            card.startAnimation(out);
+            card.animate().alpha(0f).translationX(Ui.dp(this, 60)).setDuration(220).start();
             card.postDelayed(() -> {
                 try { toastBox.removeView(card); } catch (Throwable ignored) {}
-            }, 250);
+            }, 240);
         }, 5000);
     }
 
@@ -553,7 +826,45 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         return sessionId.length() > 8 ? sessionId.substring(0, 8) : sessionId;
     }
 
-    // ── OTP page picker dialog (mirrors the web's "Choose OTP Page") ────────
+    // ── Bottom sheets ───────────────────────────────────────────────────────
+
+    /** White sheet container with rounded top + grabber handle. */
+    private LinearLayout sheetBox(Context c) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.SURFACE);
+        float r = Ui.dp(c, Ui.RADIUS_SHEET);
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        box.setBackground(bg);
+        box.setPadding(Ui.dp(c, 18), Ui.dp(c, 8), Ui.dp(c, 18), Ui.dp(c, 26));
+
+        View grabber = new View(c);
+        GradientDrawable gbg = new GradientDrawable();
+        gbg.setColor(0xFFDDDDE3);
+        gbg.setCornerRadius(Ui.dp(c, 2));
+        grabber.setBackground(gbg);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 4));
+        glp.gravity = Gravity.CENTER_HORIZONTAL;
+        glp.bottomMargin = Ui.dp(c, 10);
+        grabber.setLayoutParams(glp);
+        box.addView(grabber);
+        return box;
+    }
+
+    private void styleSheet(Dialog d) {
+        try {
+            Window w = d.getWindow();
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.gravity = Gravity.BOTTOM;
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.windowAnimations = R.style.SheetAnim;
+            w.setAttributes(lp);
+        } catch (Throwable ignored) {}
+    }
+
+    // ── OTP page picker sheet (mirrors the web's "Choose OTP Page") ─────────
 
     private static final String[][] OTP_PAGES = {
             {"W", "Wibmo OTP", "Bank 3D Secure + merchant table", "otp"},
@@ -569,64 +880,75 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private void showOtpDialog(final String sessionId) {
         Context c = this;
         Dialog d = new Dialog(c);
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(Ui.SURFACE);
-        box.setPadding(Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 10));
+        LinearLayout box = sheetBox(c);
 
-        TextView title = Ui.text(c, "Choose OTP Page", 14, Ui.TEXT, true);
-        title.setPadding(Ui.dp(c, 12), Ui.dp(c, 12), Ui.dp(c, 12), Ui.dp(c, 2));
+        TextView title = Ui.display(c, "Choose OTP Page", 19, Ui.INK);
         box.addView(title);
-        TextView sub = Ui.text(c, "Select which screen to show", 10, Ui.TEXT_FAINT, false);
-        sub.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), Ui.dp(c, 8));
-        box.addView(sub);
+        TextView sub = Ui.text(c, "Select which screen to show", 11, Ui.INK_SOFT, false);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Ui.dp(c, 3);
+        slp.bottomMargin = Ui.dp(c, 12);
+        box.addView(sub, slp);
 
+        ScrollView scroll = new ScrollView(c);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(c);
+        list.setOrientation(LinearLayout.VERTICAL);
         for (final String[] page : OTP_PAGES) {
             LinearLayout row = new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+            row.setPadding(Ui.dp(c, 12), Ui.dp(c, 11), Ui.dp(c, 12), Ui.dp(c, 11));
             GradientDrawable rb = new GradientDrawable();
             rb.setColor(Ui.SURFACE2);
-            rb.setCornerRadius(Ui.dp(c, 8));
-            rb.setStroke(Ui.dp(c, 1), Ui.BORDER);
-            row.setBackground(rb);
+            rb.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+            row.setBackground(Ui.ripple(rb, Ui.INK));
 
-            TextView letter = Ui.text(c, page[0], 14, Ui.BLUE, true);
+            TextView letter = Ui.display(c, page[0], 13, Ui.ON_INK);
             letter.setGravity(Gravity.CENTER);
             GradientDrawable lb = new GradientDrawable();
-            lb.setColor(Ui.withAlpha(Ui.BLUE, 0.10f));
-            lb.setCornerRadius(Ui.dp(c, 7));
+            lb.setShape(GradientDrawable.OVAL);
+            lb.setColor(Ui.INK);
             letter.setBackground(lb);
-            row.addView(letter, new LinearLayout.LayoutParams(Ui.dp(c, 30), Ui.dp(c, 30)));
+            row.addView(letter, new LinearLayout.LayoutParams(Ui.dp(c, 34), Ui.dp(c, 34)));
 
             LinearLayout textBox = new LinearLayout(c);
             textBox.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            tlp.leftMargin = Ui.dp(c, 10);
-            TextView t1 = Ui.text(c, page[1], 12, Ui.TEXT, true);
+            tlp.leftMargin = Ui.dp(c, 12);
+            TextView t1 = Ui.text(c, page[1], 13.5f, Ui.INK, true);
             textBox.addView(t1);
-            TextView t2 = Ui.text(c, page[2], 10, Ui.TEXT_FAINT, false);
-            textBox.addView(t2);
+            TextView t2 = Ui.text(c, page[2], 10, Ui.INK_SOFT, false);
+            LinearLayout.LayoutParams t2lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            t2lp.topMargin = Ui.dp(c, 2);
+            textBox.addView(t2, t2lp);
             row.addView(textBox, tlp);
 
-            TextView arrow = Ui.text(c, "›", 16, Ui.TEXT_FAINT, true);
-            row.addView(arrow);
+            Ui.IconView chev = new Ui.IconView(c, Ui.iconChevron(), Ui.INK_FAINT, 2f);
+            row.addView(chev, new LinearLayout.LayoutParams(Ui.dp(c, 15), Ui.dp(c, 15)));
 
             row.setOnClickListener(v -> {
+                Haptics.click();
                 app.emitDecision(page[3], sessionId);
                 app.toast(otpToastTitle(page[3]), whoFor(sessionId) + " — OTP page shown", "otp");
                 Sound.otp(Sound.levelToVolume(app.getSoundLevel()));
                 d.dismiss();
             });
+            Ui.press(row);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.topMargin = Ui.dp(c, 4);
-            box.addView(row, rlp);
+            rlp.bottomMargin = Ui.dp(c, 7);
+            list.addView(row, rlp);
         }
+        scroll.addView(list);
+        box.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.52)));
 
         d.setContentView(box);
-        styleDialog(d);
+        styleSheet(d);
         d.show();
     }
 
@@ -644,37 +966,30 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         }
     }
 
-    // ── Visitors dialog ─────────────────────────────────────────────────────
+    // ── Visitors sheet ──────────────────────────────────────────────────────
 
     private void showVisitorsDialog() {
         Context c = this;
         List<AppState.Visitor> visitors = app.snapshotVisitors();
 
         Dialog d = new Dialog(c);
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(Ui.SURFACE);
-        box.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 14));
+        LinearLayout box = sheetBox(c);
 
-        LinearLayout header = new LinearLayout(c);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = Ui.text(c, "Live Visitors (" + visitors.size() + ")", 14, Ui.TEXT, true);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView close = Ui.text(c, "✕", 15, Ui.TEXT_DIM, true);
-        close.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4));
-        close.setOnClickListener(v -> d.dismiss());
-        header.addView(close);
-        header.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8));
-        box.addView(header);
+        TextView title = Ui.display(c, "Live Visitors  " + visitors.size(), 19, Ui.INK);
+        LinearLayout.LayoutParams tlp0 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp0.bottomMargin = Ui.dp(c, 12);
+        box.addView(title, tlp0);
 
         if (visitors.isEmpty()) {
-            TextView none = Ui.text(c, "No live visitors right now", 12, Ui.TEXT_FAINT, false);
-            none.setPadding(Ui.dp(c, 12), Ui.dp(c, 30), Ui.dp(c, 12), Ui.dp(c, 30));
+            TextView none = Ui.text(c, "No live visitors right now", 12.5f, Ui.INK_SOFT, false);
+            none.setPadding(0, Ui.dp(c, 26), 0, Ui.dp(c, 30));
             none.setGravity(Gravity.CENTER);
-            box.addView(none);
+            box.addView(none, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
             ScrollView scroll = new ScrollView(c);
+            scroll.setVerticalScrollBarEnabled(false);
             LinearLayout list = new LinearLayout(c);
             list.setOrientation(LinearLayout.VERTICAL);
             for (AppState.Visitor v : visitors) {
@@ -682,22 +997,22 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             }
             scroll.addView(list);
             box.addView(scroll, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.55)));
         }
 
         d.setContentView(box);
-        styleDialog(d);
+        styleSheet(d);
         d.show();
     }
 
     private View visitorRow(Context c, AppState.Visitor v) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+        card.setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Ui.SURFACE2);
-        bg.setCornerRadius(Ui.dp(c, 10));
-        bg.setStroke(Ui.dp(c, 1), Ui.BORDER);
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
         card.setBackground(bg);
 
         // Row 1: flag + country + returning badge + last seen
@@ -707,19 +1022,21 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         TextView flagCountry = Ui.text(c,
                 (Ui.flagOf(v.countryCode).isEmpty() ? "" : Ui.flagOf(v.countryCode) + " ")
                         + (v.country == null || v.country.isEmpty() ? "Unknown" : v.country),
-                13, Ui.TEXT, true);
+                13.5f, Ui.INK, true);
         r1.addView(flagCountry, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (v.isReturning) {
             TextView ret = Ui.text(c, "RETURNING", 8, Ui.AMBER, true);
             ret.setAllCaps(true);
-            ret.setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2));
+            ret.setLetterSpacing(0.08f);
+            ret.setPadding(Ui.dp(c, 8), Ui.dp(c, 3), Ui.dp(c, 8), Ui.dp(c, 3));
             GradientDrawable rb = new GradientDrawable();
-            rb.setColor(Ui.withAlpha(Ui.AMBER, 0.12f));
-            rb.setCornerRadius(Ui.dp(c, 4));
+            rb.setColor(Ui.withAlpha(Ui.AMBER, 0.09f));
+            rb.setCornerRadius(Ui.dp(c, 8));
+            rb.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.withAlpha(Ui.AMBER, 0.3f));
             ret.setBackground(rb);
             r1.addView(ret);
         }
-        TextView ago = Ui.text(c, Ui.formatAgo(v.lastSeen), 10, Ui.TEXT_FAINT, false);
+        TextView ago = Ui.text(c, Ui.formatAgo(v.lastSeen), 10, Ui.INK_FAINT, false);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.leftMargin = Ui.dp(c, 8);
@@ -727,15 +1044,15 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         card.addView(r1);
 
         // Row 2: ip + isp
-        TextView ip = Ui.text(c, Ui.maskIp(v.ip) + "  ·  " + (v.isp == null ? "" : v.isp), 11, Ui.TEXT_DIM, false);
+        TextView ip = Ui.text(c, Ui.maskIp(v.ip) + "  ·  " + (v.isp == null ? "" : v.isp), 10.5f, Ui.INK_SOFT, false);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.topMargin = Ui.dp(c, 3);
+        plp.topMargin = Ui.dp(c, 4);
         card.addView(ip, plp);
 
-        // Row 3: device · browser · os + page
+        // Row 3: device · browser · os
         TextView dev = Ui.text(c, (v.device == null ? "" : v.device) + " · " + (v.browser == null ? "" : v.browser)
-                + " · " + (v.os == null ? "" : v.os), 11, Ui.TEXT_DIM, false);
+                + " · " + (v.os == null ? "" : v.os), 10.5f, Ui.INK_SOFT, false);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.topMargin = Ui.dp(c, 2);
@@ -744,52 +1061,55 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         LinearLayout r3 = new LinearLayout(c);
         r3.setOrientation(LinearLayout.HORIZONTAL);
         r3.setGravity(Gravity.CENTER_VERTICAL);
-        TextView pageLbl = Ui.text(c, "PAGE", 8, Ui.TEXT_FAINT, true);
-        pageLbl.setLetterSpacing(0.08f);
+        TextView pageLbl = Ui.caps(c, "Page", 8, Ui.INK_FAINT);
         r3.addView(pageLbl);
-        TextView page = Ui.text(c, "  " + (v.page == null || v.page.isEmpty() ? "—" : v.page), 11, Ui.TEAL, false);
+        TextView page = Ui.text(c, "  " + (v.page == null || v.page.isEmpty() ? "—" : Ui.friendlyPage(v.page)), 11, Ui.TEAL, true);
         r3.addView(page, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView first = Ui.text(c, "since " + Ui.formatTime(v.firstSeen), 10, Ui.TEXT_FAINT, false);
+        TextView first = Ui.text(c, "since " + Ui.formatTime(v.firstSeen), 10, Ui.INK_FAINT, false);
         r3.addView(first);
         LinearLayout.LayoutParams r3lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        r3lp.topMargin = Ui.dp(c, 4);
+        r3lp.topMargin = Ui.dp(c, 6);
         card.addView(r3, r3lp);
 
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = Ui.dp(c, 6);
+        clp.bottomMargin = Ui.dp(c, 8);
         card.setLayoutParams(clp);
         return card;
     }
 
-    // ── Sound dialog ────────────────────────────────────────────────────────
+    // ── Sound sheet ─────────────────────────────────────────────────────────
 
     private static final String[] SOUND_LABELS = {"Off", "Low", "Medium", "High", "Ultra"};
 
     private void showSoundDialog() {
         Context c = this;
         Dialog d = new Dialog(c);
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(Ui.SURFACE);
-        box.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 12));
+        LinearLayout box = sheetBox(c);
 
-        TextView title = Ui.text(c, "Alert Sound Volume", 14, Ui.TEXT, true);
-        title.setPadding(Ui.dp(c, 10), Ui.dp(c, 10), Ui.dp(c, 10), Ui.dp(c, 8));
-        box.addView(title);
+        TextView title = Ui.display(c, "Alert Sound Volume", 19, Ui.INK);
+        LinearLayout.LayoutParams tlp0 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp0.bottomMargin = Ui.dp(c, 12);
+        box.addView(title, tlp0);
 
         for (int i = 0; i <= 4; i++) {
             final int level = i;
+            boolean selected = app.getSoundLevel() == level;
+
             LinearLayout row = new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(c, 12), Ui.dp(c, 11), Ui.dp(c, 12), Ui.dp(c, 11));
+            row.setPadding(Ui.dp(c, 14), Ui.dp(c, 13), Ui.dp(c, 14), Ui.dp(c, 13));
             GradientDrawable rb = new GradientDrawable();
-            rb.setColor(app.getSoundLevel() == level ? Ui.withAlpha(Ui.PURPLE, 0.14f) : Ui.SURFACE2);
-            rb.setCornerRadius(Ui.dp(c, 8));
-            rb.setStroke(Ui.dp(c, 1), app.getSoundLevel() == level ? Ui.withAlpha(Ui.PURPLE, 0.3f) : Ui.BORDER);
-            row.setBackground(rb);
+            rb.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+            if (selected) {
+                rb.setColor(Ui.INK); // inverted selection — signature move
+            } else {
+                rb.setColor(Ui.SURFACE2);
+            }
+            row.setBackground(Ui.ripple(rb, Ui.INK));
 
             // mini volume bars (0-3 filled)
             LinearLayout bars = new LinearLayout(c);
@@ -799,8 +1119,9 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             for (int b = 0; b < 3; b++) {
                 View bar = new View(c);
                 GradientDrawable bbg = new GradientDrawable();
-                bbg.setColor(level > 0 && b < level ? Ui.PURPLE : 0x26FFFFFF);
-                bbg.setCornerRadius(1);
+                boolean on = level > 0 && b < level;
+                bbg.setColor(on ? (selected ? Ui.ON_INK : Ui.INK) : (selected ? Ui.withAlpha(Ui.ON_INK, 0.25f) : 0xFFD9D9DE));
+                bbg.setCornerRadius(Ui.dp(c, 1));
                 bar.setBackground(bbg);
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 3), heights[b]);
                 blp.rightMargin = Ui.dp(c, 2);
@@ -808,70 +1129,36 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             }
             row.addView(bars);
 
-            TextView lbl = Ui.text(c, "  " + SOUND_LABELS[i], 12,
-                    app.getSoundLevel() == level ? Ui.PURPLE : Ui.TEXT_DIM, true);
+            TextView lbl = Ui.text(c, "  " + SOUND_LABELS[i], 13,
+                    selected ? Ui.ON_INK : Ui.INK, true);
             row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            if (app.getSoundLevel() == level) {
-                TextView check = Ui.text(c, "✓", 13, Ui.PURPLE, true);
-                row.addView(check);
+            if (selected) {
+                Ui.IconView check = new Ui.IconView(c, Ui.iconCheck(), Ui.ON_INK, 2f);
+                row.addView(check, new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)));
             }
 
             row.setOnClickListener(v -> {
+                Haptics.tick();
                 Intent i2 = new Intent(this, AdminService.class);
                 i2.setAction(AdminService.ACTION_SET_SOUND);
                 i2.putExtra("soundLevel", level);
                 startCommandService(i2);
                 d.dismiss();
             });
+            Ui.press(row);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.topMargin = Ui.dp(c, 4);
+            rlp.bottomMargin = Ui.dp(c, 7);
             box.addView(row, rlp);
         }
 
         d.setContentView(box);
-        styleDialog(d);
+        styleSheet(d);
         d.show();
     }
 
-    // ── Overflow menu ───────────────────────────────────────────────────────
-
-    private void showOverflowMenu(View anchor) {
-        PopupMenu pm = new PopupMenu(this, anchor);
-        pm.getMenu().add("Reconnect now");
-        pm.getMenu().add("Battery optimization");
-        pm.getMenu().add("App info");
-        pm.setOnMenuItemClickListener(item -> {
-            String t = String.valueOf(item.getTitle());
-            if ("Reconnect now".equals(t)) {
-                Intent i = new Intent(this, AdminService.class);
-                i.setAction(AdminService.ACTION_RECONNECT);
-                startCommandService(i);
-                app.toast("Reconnecting", "Attempting immediate reconnect", "info");
-            } else if ("Battery optimization".equals(t)) {
-                requestIgnoreBatteryOptimizations();
-            } else if ("App info".equals(t)) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", getPackageName(), null)));
-                } catch (Throwable ignored) {}
-            }
-            return true;
-        });
-        pm.show();
-    }
-
     // ── Helpers ─────────────────────────────────────────────────────────────
-
-    private void styleDialog(Dialog d) {
-        try {
-            d.getWindow().setBackgroundDrawable(Ui.rounded(this, Ui.SURFACE, Ui.BORDER2, 1, 14));
-            d.getWindow().setLayout(
-                    (int) (getResources().getDisplayMetrics().widthPixels * 0.92),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        } catch (Throwable ignored) {}
-    }
 
     private void startCommandService(Intent i) {
         try {

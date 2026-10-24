@@ -4,74 +4,86 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 import android.view.animation.ScaleAnimation;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Splash — pure black, logo centered large, subtle scale-up fade-in, then the
- * main panel. Also kicks off the 24/7 service immediately so the socket
- * connection is warm before the UI even appears.
+ * Splash — v5.0 light premium design: light canvas, ink-black wordmark with
+ * tight display tracking, black logo chip, gentle scale-up + fade choreography.
+ * Kicks off the 24/7 service immediately so the socket connection is warm
+ * before the UI even appears.
  */
 public class SplashActivity extends Activity {
 
-    private static final long SPLASH_MS = 1300;
+    private static final long SPLASH_MS = 950;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF000000);
+        root.setBackgroundColor(Ui.BG);
 
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.splash_logo);
-        int size = Ui.dp(this, 210);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.CENTER);
-        lp.topMargin = -Ui.dp(this, 60);
-        logo.setLayoutParams(lp);
-        root.addView(logo);
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER_HORIZONTAL);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        clp.topMargin = -Ui.dp(this, 40);
+        center.setLayoutParams(clp);
 
-        TextView word = Ui.text(this, "mylove", 30, 0xFFF0F0F0, true);
-        word.setLetterSpacing(0.28f);
-        FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL);
-        wlp.topMargin = Ui.dp(this, 175);
+        // black logo chip
+        TextView mark = Ui.display(this, "m", 34, Ui.ON_INK);
+        mark.setGravity(Gravity.CENTER);
+        GradientDrawable markBg = new GradientDrawable();
+        markBg.setShape(GradientDrawable.OVAL);
+        markBg.setColor(Ui.INK);
+        mark.setBackground(markBg);
+        center.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 74), Ui.dp(this, 74)));
+
+        // wordmark
+        TextView word = Ui.display(this, "mylove", 32, Ui.INK);
+        word.setLetterSpacing(-0.03f);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = Ui.dp(this, 18);
         word.setLayoutParams(wlp);
-        root.addView(word);
+        center.addView(word, wlp);
 
-        TextView sub = Ui.text(this, "PAYMENT CONTROL", 9, 0xFF777777, false);
-        sub.setLetterSpacing(0.30f);
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL);
-        slp.topMargin = Ui.dp(this, 212);
+        TextView sub = Ui.caps(this, "Payment Control", 9, Ui.INK_SOFT);
+        sub.setLetterSpacing(0.32f);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Ui.dp(this, 8);
         sub.setLayoutParams(slp);
-        root.addView(sub);
+        center.addView(sub, slp);
 
+        root.addView(center);
         setContentView(root);
 
-        // Fade-in + gentle scale for the logo (combined)
+        // Choreography: chip scales in, wordmark + sub fade in staggered
         android.view.animation.AnimationSet set = new android.view.animation.AnimationSet(true);
-        ScaleAnimation scale = new ScaleAnimation(0.86f, 1f, 0.86f, 1f,
+        ScaleAnimation scale = new ScaleAnimation(0.82f, 1f, 0.82f, 1f,
                 Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f);
-        scale.setDuration(700);
+        scale.setDuration(520);
         AlphaAnimation fadeIn = new AlphaAnimation(0f, 1f);
-        fadeIn.setDuration(600);
+        fadeIn.setDuration(480);
         set.addAnimation(scale);
         set.addAnimation(fadeIn);
-        logo.startAnimation(set);
-        word.startAnimation(new AlphaAnimation(0f, 1f) {{ setDuration(800); setStartOffset(250); }});
-        sub.startAnimation(new AlphaAnimation(0f, 1f) {{ setDuration(800); setStartOffset(400); }});
+        mark.startAnimation(set);
+        word.startAnimation(new AlphaAnimation(0f, 1f) {{ setDuration(560); setStartOffset(160); }});
+        sub.startAnimation(new AlphaAnimation(0f, 1f) {{ setDuration(560); setStartOffset(280); }});
 
         // Start the 24/7 service right away (connection warms up behind the splash)
         startAdminService();
 
-        logo.postDelayed(() -> {
+        center.postDelayed(() -> {
             if (isFinishing()) return;
             startActivity(new Intent(SplashActivity.this, MainActivity.class));
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

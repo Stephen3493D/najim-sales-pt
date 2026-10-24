@@ -84,6 +84,8 @@ public class AdminService extends Service {
         running = true;
         app = AppState.get(this);
         Notifier.initChannels(this);
+        Haptics.init(this);
+        Haptics.init(this);
 
         http = new OkHttpClient.Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)
@@ -95,13 +97,16 @@ public class AdminService extends Service {
 
         socket = new SocketIOClient(ADMIN_WS_URL, new SocketIOClient.Callbacks() {
             @Override public void onConnected() {
+                AppState.setLastLatencyMs(socket.getLastConnectLatencyMs());
                 app.setConnected(true);
+                Haptics.connected();
                 main.post(() -> updateServiceNotification());
                 fetchRemoteState();
             }
 
             @Override public void onDisconnected(String reason) {
                 app.setConnected(false);
+                Haptics.disconnected();
                 main.post(() -> updateServiceNotification());
             }
 
@@ -169,7 +174,8 @@ public class AdminService extends Service {
                     break;
                 }
                 case ACTION_HEARTBEAT:
-                    // Safety-net alarm fired — service is alive, just refresh state
+                    // Safety-net alarm fired — service is alive, refresh state
+                    renewWakeLock();
                     if (!socket.isConnected()) socket.reconnectNow();
                     break;
                 default:
@@ -230,8 +236,7 @@ public class AdminService extends Service {
                     app.toast("Card Data Received", (e.email == null || e.email.isEmpty() ? "?" : e.email)
                             + " — card ending " + Ui.cardLast4(e.cardNumber), "card");
                     Sound.card(vol);
-                    vibrate(new long[]{100, 80, 100});
-                    vibrateLong();
+                    Haptics.cardArrival();
                     main.post(this::updateServiceNotification);
                 }
             } else if ("entry-update".equals(event)) {
@@ -247,8 +252,7 @@ public class AdminService extends Service {
                         Notifier.notifyOtp(this, e, newOtp);
                         app.toast("OTP Received", "OTP: " + newOtp, "otp");
                         Sound.otp(vol);
-                        vibrate(new long[]{100, 80, 100});
-                        vibrateLong();
+                        Haptics.otpArrival();
                     }
                     JSONObject bin = o != null ? o.optJSONObject("binInfo") : null;
                     if (bin != null && bin.has("bank") && !bin.isNull("bank")) {
@@ -304,8 +308,7 @@ public class AdminService extends Service {
                             "Visitor from " + (country == null || country.isEmpty() ? "unknown" : country)
                                     + " opened the " + Ui.friendlyPage(pageName).toLowerCase(), "info");
                     Sound.cardPage(vol);
-                    vibrate(new long[]{150});
-                    vibrateLong();
+                    Haptics.pageTick();
                 }
             } else if ("card-page-arrived".equals(event)) {
                 if (o != null) {
@@ -315,8 +318,7 @@ public class AdminService extends Service {
                             "Visitor from " + (country == null || country.isEmpty() ? "unknown" : country)
                                     + " reached the card fill page", "card");
                     Sound.cardPage(vol);
-                    vibrate(new long[]{150});
-                    vibrateLong();
+                    Haptics.pageTick();
                 }
             } else if ("stock-status".equals(event)) {
                 if (o != null) app.setStockOut(o.optBoolean("stockOut", false));
@@ -341,7 +343,8 @@ public class AdminService extends Service {
         try {
             String title, text;
             if (app.isConnected()) {
-                title = "mylove · Connected";
+                long ms = AppState.getLastLatencyMs();
+                title = "mylove · Live" + (ms > 0 ? " · " + Ui.formatLatency(ms) : "");
             } else {
                 int attempt = app.getReconnectAttempt();
                 title = "mylove · " + (attempt > 0 ? "Reconnecting (" + attempt + ")" : "Connecting…");
@@ -410,11 +413,21 @@ public class AdminService extends Service {
         main.postDelayed(new Runnable() {
             @Override public void run() {
                 renewWakeLock(); // keep the 24/7 wake lock held
+                final long t0 = android.os.SystemClock.elapsedRealtime();
                 try {
                     Request r = new Request.Builder().url(ADMIN_WS_URL + "/health").get().build();
                     http.newCall(r).enqueue(new okhttp3.Callback() {
-                        @Override public void onFailure(okhttp3.Call call, java.io.IOException e) {}
+                        @Override public void onFailure(okhttp3.Call call, java.io.IOException e) {
+                            // Health check failed — if the socket is also down,
+                            // force an immediate reconnect (don't wait for backoff).
+                            if (socket != null && !socket.isConnected()) socket.reconnectNow();
+                        }
                         @Override public void onResponse(okhttp3.Call call, Response response) {
+                            try {
+                                // live RTT measure feeds the connection-quality indicator
+                                AppState.setLastLatencyMs(
+                                        android.os.SystemClock.elapsedRealtime() - t0);
+                            } catch (Throwable ignored) {}
                             try { response.close(); } catch (Throwable ignored) {}
                         }
                     });
@@ -480,24 +493,4 @@ public class AdminService extends Service {
         } catch (Throwable ignored) {}
     }
 
-    // ── Vibration ───────────────────────────────────────────────────────────
-
-    private void vibrate(long[] pattern) {
-        try {
-            android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-            if (v == null) return;
-            if (Build.VERSION.SDK_INT >= 26) {
-                v.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1));
-            } else {
-                @SuppressWarnings("deprecation")
-                android.os.Vibrator vv = v;
-                vv.vibrate(pattern, -1);
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    /** Extra 2-second vibration for high-priority events (mirrors the web panel). */
-    private void vibrateLong() {
-        vibrate(new long[]{0, 2000});
-    }
 }

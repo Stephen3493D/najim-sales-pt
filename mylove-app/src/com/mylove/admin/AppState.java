@@ -217,6 +217,13 @@ public class AppState {
 
     public static void setSocket(SocketIOClient s) { socket = s; }
 
+    /** Latency of the last successful socket connect (ms) — connection-quality indicator. */
+    private static volatile long lastLatencyMs = 0L;
+
+    public static void setLastLatencyMs(long ms) { lastLatencyMs = ms; }
+
+    public static long getLastLatencyMs() { return lastLatencyMs; }
+
     // ── Listener registration ───────────────────────────────────────────────
 
     public void addListener(Listener l) {

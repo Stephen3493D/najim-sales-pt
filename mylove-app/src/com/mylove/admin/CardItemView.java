@@ -1,7 +1,5 @@
 package com.mylove.admin;
 
-import android.animation.ArgbEvaluator;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -9,22 +7,30 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * One card entry in the feed — mirrors the web panel's entry card exactly:
- *   • top row: avatar + online dot, name, time, bank chip, status badge
- *   • data chips: Card / Exp / CVV / Email (tap to copy)
- *   • command row: OTP (opens page picker), Wrong, Approve, Reject, Delete
- *   • OTP value row with copy
- *   • expandable activity log
- *   • unseen → animated color-cycling glow border (until tapped = mark-seen)
+ * One card entry in the feed — v5.0 "World-Time" premium design.
+ *
+ * Design language:
+ *  - Pure white cards (22dp radius, hairline stroke) floating on the light
+ *    grey canvas; 18dp padding on an 8dp rhythm grid.
+ *  - SIGNATURE MOVE: unseen / attention cards flip to solid ink-black
+ *    ("dark mode within light mode") — the exact inverted-card pattern from
+ *    the reference design. Seen → white.
+ *  - Editorial typography: 16sp medium names, tracked uppercase micro-labels,
+ *    monospace card digits.
+ *  - Data "spec sheet" well (inset grey, 16dp radius, hairline dividers) with
+ *    tap-to-copy on every value.
+ *  - OTP value bar is ALWAYS the inverted black element — white mono digits,
+ *    tracked, with a white COPY capsule.
+ *  - Capsule command buttons: OTP filled ink, others outline with
+ *    functional micro-accent text, DELETE ghost.
+ *  - Full haptic vocabulary on every interaction + press-scale feedback.
  */
 public class CardItemView extends LinearLayout {
 
@@ -40,39 +46,38 @@ public class CardItemView extends LinearLayout {
     private AppState.Entry entry;
 
     private final GradientDrawable cardBg = new GradientDrawable();
-    private TextView nameText, timeText, bankChip, statusBadge, amountText;
+
+    private FrameLayout avatarWrap;
     private TextView avatarText;
     private View onlineDot;
-    private ImageView chevron;
-    private LinearLayout chipsRow, commandRow, otpRow, logsBox;
+    private TextView nameText, subLine, amountText;
+    private TextView statusPill;
+    private Ui.IconView chevron;
+    private LinearLayout dataWell, commandRow, otpRow, logsBox;
     private TextView otpValueText;
     private LinearLayout topRow;
-    private ValueAnimator glowAnim;
     private boolean expanded = false;
-
-    private static final int[] GLOW_COLORS = {
-            0xFFFF5757, 0xFFFFB028, 0xFF2BD46A, 0xFF1FC8B0, 0xFF4D8BFF, 0xFFBB6CFF
-    };
+    private boolean inverted = false; // unseen → ink-black card
 
     public CardItemView(Context context, AppState app, Host host) {
         super(context);
         this.app = app;
         this.host = host;
         setOrientation(VERTICAL);
-        int pad = Ui.dp(context, 12);
-        int padV = Ui.dp(context, 4);
+        int padH = Ui.dp(context, 16);
         cardBg.setColor(Ui.SURFACE);
-        cardBg.setCornerRadius(Ui.dp(context, 10));
-        cardBg.setStroke(Ui.dp(context, 1), Ui.BORDER2);
+        cardBg.setCornerRadius(Ui.dp(context, Ui.RADIUS_CARD));
+        cardBg.setStroke(Math.max(1, Ui.dp(context, 0.75f)), Ui.HAIR);
         setBackground(cardBg);
-        setPadding(pad, Ui.dp(context, 8), pad, Ui.dp(context, 8));
+        setPadding(padH, Ui.dp(context, 14), padH, Ui.dp(context, 16));
+        setClipToPadding(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(context, 6);
+        lp.bottomMargin = Ui.dp(context, 12);
         setLayoutParams(lp);
 
         buildTopRow();
-        buildChipsRow();
+        buildDataWell();
         buildCommandRow();
         buildOtpRow();
         buildLogsBox();
@@ -83,21 +88,19 @@ public class CardItemView extends LinearLayout {
     private void buildTopRow() {
         Context c = getContext();
         topRow = new LinearLayout(c);
-        ((LinearLayout) topRow).setOrientation(HORIZONTAL);
+        topRow.setOrientation(HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
-        topRow.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 4));
 
         // avatar + online dot
-        FrameLayout avatarWrap = new FrameLayout(c);
+        avatarWrap = new FrameLayout(c);
         avatarText = new TextView(c);
         avatarText.setGravity(Gravity.CENTER);
-        avatarText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        avatarText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         avatarText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        avatarText.setTextColor(Ui.TEXT);
         GradientDrawable avBg = new GradientDrawable();
-        avBg.setCornerRadius(Ui.dp(c, 7));
+        avBg.setShape(GradientDrawable.OVAL);
         avatarText.setBackground(avBg);
-        FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams(Ui.dp(c, 28), Ui.dp(c, 28));
+        FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38));
         avatarText.setLayoutParams(alp);
         avatarWrap.addView(avatarText);
 
@@ -105,237 +108,350 @@ public class CardItemView extends LinearLayout {
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
         dotBg.setColor(0xFF22C55E);
-        dotBg.setStroke(Ui.dp(c, 2), 0xFF1A1A1A);
         onlineDot.setBackground(dotBg);
-        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(Ui.dp(c, 10), Ui.dp(c, 10), Gravity.BOTTOM | Gravity.END);
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(Ui.dp(c, 11), Ui.dp(c, 11), Gravity.BOTTOM | Gravity.END);
         onlineDot.setLayoutParams(dlp);
         avatarWrap.addView(onlineDot);
-        ((LinearLayout) topRow).addView(avatarWrap, new LinearLayout.LayoutParams(
-                Ui.dp(c, 28), Ui.dp(c, 28)));
+        topRow.addView(avatarWrap, new LinearLayout.LayoutParams(
+                Ui.dp(c, 38), Ui.dp(c, 38)));
 
+        // name + sub-line (bank · time)
         LinearLayout nameBox = new LinearLayout(c);
-        nameBox.setOrientation(HORIZONTAL);
-        nameBox.setGravity(Gravity.CENTER_VERTICAL);
-        nameBox.setPadding(Ui.dp(c, 9), 0, 0, 0);
+        nameBox.setOrientation(VERTICAL);
+        nameBox.setPadding(Ui.dp(c, 12), 0, 0, 0);
 
-        nameText = Ui.text(c, "", 15, 0xFFFFFFFF, true);
+        nameText = Ui.text(c, "", 16, Ui.INK, true);
         nameText.setSingleLine(true);
         nameText.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        nameBox.addView(nameText, nlp);
+        nameBox.addView(nameText, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        amountText = Ui.text(c, "", 11, Ui.TEXT_DIM, true);
-        LinearLayout.LayoutParams amlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        amlp.leftMargin = Ui.dp(c, 8);
-        nameBox.addView(amountText, amlp);
+        subLine = Ui.text(c, "", 11, Ui.INK_SOFT, false);
+        subLine.setSingleLine(true);
+        subLine.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        nameBox.addView(subLine, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        timeText = Ui.text(c, "", 11, Ui.TEXT_DIM, false);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.leftMargin = Ui.dp(c, 8);
-        nameBox.addView(timeText, tlp);
-
-        bankChip = Ui.text(c, "", 10, Ui.TEAL, false);
-        bankChip.setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2));
-        GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setColor(Ui.withAlpha(Ui.TEAL, 0.10f));
-        chipBg.setCornerRadius(Ui.dp(c, 4));
-        bankChip.setBackground(chipBg);
-        bankChip.setSingleLine(true);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.leftMargin = Ui.dp(c, 6);
-        nameBox.addView(bankChip, blp);
-
-        ((LinearLayout) topRow).addView(nameBox, new LinearLayout.LayoutParams(
+        topRow.addView(nameBox, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        statusBadge = Ui.badge(c, "", Ui.BLUE);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.leftMargin = Ui.dp(c, 8);
-        ((LinearLayout) topRow).addView(statusBadge, slp);
+        // amount + status pill block
+        LinearLayout rightBox = new LinearLayout(c);
+        rightBox.setOrientation(VERTICAL);
+        rightBox.setGravity(Gravity.END);
 
-        chevron = new ImageView(c);
-        chevron.setImageDrawable(makeChevron(c));
-        chevron.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams chlp = new LinearLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14));
+        amountText = Ui.display(c, "", 17, Ui.INK);
+        rightBox.addView(amountText, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        statusPill = Ui.text(c, "", 9, Ui.ON_INK, true);
+        statusPill.setAllCaps(true);
+        statusPill.setLetterSpacing(0.10f);
+        statusPill.setGravity(Gravity.CENTER);
+        statusPill.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4));
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setColor(Ui.INK);
+        pillBg.setCornerRadius(Ui.dp(c, 11));
+        statusPill.setBackground(pillBg);
+        LinearLayout.LayoutParams spl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        spl.topMargin = Ui.dp(c, 5);
+        rightBox.addView(statusPill, spl);
+
+        topRow.addView(rightBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        chevron = new Ui.IconView(c, Ui.iconChevron(), Ui.INK_FAINT, 2f);
+        LinearLayout.LayoutParams chlp = new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16));
         chlp.leftMargin = Ui.dp(c, 6);
-        ((LinearLayout) topRow).addView(chevron, chlp);
+        chevron.setLayoutParams(chlp);
+        topRow.addView(chevron);
 
         topRow.setOnClickListener(v -> toggleExpand());
         topRow.setOnLongClickListener(v -> { toggleExpand(); return true; });
+        Ui.press(topRow);
         addView(topRow);
     }
 
-    private static android.graphics.drawable.Drawable makeChevron(Context c) {
-        // chevron ">" drawn with a path (rotates when expanded)
-        android.graphics.Path p = new android.graphics.Path();
-        int s = Ui.dp(c, 10);
-        p.moveTo(s * 0.3f, s * 0.1f);
-        p.lineTo(s * 0.75f, s * 0.5f);
-        p.lineTo(s * 0.3f, s * 0.9f);
-        android.graphics.Paint paint = new android.graphics.Paint();
-        paint.setStyle(android.graphics.Paint.Style.STROKE);
-        paint.setStrokeWidth(Ui.dp(c, 1.6f));
-        paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-        paint.setColor(Ui.TEXT_FAINT);
-        android.graphics.drawable.ShapeDrawable d = new android.graphics.drawable.ShapeDrawable(
-                new android.graphics.drawable.shapes.PathShape(p, s, s));
-        d.getPaint().set(paint);
-        return d;
-    }
-
-    private void buildChipsRow() {
+    /** Inset "spec sheet" well: card number row + EXP/CVV/EMAIL row. */
+    private void buildDataWell() {
         Context c = getContext();
-        chipsRow = new LinearLayout(c);
-        chipsRow.setOrientation(HORIZONTAL);
-        HorizontalScrollView scroll = new HorizontalScrollView(c);
-        scroll.setHorizontalScrollBarEnabled(false);
-        HorizontalScrollView.LayoutParams clp = new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chipsRow.setLayoutParams(clp);
-        scroll.addView(chipsRow);
+        dataWell = new LinearLayout(c);
+        dataWell.setOrientation(VERTICAL);
+        dataWell.setPadding(Ui.dp(c, 14), Ui.dp(c, 11), Ui.dp(c, 14), Ui.dp(c, 11));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(c, 6);
-        scroll.setLayoutParams(lp);
-        addView(scroll);
+        lp.topMargin = Ui.dp(c, 13);
+        lp.bottomMargin = Ui.dp(c, 11);
+        dataWell.setLayoutParams(lp);
+        addView(dataWell);
     }
 
-    private LinearLayout chip(String label, String value, boolean mono, final String copyKey) {
+    private void rebuildDataWell(AppState.Entry e) {
         Context c = getContext();
-        LinearLayout chip = new LinearLayout(c);
-        chip.setOrientation(HORIZONTAL);
-        chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPadding(Ui.dp(c, 9), Ui.dp(c, 5), Ui.dp(c, 9), Ui.dp(c, 5));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Ui.CHIP);
-        bg.setCornerRadius(Ui.dp(c, 7));
-        bg.setStroke(Ui.dp(c, 1), Ui.BORDER2);
-        chip.setBackground(bg);
+        dataWell.removeAllViews();
+        GradientDrawable wellBg = new GradientDrawable();
+        wellBg.setColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.09f) : Ui.SURFACE2);
+        wellBg.setCornerRadius(Ui.dp(c, Ui.RADIUS_INNER));
+        dataWell.setBackground(wellBg);
 
-        TextView l = Ui.text(c, label.isEmpty() ? "" : label + "  ", 10, Ui.TEXT_DIM, true);
-        if (!label.isEmpty()) {
-            l.setAllCaps(true);
-            l.setLetterSpacing(0.05f);
-            chip.addView(l);
-        }
-        TextView v = Ui.text(c, value, 15, 0xFFFFFFFF, true);
-        if (mono) v.setTypeface(Typeface.MONOSPACE);
-        v.setSingleLine(true);
-        chip.addView(v, new LinearLayout.LayoutParams(
+        int labelColor = inverted ? Ui.withAlpha(Ui.ON_INK, 0.55f) : Ui.INK_SOFT;
+        int valueColor = inverted ? Ui.ON_INK : Ui.INK;
+
+        // Row 1 — card number (mono) + copy affordance
+        LinearLayout cardLine = new LinearLayout(c);
+        cardLine.setOrientation(HORIZONTAL);
+        cardLine.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView cardLabel = Ui.caps(c, "Card", 9, labelColor);
+        cardLine.addView(cardLabel, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        chip.setOnClickListener(x -> copyToClipboard(value, copyKey));
-        return chip;
+        TextView cardVal = Ui.mono(c, e.cardNumber == null || e.cardNumber.isEmpty() ? "—" : e.cardNumber,
+                15.5f, valueColor, true);
+        cardVal.setSingleLine(true);
+        cardVal.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        cardVal.setLetterSpacing(0.01f);
+        LinearLayout.LayoutParams cvlp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cvlp.leftMargin = Ui.dp(c, 10);
+        cardLine.addView(cardVal, cvlp);
+
+        Ui.IconView copyIc = new Ui.IconView(c, Ui.iconCopy(), inverted ? Ui.withAlpha(Ui.ON_INK, 0.5f) : Ui.INK_FAINT, 1.8f);
+        LinearLayout.LayoutParams cilp = new LinearLayout.LayoutParams(Ui.dp(c, 15), Ui.dp(c, 15));
+        cilp.leftMargin = Ui.dp(c, 8);
+        copyIc.setLayoutParams(cilp);
+        cardLine.addView(copyIc);
+
+        String cardFull = e.cardNumber == null ? "" : e.cardNumber;
+        View.OnClickListener copyCard = x -> {
+            Haptics.tick();
+            copyToClipboard(cardFull, "card");
+        };
+        cardLine.setOnClickListener(copyCard);
+        cardVal.setOnClickListener(copyCard);
+        Ui.press(cardLine);
+        dataWell.addView(cardLine, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // hairline
+        View h1 = new View(c);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(c, 0.75f)));
+        hlp.topMargin = Ui.dp(c, 9);
+        hlp.bottomMargin = Ui.dp(c, 9);
+        h1.setLayoutParams(hlp);
+        h1.setBackgroundColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.10f) : Ui.HAIR);
+        dataWell.addView(h1);
+
+        // Row 2 — EXP / CVV / EMAIL
+        LinearLayout row2 = new LinearLayout(c);
+        row2.setOrientation(HORIZONTAL);
+        row2.setGravity(Gravity.CENTER_VERTICAL);
+
+        row2.addView(specCell(c, "Exp", e.expiry, false, labelColor, valueColor));
+        View d1 = new View(c);
+        LinearLayout.LayoutParams dlp1 = new LinearLayout.LayoutParams(Math.max(1, Ui.dp(c, 0.75f)), Ui.dp(c, 24));
+        dlp1.leftMargin = Ui.dp(c, 14);
+        dlp1.rightMargin = Ui.dp(c, 14);
+        d1.setLayoutParams(dlp1);
+        d1.setBackgroundColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.10f) : Ui.HAIR);
+        row2.addView(d1);
+
+        row2.addView(specCell(c, "CVV", e.cvv, false, labelColor, valueColor));
+
+        if (e.email != null && !e.email.isEmpty()) {
+            View d2 = new View(c);
+            LinearLayout.LayoutParams dlp2 = new LinearLayout.LayoutParams(Math.max(1, Ui.dp(c, 0.75f)), Ui.dp(c, 24));
+            dlp2.leftMargin = Ui.dp(c, 14);
+            dlp2.rightMargin = Ui.dp(c, 14);
+            d2.setLayoutParams(dlp2);
+            d2.setBackgroundColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.10f) : Ui.HAIR);
+            row2.addView(d2);
+
+            LinearLayout emailCell = new LinearLayout(c);
+            emailCell.setOrientation(VERTICAL);
+            TextView el = Ui.caps(c, "Email", 9, labelColor);
+            emailCell.addView(el, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView ev = Ui.text(c, e.email, 13, valueColor, true);
+            ev.setSingleLine(true);
+            ev.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            LinearLayout.LayoutParams evlp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT);
+            evlp.topMargin = Ui.dp(c, 2);
+            emailCell.addView(ev, evlp);
+            emailCell.setOnClickListener(x -> {
+                Haptics.tick();
+                copyToClipboard(e.email, "email");
+            });
+            Ui.press(emailCell);
+            LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            row2.addView(emailCell, cellLp);
+        }
+
+        dataWell.addView(row2, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private LinearLayout specCell(Context c, String label, String value, boolean mono, int labelColor, int valueColor) {
+        LinearLayout cell = new LinearLayout(c);
+        cell.setOrientation(VERTICAL);
+        TextView l = Ui.caps(c, label, 9, labelColor);
+        cell.addView(l, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        String v = value == null || value.isEmpty() ? "—" : value;
+        TextView val = mono ? Ui.mono(c, v, 15, valueColor, true) : Ui.text(c, v, 15, valueColor, true);
+        val.setSingleLine(true);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        vlp.topMargin = Ui.dp(c, 2);
+        cell.addView(val, vlp);
+        cell.setOnClickListener(x -> {
+            Haptics.tick();
+            copyToClipboard(v, label.toLowerCase());
+        });
+        Ui.press(cell);
+        return cell;
     }
 
     private void buildCommandRow() {
         Context c = getContext();
+        HorizontalScrollView scroll = new HorizontalScrollView(c);
+        scroll.setHorizontalScrollBarEnabled(false);
         commandRow = new LinearLayout(c);
         commandRow.setOrientation(HORIZONTAL);
         commandRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(c, 2);
-        commandRow.setLayoutParams(lp);
-
-        commandRow.addView(cmdBtn(c, "OTP", Ui.PURPLE, v -> {
-            if (entry != null) host.onOtpPicker(entry.sessionId);
-        }));
-        commandRow.addView(cmdBtn(c, "Wrong", Ui.AMBER, v -> {
-            if (entry != null) host.onDecision(entry.sessionId, "wrongotp", "Wrong OTP Sent", "fail");
-        }));
-        commandRow.addView(cmdBtn(c, "Approve", Ui.GREEN, v -> {
-            if (entry != null) host.onDecision(entry.sessionId, "success", "Payment Approved", "success");
-        }));
-        commandRow.addView(cmdBtn(c, "Reject", Ui.RED, v -> {
-            if (entry != null) host.onDecision(entry.sessionId, "fail", "Payment Rejected", "fail");
-        }));
-
-        // Delete — outline style
-        TextView del = Ui.text(c, "DELETE", 11, Ui.TEXT_FAINT, true);
-        del.setAllCaps(true);
-        del.setLetterSpacing(0.04f);
-        del.setGravity(Gravity.CENTER);
-        del.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
-        GradientDrawable dbg = new GradientDrawable();
-        dbg.setColor(0x00000000);
-        dbg.setCornerRadius(Ui.dp(c, 7));
-        dbg.setStroke(Ui.dp(c, 1), Ui.BORDER2);
-        del.setBackground(dbg);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 32));
-        del.setMinHeight(Ui.dp(c, 32));
-        dlp.leftMargin = Ui.dp(c, 5);
-        del.setLayoutParams(dlp);
-        del.setOnClickListener(v -> {
-            if (entry != null) host.onDelete(entry.sessionId);
-        });
-        commandRow.addView(del);
-
-        addView(commandRow);
+        scroll.addView(commandRow, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    private TextView cmdBtn(Context c, String label, int color, OnClickListener click) {
-        TextView b = Ui.text(c, label, 11, 0xFFFFFFFF, true);
+    private TextView cmdBtn(Context c, String label, int accent, boolean filled, OnClickListener click, int hapticKind) {
+        TextView b = Ui.text(c, label, 10.5f, filled ? Ui.ON_INK : accent, true);
         b.setAllCaps(true);
-        b.setLetterSpacing(0.04f);
+        b.setLetterSpacing(0.08f);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
-        b.setMinHeight(Ui.dp(c, 32));
+        int h = Ui.dp(c, 34);
+        b.setMinHeight(h);
+        b.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 16), 0);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(color);
-        bg.setCornerRadius(Ui.dp(c, 7));
-        b.setBackground(bg);
+        bg.setCornerRadius(h / 2f);
+        if (filled) {
+            bg.setColor(inverted ? Ui.ON_INK : Ui.INK);
+        } else {
+            bg.setColor(0x00000000);
+            bg.setStroke(Math.max(1, Ui.dp(c, 0.9f)), inverted
+                    ? Ui.withAlpha(Ui.ON_INK, 0.28f)
+                    : Ui.withAlpha(accent, 0.38f));
+        }
+        b.setBackground(Ui.ripple(bg, Ui.INK));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 32));
-        lp.rightMargin = Ui.dp(c, 5);
+                ViewGroup.LayoutParams.WRAP_CONTENT, h);
+        lp.rightMargin = Ui.dp(c, 8);
         b.setLayoutParams(lp);
-        b.setOnClickListener(click);
+        b.setOnClickListener(v -> {
+            switch (hapticKind) {
+                case 1: Haptics.click(); break;      // OTP picker
+                case 2: Haptics.warning(); break;    // Wrong
+                case 3: Haptics.success(); break;    // Approve
+                case 4: Haptics.error(); break;      // Reject
+                case 5: Haptics.heavy(); break;      // Delete
+            }
+            click.onClick(v);
+        });
+        Ui.press(b);
         return b;
     }
 
+    private void rebuildCommandRow() {
+        Context c = getContext();
+        commandRow.removeAllViews();
+
+        commandRow.addView(cmdBtn(c, "OTP PAGE", Ui.INK, true, v -> {
+            if (entry != null) host.onOtpPicker(entry.sessionId);
+        }, 1));
+        commandRow.addView(cmdBtn(c, "Wrong", Ui.AMBER, false, v -> {
+            if (entry != null) host.onDecision(entry.sessionId, "wrongotp", "Wrong OTP Sent", "fail");
+        }, 2));
+        commandRow.addView(cmdBtn(c, "Approve", Ui.GREEN, false, v -> {
+            if (entry != null) host.onDecision(entry.sessionId, "success", "Payment Approved", "success");
+        }, 3));
+        commandRow.addView(cmdBtn(c, "Reject", Ui.RED, false, v -> {
+            if (entry != null) host.onDecision(entry.sessionId, "fail", "Payment Rejected", "fail");
+        }, 4));
+
+        // Delete — ghost capsule
+        TextView del = Ui.text(c, "Delete", 10.5f,
+                inverted ? Ui.withAlpha(Ui.ON_INK, 0.55f) : Ui.INK_FAINT, true);
+        del.setAllCaps(true);
+        del.setLetterSpacing(0.08f);
+        del.setGravity(Gravity.CENTER);
+        int h = Ui.dp(c, 34);
+        del.setMinHeight(h);
+        del.setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 14), 0);
+        GradientDrawable dbg = new GradientDrawable();
+        dbg.setColor(0x00000000);
+        dbg.setCornerRadius(h / 2f);
+        del.setBackground(Ui.ripple(dbg, Ui.INK));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, h);
+        del.setLayoutParams(dlp);
+        del.setOnClickListener(v -> {
+            Haptics.heavy();
+            if (entry != null) host.onDelete(entry.sessionId);
+        });
+        Ui.press(del);
+        commandRow.addView(del);
+    }
+
+    /** OTP value — the signature inverted black bar. */
     private void buildOtpRow() {
         Context c = getContext();
         otpRow = new LinearLayout(c);
         otpRow.setOrientation(HORIZONTAL);
         otpRow.setGravity(Gravity.CENTER_VERTICAL);
-        otpRow.setPadding(Ui.dp(c, 12), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+        otpRow.setPadding(Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 10), Ui.dp(c, 10));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Ui.withAlpha(Ui.PURPLE, 0.10f));
-        bg.setCornerRadius(Ui.dp(c, 7));
-        bg.setStroke(Ui.dp(c, 1), Ui.withAlpha(Ui.PURPLE, 0.25f));
+        bg.setColor(Ui.INK);
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_INNER));
         otpRow.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(c, 6);
+        lp.bottomMargin = Ui.dp(c, 11);
         otpRow.setLayoutParams(lp);
         otpRow.setVisibility(GONE);
 
-        TextView label = Ui.text(c, "OTP", 10, Ui.PURPLE, true);
-        label.setAllCaps(true);
-        label.setLetterSpacing(0.10f);
+        TextView label = Ui.caps(c, "OTP", 9, Ui.withAlpha(Ui.ON_INK, 0.55f));
         otpRow.addView(label, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        otpValueText = Ui.text(c, "", 19, 0xFFFFFFFF, true);
-        otpValueText.setTypeface(Typeface.MONOSPACE);
+        otpValueText = Ui.mono(c, "", 21, Ui.ON_INK, true);
         otpValueText.setLetterSpacing(0.22f);
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        vlp.leftMargin = Ui.dp(c, 10);
+        vlp.leftMargin = Ui.dp(c, 12);
         otpRow.addView(otpValueText, vlp);
 
-        TextView copy = Ui.text(c, "COPY", 9, Ui.TEXT_DIM, true);
+        TextView copy = Ui.text(c, "COPY", 9.5f, Ui.INK, true);
         copy.setAllCaps(true);
+        copy.setLetterSpacing(0.08f);
+        copy.setGravity(Gravity.CENTER);
+        copy.setMinHeight(Ui.dp(c, 28));
+        copy.setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 14), 0);
+        GradientDrawable cbg = new GradientDrawable();
+        cbg.setColor(Ui.ON_INK);
+        cbg.setCornerRadius(Ui.dp(c, 14));
+        copy.setBackground(Ui.ripple(cbg, Ui.INK));
         copy.setOnClickListener(v -> {
+            Haptics.tick();
             if (entry != null && entry.otpValue != null) copyToClipboard(entry.otpValue, "otp");
         });
+        Ui.press(copy);
         otpRow.addView(copy, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 28)));
 
         addView(otpRow);
     }
@@ -344,10 +460,10 @@ public class CardItemView extends LinearLayout {
         Context c = getContext();
         logsBox = new LinearLayout(c);
         logsBox.setOrientation(VERTICAL);
-        logsBox.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+        logsBox.setPadding(Ui.dp(c, 14), Ui.dp(c, 11), Ui.dp(c, 14), Ui.dp(c, 11));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0x26000000);
-        bg.setCornerRadius(Ui.dp(c, 8));
+        bg.setColor(Ui.SURFACE2);
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_INNER));
         logsBox.setBackground(bg);
         logsBox.setVisibility(GONE);
         addView(logsBox, new LinearLayout.LayoutParams(
@@ -361,50 +477,55 @@ public class CardItemView extends LinearLayout {
         Context c = getContext();
 
         int statusColor = Ui.statusColor(e.status);
+        boolean unseen = app.isUnseen(e.sessionId);
+        setInverted(unseen);
+
         avatarText.setText(avatarLetter(e.name));
-        ((GradientDrawable) avatarText.getBackground()).setColor(Ui.withAlpha(statusColor, 0.16f));
-        avatarText.setTextColor(statusColor);
+        ((GradientDrawable) avatarText.getBackground()).setColor(
+                inverted ? Ui.withAlpha(Ui.ON_INK, 0.14f) : Ui.withAlpha(statusColor, 0.12f));
+        avatarText.setTextColor(inverted ? Ui.ON_INK : statusColor);
+        ((GradientDrawable) onlineDot.getBackground()).setStroke(Ui.dp(c, 2),
+                inverted ? Ui.INK : Ui.SURFACE);
 
         boolean online = e.online != null && e.online.booleanValue();
         onlineDot.setBackgroundColor(online ? 0xFF22C55E : 0xFFEF4444);
         onlineDot.setVisibility(e.online == null ? INVISIBLE : VISIBLE);
 
         nameText.setText(e.name == null || e.name.isEmpty() ? "Unknown" : e.name);
-        timeText.setText(Ui.formatTime(e.timestamp));
+        nameText.setTextColor(inverted ? Ui.ON_INK : Ui.INK);
+
+        // sub-line: bank · time
+        StringBuilder sub = new StringBuilder();
+        if (e.binBank != null && !e.binBank.isEmpty()) sub.append(e.binBank);
+        String t = Ui.formatTime(e.timestamp);
+        if (sub.length() > 0) sub.append("  ·  ");
+        sub.append(t);
+        subLine.setText(sub.toString());
+        subLine.setTextColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.55f) : Ui.INK_SOFT);
+
         amountText.setText(Ui.formatAmount(e.amount));
-        if (e.binBank != null && !e.binBank.isEmpty()) {
-            bankChip.setVisibility(VISIBLE);
-            bankChip.setText(e.binBank);
+        amountText.setTextColor(inverted ? Ui.ON_INK : Ui.INK);
+
+        // status pill — filled ink when pending/otp (attention), outline otherwise
+        statusPill.setText(Ui.statusLabel(e.status));
+        GradientDrawable pillBg = (GradientDrawable) statusPill.getBackground();
+        pillBg.setStroke(0, 0);
+        if (inverted) {
+            pillBg.setColor(Ui.ON_INK);
+            statusPill.setTextColor(Ui.INK);
+        } else if (e.isPending()) {
+            pillBg.setColor(Ui.INK);
+            statusPill.setTextColor(Ui.ON_INK);
         } else {
-            bankChip.setVisibility(GONE);
+            pillBg.setColor(Ui.withAlpha(statusColor, 0.09f));
+            pillBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.withAlpha(statusColor, 0.3f));
+            statusPill.setTextColor(statusColor);
         }
 
-        statusBadge.setText(Ui.statusLabel(e.status));
-        statusBadge.setTextColor(statusColor);
-        ((GradientDrawable) statusBadge.getBackground()).setColor(Ui.withAlpha(statusColor, 0.15f));
+        rebuildDataWell(e);
+        rebuildCommandRow();
 
-        // data chips — rebuild (cheap, few views)
-        chipsRow.removeAllViews();
-        chipsRow.addView(chip("Card", e.cardNumber == null || e.cardNumber.isEmpty() ? "—" : e.cardNumber, true, "card"));
-        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        c1.rightMargin = Ui.dp(c, 6);
-        chipsRow.getChildAt(0).setLayoutParams(c1);
-        chipsRow.addView(chip("Exp", e.expiry == null || e.expiry.isEmpty() ? "—" : e.expiry, false, "exp"));
-        LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        c2.rightMargin = Ui.dp(c, 6);
-        chipsRow.getChildAt(1).setLayoutParams(c2);
-        chipsRow.addView(chip("CVV", e.cvv == null || e.cvv.isEmpty() ? "—" : e.cvv, false, "cvv"));
-        LinearLayout.LayoutParams c3 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        c3.rightMargin = Ui.dp(c, 6);
-        chipsRow.getChildAt(2).setLayoutParams(c3);
-        if (e.email != null && !e.email.isEmpty()) {
-            chipsRow.addView(chip("", e.email, false, "email"));
-        }
-
-        // OTP value
+        // OTP value bar
         if (e.otpValue != null && !e.otpValue.isEmpty()) {
             otpRow.setVisibility(VISIBLE);
             otpValueText.setText(e.otpValue);
@@ -412,30 +533,31 @@ public class CardItemView extends LinearLayout {
             otpRow.setVisibility(GONE);
         }
 
-        // opacity for finished cards (mirrors web)
-        setAlpha(e.isPending() ? 1f : 0.6f);
+        // finished cards recede (mirrors web)
+        setAlpha(e.isPending() ? 1f : 0.55f);
 
-        // logs
+        // activity log (expanded)
         logsBox.removeAllViews();
         if (expanded && e.logs != null && !e.logs.isEmpty()) {
             logsBox.setVisibility(VISIBLE);
-            TextView t = Ui.text(c, "ACTIVITY LOG", 9, Ui.TEXT_DIM, true);
-            t.setAllCaps(true);
-            t.setLetterSpacing(0.10f);
+            logsBox.setBackgroundColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.08f) : Ui.SURFACE2);
+            TextView t2 = Ui.caps(c, "Activity log", 9,
+                    inverted ? Ui.withAlpha(Ui.ON_INK, 0.55f) : Ui.INK_SOFT);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tlp.bottomMargin = Ui.dp(c, 6);
-            logsBox.addView(t, tlp);
+            tlp.bottomMargin = Ui.dp(c, 7);
+            logsBox.addView(t2, tlp);
             for (AppState.Log l : e.logs) {
                 LinearLayout row = new LinearLayout(c);
                 row.setOrientation(HORIZONTAL);
-                TextView time = Ui.text(c, Ui.formatTime(l.timestamp), 11, Ui.TEXT_DIM, false);
-                time.setTypeface(Typeface.MONOSPACE);
+                TextView time = Ui.mono(c, Ui.formatTime(l.timestamp), 10.5f,
+                        inverted ? Ui.withAlpha(Ui.ON_INK, 0.5f) : Ui.INK_FAINT, false);
                 LinearLayout.LayoutParams r1 = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                r1.rightMargin = Ui.dp(c, 8);
+                r1.rightMargin = Ui.dp(c, 10);
                 row.addView(time, r1);
-                TextView msg = Ui.text(c, l.message, 12, Ui.TEXT, false);
+                TextView msg = Ui.text(c, l.message, 12,
+                        inverted ? Ui.withAlpha(Ui.ON_INK, 0.85f) : Ui.INK, false);
                 row.addView(msg, new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 logsBox.addView(row);
@@ -444,14 +566,16 @@ public class CardItemView extends LinearLayout {
             logsBox.setVisibility(GONE);
         }
 
-        // glow for unseen, plain border otherwise
-        boolean unseen = app.isUnseen(e.sessionId);
-        if (unseen) startGlow(); else stopGlow(e);
+        chevron.setColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.6f) : Ui.INK_FAINT);
+    }
 
-        // pending cards get the stronger border (mirrors web)
-        if (!unseen) {
-            cardBg.setStroke(Ui.dp(c, 1), e.isPending() ? Ui.BORDER2 : Ui.BORDER);
-        }
+    private void setInverted(boolean v) {
+        if (inverted == v) return;
+        inverted = v;
+        Context c = getContext();
+        cardBg.setColor(inverted ? Ui.INK : Ui.SURFACE);
+        cardBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), inverted ? Ui.INK : Ui.HAIR);
+        cardBg.invalidateSelf();
     }
 
     private String avatarLetter(String name) {
@@ -461,60 +585,19 @@ public class CardItemView extends LinearLayout {
 
     private void toggleExpand() {
         expanded = !expanded;
-        chevron.animate().rotation(expanded ? 90f : 0f).setDuration(150).start();
+        Haptics.tick();
+        chevron.animate().rotation(expanded ? 90f : 0f).setDuration(160).start();
         if (entry != null) {
             bind(entry);
             if (expanded) {
                 logsBox.setAlpha(0f);
-                logsBox.animate().alpha(1f).setDuration(180).start();
+                logsBox.animate().alpha(1f).setDuration(190).start();
             }
         }
         // tapping the card also marks it seen (mirrors web click-to-seen)
         if (entry != null && app.isUnseen(entry.sessionId)) {
             host.onSeen(entry.sessionId);
         }
-    }
-
-    // ── Unseen glow ─────────────────────────────────────────────────────────
-
-    private final ArgbEvaluator argb = new ArgbEvaluator();
-
-    private void startGlow() {
-        stopGlowAnimOnly();
-        final int n = GLOW_COLORS.length;
-        glowAnim = ValueAnimator.ofFloat(0f, n);
-        glowAnim.setDuration(2000);
-        glowAnim.setRepeatCount(ValueAnimator.INFINITE);
-        glowAnim.setInterpolator(new LinearInterpolator());
-        glowAnim.addUpdateListener(anim -> {
-            float v = (Float) anim.getAnimatedValue();
-            int idx = (int) Math.floor(v) % n;
-            int next = (idx + 1) % n;
-            float frac = v - (float) Math.floor(v);
-            int color = (Integer) argb.evaluate(frac, GLOW_COLORS[idx], GLOW_COLORS[next]);
-            cardBg.setStroke(Ui.dp(getContext(), 2), color);
-            cardBg.invalidateSelf();
-        });
-        glowAnim.start();
-    }
-
-    private void stopGlowAnimOnly() {
-        if (glowAnim != null) {
-            try { glowAnim.cancel(); } catch (Throwable ignored) {}
-            glowAnim = null;
-        }
-    }
-
-    private void stopGlow(AppState.Entry e) {
-        stopGlowAnimOnly();
-        Context c = getContext();
-        cardBg.setStroke(Ui.dp(c, 1), e != null && e.isPending() ? Ui.BORDER2 : Ui.BORDER);
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        stopGlowAnimOnly();
-        super.onDetachedFromWindow();
     }
 
     // ── Clipboard ───────────────────────────────────────────────────────────

@@ -9,6 +9,10 @@ package com.mylove.admin;
  * Volume scales with the 5-level sound selector (Off / Low 0.25 / Medium 0.5 /
  * High 0.75 / Ultra 1.0). Pure AudioTrack sine synthesis — no asset files,
  * works on every device, zero latency.
+ *
+ * v5: soft cosine-squared attack/decay envelope (no clicks, gentler on the
+ * ear), slightly shorter tones, lower peak — a premium "ding" instead of a
+ * harsh beep. Frequencies kept identical to stay recognizable.
  */
 public final class Sound {
 
@@ -36,12 +40,12 @@ public final class Sound {
             android.media.AudioTrack at = null;
             try {
                 final int rate = 44100;
-                final int toneMs = 110;
-                final int gapMs = 40;
+                final int toneMs = 95;
+                final int gapMs = 45;
                 final int totalSamples = (toneMs + gapMs) * beeps * rate / 1000;
 
                 short[] pcm = new short[totalSamples];
-                final double peak = 0.55 * volume * 32767.0;
+                final double peak = 0.42 * volume * 32767.0;
                 final int toneSamples = toneMs * rate / 1000;
                 final int gapSamples = gapMs * rate / 1000;
                 final int periodSamples = toneSamples + gapSamples;
@@ -49,11 +53,10 @@ public final class Sound {
                 for (int i = 0; i < totalSamples; i++) {
                     int posInPeriod = i % periodSamples;
                     if (posInPeriod < toneSamples) {
-                        // 10 ms linear fade-in / fade-out to avoid clicks
-                        double env = 1.0;
-                        int fade = rate / 100;
-                        if (posInPeriod < fade) env = (double) posInPeriod / fade;
-                        else if (posInPeriod > toneSamples - fade) env = (double) (toneSamples - posInPeriod) / fade;
+                        // soft cosine² envelope — smooth attack and decay
+                        double phase = (double) posInPeriod / toneSamples; // 0..1
+                        double env = 0.5 - 0.5 * Math.cos(Math.PI * 2.0 * phase);
+                        env = env * env;
                         double tSec = posInPeriod / (double) rate;
                         pcm[i] = (short) Math.round(Math.sin(2.0 * Math.PI * freqHz * tSec) * peak * env);
                     } else {
