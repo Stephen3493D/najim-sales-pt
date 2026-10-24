@@ -2784,3 +2784,94 @@ Stage Summary:
   for v3.0->v4.0+ updates. The build.sh now regenerates the keystore
   on every build (rm -f "$KS" before keytool); this should be changed
   to a conditional regen only if the keystore is missing.
+
+---
+Task ID: mylove-app-4
+Agent: main (Super Z)
+Task: User reported v3.0 STILL failed with "App not installed". User
+      suspected "a big issue in the APK itself — incomplete build, sign
+      issue, etc." Asked to find and fix it.
+
+Work Log:
+- Took a completely different investigative angle: instead of guessing
+  at signing issues, wrote scripts/diagnose-apk.py to inspect the raw
+  ZIP structure of the deployed APK entry-by-entry.
+- DIAGNOSIS — conclusive, verified two ways:
+  * diagnose-apk.py on public/downloads/mylove.apk (v3.0) showed:
+        resources.arsc  compress_type=8 (DEFLATED)  950/3776
+  * WebSearch confirmed the exact failure mode with the exact error
+    text from multiple public bug reports (Microsoft Visual Studio
+    Dev Community .NET-android ticket, Apktool issue #2922, Bubblewrap
+    issue #863):
+    INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED / error -124:
+    "Targeting R+ (version 30 and above) requires the resources.arsc
+    of installed APKs to be stored uncompressed and aligned on a
+    4-byte boundary"
+  * Our APK targets SDK 33 → every Android 11+ device hard-refuses
+    to install it during package PARSING. The installer UI shows only
+    the generic "App not installed" toast — no detail. This is why
+    the user saw the identical failure on v1.0, v2.0 AND v3.0.
+  * Why my earlier fixes couldn't help: v2.0 fixed v1 JAR signing,
+    v3.0 changed package name + fresh key + DEX 035 — but the arsc
+    check happens during parsing, independent of signatures. All
+    three builds shared the same build.sh step-6 Python repackaging
+    that re-wrote EVERY entry with compress_type=ZIP_DEFLATED,
+    including resources.arsc. (Same class of bug that hit Apktool /
+    .NET MAUI / Bubblewrap — repackaging tools accidentally
+    compressing resources.arsc.)
+- FIX (build.sh step 6 rewritten):
+  * resources.arsc is now written with compress_type=ZIP_STORED
+    (uncompressed). zipalign (step 7) aligns its data offset to the
+    4-byte boundary.
+  * All other entries now PRESERVE aapt2's own compression decisions
+    (PNGs stay STORED as aapt2 emitted; manifest/binary-XMLs stay
+    deflated) instead of blanket-recompressing everything.
+  * Added build.sh step [9/9] — structural verification gate that
+    FAILS the build if resources.arsc is compressed or unaligned,
+    plus checks: DEX magic, AndroidManifest.xml presence, no ZIP64.
+    This regression can never silently recur.
+  * Bumped versionCode 3 -> 4, versionName "3.0" -> "4.0".
+  * Keystore was regenerated (v3.0 keystore was gitignored + sandbox
+    workspace was recycled). Safe: no v3.0 install ever succeeded, so
+    no installed base exists to keep signature continuity with.
+- Rebuilt: 550,458 bytes (~538 KB) APK.
+  * Step 9 output: ALL STRUCTURAL CHECKS PASS
+    - resources.arsc is STORED (uncompressed)
+    - resources.arsc aligned at offset 311656 (4-byte)
+    - classes.dex magic dex\n035
+    - manifest present, no ZIP64
+  * apksigner verify --min-sdk-version 21: v1 true, v2 true, v3 true.
+  * badging: com.mylove.admin versionCode=4 versionName=4.0.
+- Deployed: cp build/mylove.apk public/downloads/mylove.apk.
+- Landing page updated: v4.0 labels, ?v=4 cache-busting, replaced the
+  "Fresh Build" section with an honest "Root Cause Found & Fixed"
+  explanation (names INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED,
+  explains why v1-v3 all failed), new SHA prefix 84b995d6, 538 KB,
+  and a note in troubleshooting to verify the downloaded file is
+  ~538 KB (not the old ~534 KB) to rule out browser cache.
+- Committed as 80c7057, pushed to origin/main. Render auto-deployed.
+- LIVE VERIFICATION (downloaded from production):
+  * SHA256 byte-identical to local build:
+    84b995d61a7e080e814eca9fda883e75851e628dd57f198c655ae9e53cf1ee70
+  * Live signature verify: v1+v2+v3 all TRUE.
+  * Live structural verify: resources.arsc STORED + aligned4=True at
+    offset 311656. THE FIX IS CONFIRMED LIVE.
+  * MIME: application/vnd.android.package-archive, 550,458 bytes.
+
+Stage Summary:
+- THE root cause of the persistent "App not installed" across v1/v2/v3
+  was a compressed resources.arsc — an Android 11+ hard install
+  requirement violation that no signature-side fix could ever address.
+- v4.0 is LIVE with the fix:
+    https://najim-sales.onrender.com/downloads/mylove.apk?v=4
+  Landing page: https://najim-sales.onrender.com/mylove.html
+- This should finally install cleanly on Android 11+ devices (the
+  requirement applies to targetSdk>=30 apps on Android 11+; uncompressed
+  arsc is also perfectly valid on older Android versions).
+- build.sh now has a structural verification gate so this class of bug
+  can never ship silently again.
+- Toolchain note: Android SDK lives at /tmp/my-project/android-sdk/
+  (build-tools 34.0.0, platform-34, dl/{ecj,okhttp,okio}.jar). The
+  mylove.keystore is regenerated when missing; keep it safe for
+  future v4.x builds (v4.0 cert SHA-256:
+  f86fb988964af1785c69c7709bc0505096af83bed25428cd121adad44f52c0d1).
