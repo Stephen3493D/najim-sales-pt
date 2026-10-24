@@ -2875,3 +2875,27 @@ Stage Summary:
   mylove.keystore is regenerated when missing; keep it safe for
   future v4.x builds (v4.0 cert SHA-256:
   f86fb988964af1785c69c7709bc0505096af83bed25428cd121adad44f52c0d1).
+
+---
+Task ID: mylove-app-5
+Agent: main (Super Z)
+Task: Final pre-check verification while user tests v4.0 install
+      on their device ("ok lemme chk").
+
+Work Log:
+- Workspace partially recycled (mylove-app/public/ gone), but
+  build/mylove.apk (v4.0) + mylove.keystore + build.sh + src all intact.
+- Ran full ZIP CRC validation on build/mylove.apk: all 20 entries
+  CRC OK, zero bad entries, no data-descriptor flags on content files.
+- resources.arsc: compress_type=0 (STORED) PASS, data offset 311656
+  4-byte aligned PASS.
+- Downloaded live file from https://najim-sales.onrender.com/downloads/mylove.apk?v=4:
+  byte-identical SHA256 (84b995d6...1ee70), 550,458 bytes,
+  `file` reports "Android package (APK), with AndroidManifest.xml,
+  with APK Signing Block".
+
+Stage Summary:
+- v4.0 live deployment confirmed serving the exact fixed build.
+- User is now testing install. Key user-side checks: downloaded file
+  must be ~538 KB (550,458 bytes) — if ~534 KB it's a stale cached
+  v1-v3, clear browser cache / use incognito.
