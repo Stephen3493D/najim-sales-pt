@@ -1,0 +1,1722 @@
+     1→package com.mylove.admin;
+     2→
+     3→import android.Manifest;
+     4→import android.app.Activity;
+     5→import android.app.Dialog;
+     6→import android.content.Context;
+     7→import android.content.Intent;
+     8→import android.content.pm.PackageManager;
+     9→import android.graphics.Color;
+    10→import android.graphics.drawable.ColorDrawable;
+    11→import android.graphics.drawable.GradientDrawable;
+    12→import android.net.Uri;
+    13→import android.os.Build;
+    14→import android.os.Bundle;
+    15→import android.provider.Settings;
+    16→import android.view.Gravity;
+    17→import android.view.View;
+    18→import android.view.ViewGroup;
+    19→import android.view.Window;
+    20→import android.view.WindowManager;
+    21→import android.view.animation.TranslateAnimation;
+    22→import android.widget.FrameLayout;
+    23→import android.widget.LinearLayout;
+    24→import android.widget.ScrollView;
+    25→import android.widget.TextView;
+    26→
+    27→import java.util.HashMap;
+    28→import java.util.List;
+    29→
+    30→/**
+    31→ * mylove — v5.0 "World-Time" premium redesign.
+    32→ *
+    33→ * Design language (from the reference Dribbble shot):
+    34→ *  - Light monochrome canvas (#F4F4F6), pure white cards (22dp radius),
+    35→ *    ink-black editorial typography with tight tracking.
+    36→ *  - INVERTED black elements mark live/attention states: the LIVE pill,
+    37→ *    unseen cards, the OTP bar, selected sheet rows.
+    38→ *  - Capsule pills everywhere, floating bottom pill navigation bar,
+    39→ *    bottom-sheet dialogs with grabber handles.
+    40→ *  - Connection-quality indicator (signal bars + latency) in the header.
+    41→ *  - Full advanced-haptic vocabulary on every interaction.
+    42→ *
+    43→ * Functionality is 1:1 with v4: live card feed with all commands, live
+    44→ * visitors, stock + sound controls, OTP page picker, reconnect controls.
+    45→ */
+    46→public class MainActivity extends Activity implements AppState.Listener, CardItemView.Host {
+    47→
+    48→    private AppState app;
+    49→    private final HashMap<String, CardItemView> cardViews = new HashMap<>();
+    50→
+    51→    // header widgets
+    52→    private LinearLayout statusPillInner;
+    53→    private GradientDrawable statusPillBg;
+    54→    private TextView statusPillText;
+    55→    private View statusDot;
+    56→    private TextView stockBtn;
+    57→    private GradientDrawable stockBg;
+    58→    private TextView soundBtn;
+    59→    private GradientDrawable soundBg;
+    60→    private Ui.IconView soundIcon;
+    61→    // connection quality
+    62→    private final View[] signalBars = new View[4];
+    63→    private TextView latencyText;
+    64→    // stats
+    65→    private TextView statPending, statOtp, statApproved, statRejected, statTotal;
+    66→    // visitors bar
+    67→    private TextView visitorsCount;
+    68→    private View visitorsDot;
+    69→    // feed
+    70→    private LinearLayout cardList;
+    71→
+    72→    // v5.3 — diagnostics
+    73→    private TextView diagChip;                      // amber "!" in the header → report viewer
+    74→    private final StringBuilder uiFailures = new StringBuilder(); // which UI sections failed to build
+    75→    private boolean renderedOnce = false;
+    76→    // v5.1: feed render cap — never build more than FEED_PAGE cards in one pass
+    77→    // (hundreds of entries would freeze the main thread → ANR → silent kill on
+    78→    // aggressive ROMs). "SHOW ALL" expands on demand.
+    79→    private static final int FEED_PAGE = 40;
+    80→    private int feedLimit = FEED_PAGE;
+    81→    private boolean fullRebuildPending = false;
+    82→    // v5.1: crash report banner
+    83→    private LinearLayout crashBanner;
+    84→    private LinearLayout emptyState;
+    85→    private TextView emptyStatusText;
+    86→    private ScrollView feedScroll;
+    87→    // toast overlay
+    88→    private LinearLayout toastBox;
+    89→
+    90→    private static final int REQ_NOTIF = 4001;
+    91→
+    92→    @Override
+    93→    protected void onCreate(Bundle savedInstanceState) {
+    94→        super.onCreate(savedInstanceState);
+    95→        // Black box FIRST — before anything else can throw.
+    96→        CrashGuard.install(this);
+    97→        try {
+    98→            app = AppState.get(this);
+    99→        } catch (Throwable t) {
+   100→            CrashGuard.note("main-state-init", t);
+   101→        }
+   102→        try {
+   103→            Haptics.init(this);
+   104→        } catch (Throwable ignored) {
+   105→        }
+   106→        applyLightSystemBars();
+   107→        try {
+   108→            buildUi();
+   109→        } catch (Throwable t) {
+   110→            CrashGuard.note("main-ui-build", t);
+   111→            try {
+   112→                buildEmergencyUi();
+   113→            } catch (Throwable ignored) {
+   114→            }
+   115→        }
+   116→        requestNotifPermission();
+   117→        ensureServiceRunning();
+   118→    }
+   119→
+   120→    /** Light status/navigation bars with dark icons (the design is light). */
+   121→    private void applyLightSystemBars() {
+   122→        try {
+   123→            Window w = getWindow();
+   124→            if (Build.VERSION.SDK_INT >= 23) {
+   125→                int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+   126→                if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+   127→                w.getDecorView().setSystemUiVisibility(flags);
+   128→            }
+   129→            w.setStatusBarColor(Ui.BG);
+   130→            w.setNavigationBarColor(Ui.BG);
+   131→        } catch (Throwable ignored) {}
+   132→    }
+   133→
+   134→    @Override
+   135→    protected void onResume() {
+   136→        super.onResume();
+   137→        try {
+   138→            if (app != null) app.addListener(this);
+   139→        } catch (Throwable ignored) {
+   140→        }
+   141→        try {
+   142→            renderAll();
+   143→        } catch (Throwable t) {
+   144→            CrashGuard.note("main-render", t);
+   145→        }
+   146→        try {
+   147→            maybeShowCrashBanner();
+   148→        } catch (Throwable ignored) {
+   149→        }
+   150→    }
+   151→
+   152→    @Override
+   153→    protected void onPause() {
+   154→        super.onPause();
+   155→        try {
+   156→            if (app != null) app.removeListener(this);
+   157→        } catch (Throwable ignored) {
+   158→        }
+   159→    }
+   160→
+   161→    // ── UI construction ─────────────────────────────────────────────────────
+   162→
+   163→    private void buildUi() {
+   164→        FrameLayout root = new FrameLayout(this);
+   165→        root.setBackgroundColor(Ui.BG);
+   166→
+   167→        LinearLayout column = new LinearLayout(this);
+   168→        column.setOrientation(LinearLayout.VERTICAL);
+   169→
+   170→        // v5.3: every section builds inside its own guard. A failing section
+   171→        // is skipped + noted — it can no longer take the whole premium UI
+   172→        // down with it (the all-or-nothing build is what produced the
+   173→        // all-white middle screen). Whatever builds, shows.
+   174→        uiFailures.setLength(0);
+   175→        section(column, "header", this::buildHeader);
+   176→        section(column, "stats", this::buildStatsCard);
+   177→        section(column, "visitors", this::buildVisitorsCard);
+   178→        addFeedSection(column);
+   179→
+   180→        root.addView(column, new FrameLayout.LayoutParams(
+   181→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+   182→
+   183→        addToastSection(root);
+   184→        addBottomNavSection(root);
+   185→
+   186→        setContentView(root);
+   187→        CrashGuard.mark("ui-build: " + (uiFailures.length() == 0
+   188→                ? "all sections ok" : "FAILED → " + uiFailures.toString().trim()));
+   189→    }
+   190→
+   191→    /** Build + add one guarded section (v5.3). */
+   192→    private interface SectionBuilder { View build(); }
+   193→
+   194→    private void section(LinearLayout column, String name, SectionBuilder b) {
+   195→        try {
+   196→            View v = b.build();
+   197→            if (v != null) column.addView(v);
+   198→        } catch (Throwable t) {
+   199→            CrashGuard.note("ui-section-" + name, t);
+   200→            uiFailures.append(name).append(' ');
+   201→        }
+   202→    }
+   203→
+   204→    private void addFeedSection(LinearLayout column) {
+   205→        try {
+   206→            feedScroll = new ScrollView(this);
+   207→            feedScroll.setFillViewport(true);
+   208→            feedScroll.setVerticalScrollBarEnabled(false);
+   209→            cardList = new LinearLayout(this);
+   210→            cardList.setOrientation(LinearLayout.VERTICAL);
+   211→            cardList.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 112));
+   212→            feedScroll.addView(cardList);
+   213→            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+   214→                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+   215→            feedScroll.setLayoutParams(flp);
+   216→            column.addView(feedScroll);
+   217→        } catch (Throwable t) {
+   218→            CrashGuard.note("ui-section-feed", t);
+   219→            uiFailures.append("feed ");
+   220→        }
+   221→        if (cardList == null) {
+   222→            // feed section failed — plain fallback so the middle still has a
+   223→            // render target and can never be a dead white area
+   224→            try {
+   225→                feedScroll = new ScrollView(this);
+   226→                cardList = new LinearLayout(this);
+   227→                cardList.setOrientation(LinearLayout.VERTICAL);
+   228→                feedScroll.addView(cardList);
+   229→                LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+   230→                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+   231→                feedScroll.setLayoutParams(flp);
+   232→                column.addView(feedScroll);
+   233→            } catch (Throwable ignored) {
+   234→            }
+   235→        }
+   236→    }
+   237→
+   238→    private void addToastSection(FrameLayout root) {
+   239→        try {
+   240→            // ═══ In-app toast overlay (top-right, inverted black) ═══
+   241→            toastBox = new LinearLayout(this);
+   242→            toastBox.setOrientation(LinearLayout.VERTICAL);
+   243→            toastBox.setGravity(Gravity.END);
+   244→            FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
+   245→                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+   246→            tlp.rightMargin = Ui.dp(this, 16);
+   247→            tlp.topMargin = Ui.dp(this, 64);
+   248→            toastBox.setLayoutParams(tlp);
+   249→            root.addView(toastBox);
+   250→        } catch (Throwable t) {
+   251→            CrashGuard.note("ui-section-toast", t);
+   252→            uiFailures.append("toast ");
+   253→        }
+   254→    }
+   255→
+   256→    private void addBottomNavSection(FrameLayout root) {
+   257→        try {
+   258→            // ═══ Floating bottom pill navigation (signature element) ═══
+   259→            root.addView(buildBottomNav());
+   260→        } catch (Throwable t) {
+   261→            CrashGuard.note("ui-section-nav", t);
+   262→            uiFailures.append("nav ");
+   263→        }
+   264→    }
+   265→
+   266→    private View buildHeader() {
+   267→        Context c = this;
+   268→        LinearLayout header = new LinearLayout(c);
+   269→        header.setOrientation(LinearLayout.VERTICAL);
+   270→        header.setPadding(Ui.dp(c, 20), Ui.dp(c, 14), Ui.dp(c, 20), Ui.dp(c, 4));
+   271→
+   272→        // Row 1 — identity + LIVE pill (inverted black = live signature)
+   273→        LinearLayout row1 = new LinearLayout(c);
+   274→        row1.setOrientation(LinearLayout.HORIZONTAL);
+   275→        row1.setGravity(Gravity.CENTER_VERTICAL);
+   276→
+   277→        TextView logoChip = Ui.display(c, "m", 17, Ui.ON_INK);
+   278→        logoChip.setGravity(Gravity.CENTER);
+   279→        GradientDrawable chipBg = new GradientDrawable();
+   280→        chipBg.setShape(GradientDrawable.OVAL);
+   281→        chipBg.setColor(Ui.INK);
+   282→        logoChip.setBackground(chipBg);
+   283→        row1.addView(logoChip, new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)));
+   284→
+   285→        LinearLayout titleBox = new LinearLayout(c);
+   286→        titleBox.setOrientation(LinearLayout.VERTICAL);
+   287→        LinearLayout.LayoutParams tb = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+   288→        tb.leftMargin = Ui.dp(c, 12);
+   289→        TextView title = Ui.display(c, "mylove", 21, Ui.INK);
+   290→        title.setLetterSpacing(-0.025f);
+   291→        titleBox.addView(title);
+   292→        TextView sub = Ui.caps(c, "Payment Control", 8, Ui.INK_SOFT);
+   293→        sub.setLetterSpacing(0.22f);
+   294→        titleBox.addView(sub);
+   295→        row1.addView(titleBox, tb);
+   296→
+   297→        // LIVE pill
+   298→        statusPillInner = new LinearLayout(c);
+   299→        statusPillInner.setOrientation(LinearLayout.HORIZONTAL);
+   300→        statusPillInner.setGravity(Gravity.CENTER_VERTICAL);
+   301→        statusPillInner.setPadding(Ui.dp(c, 11), Ui.dp(c, 6), Ui.dp(c, 11), Ui.dp(c, 6));
+   302→        statusPillBg = new GradientDrawable();
+   303→        statusPillBg.setCornerRadius(Ui.dp(c, 14));
+   304→        statusPillBg.setColor(Ui.INK);
+   305→        statusPillInner.setBackground(statusPillBg);
+   306→        statusDot = new View(c);
+   307→        GradientDrawable dotBg = new GradientDrawable();
+   308→        dotBg.setShape(GradientDrawable.OVAL);
+   309→        dotBg.setColor(Ui.GREEN);
+   310→        statusDot.setBackground(dotBg);
+   311→        statusPillInner.addView(statusDot, new LinearLayout.LayoutParams(Ui.dp(c, 7), Ui.dp(c, 7)));
+   312→        statusPillText = Ui.text(c, "LIVE", 10, Ui.ON_INK, true);
+   313→        statusPillText.setLetterSpacing(0.06f);
+   314→        LinearLayout.LayoutParams spl = new LinearLayout.LayoutParams(
+   315→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   316→        spl.leftMargin = Ui.dp(c, 6);
+   317→        statusPillInner.addView(statusPillText, spl);
+   318→        row1.addView(statusPillInner, new LinearLayout.LayoutParams(
+   319→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+   320→
+   321→        // v5.3 — diagnostics chip: amber "!" next to the LIVE pill, visible
+   322→        // ONLY when a report exists. The header always renders, so the report
+   323→        // is reachable even when the feed itself is the broken part.
+   324→        try {
+   325→            diagChip = Ui.text(c, "!", 11, Ui.AMBER, true);
+   326→            diagChip.setGravity(Gravity.CENTER);
+   327→            GradientDrawable dcbg = new GradientDrawable();
+   328→            dcbg.setShape(GradientDrawable.OVAL);
+   329→            dcbg.setColor(0x00000000);
+   330→            dcbg.setStroke(Math.max(1, Ui.dp(c, 0.9f)), Ui.withAlpha(Ui.AMBER, 0.45f));
+   331→            diagChip.setBackground(dcbg);
+   332→            LinearLayout.LayoutParams dclp = new LinearLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20));
+   333→            dclp.leftMargin = Ui.dp(c, 8);
+   334→            diagChip.setLayoutParams(dclp);
+   335→            diagChip.setVisibility(View.GONE);
+   336→            diagChip.setContentDescription("View issue report");
+   337→            diagChip.setOnClickListener(v -> {
+   338→                Haptics.click();
+   339→                showCrashReportDialog();
+   340→            });
+   341→            row1.addView(diagChip, dclp);
+   342→        } catch (Throwable t) {
+   343→            CrashGuard.note("ui-diag-chip", t);
+   344→        }
+   345→        header.addView(row1);
+   346→
+   347→        // Row 2 — stock pill · sound pill · connection quality
+   348→        LinearLayout row2 = new LinearLayout(c);
+   349→        row2.setOrientation(LinearLayout.HORIZONTAL);
+   350→        row2.setGravity(Gravity.CENTER_VERTICAL);
+   351→        LinearLayout.LayoutParams r2lp = new LinearLayout.LayoutParams(
+   352→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   353→        r2lp.topMargin = Ui.dp(c, 12);
+   354→        row2.setLayoutParams(r2lp);
+   355→
+   356→        // Stock pill
+   357→        stockBtn = pillWithDot(c, "In Stock", Ui.GREEN);
+   358→        // v5.2 ROOT-CAUSE FIX: getBackground() here returns the RippleDrawable
+   359→        // WRAPPER (pillWithDot sets it via Ui.ripple(...)), not the
+   360→        // GradientDrawable — the old blind cast was a guaranteed
+   361→        // ClassCastException on every device, which killed buildUi() at open
+   362→        // (the original instant-crash) and left stockBg null (the reported
+   363→        // status-render NPE at old line 617). Unwrap the chain safely instead.
+   364→        stockBg = Ui.unwrapDrawable(stockBtn.getBackground());
+   365→        if (stockBg == null) stockBg = new GradientDrawable();
+   366→        stockBtn.setOnClickListener(v -> {
+   367→            Haptics.toggle(!app.isStockOut());
+   368→            Intent i = new Intent(this, AdminService.class);
+   369→            i.setAction(AdminService.ACTION_TOGGLE_STOCK);
+   370→            startCommandService(i);
+   371→        });
+   372→        Ui.press(stockBtn);
+   373→        row2.addView(stockBtn, pillParams());
+   374→
+   375→        // Sound pill
+   376→        soundBtn = Ui.text(c, "ULTRA", 9.5f, Ui.INK, true);
+   377→        soundBtn.setAllCaps(true);
+   378→        soundBtn.setLetterSpacing(0.08f);
+   379→        soundBtn.setGravity(Gravity.CENTER);
+   380→        soundBtn.setMinHeight(Ui.dp(c, 30));
+   381→        soundBtn.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
+   382→        soundBg = new GradientDrawable();
+   383→        soundBg.setCornerRadius(Ui.dp(c, 15));
+   384→        soundBg.setColor(Ui.SURFACE);
+   385→        soundBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+   386→        soundBtn.setBackground(Ui.ripple(soundBg, Ui.INK));
+   387→        soundIcon = new Ui.IconView(c, Ui.iconVolume(), Ui.INK_SOFT, 1.7f);
+   388→        soundIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13)));
+   389→        LinearLayout soundBox = new LinearLayout(c);
+   390→        soundBox.setOrientation(LinearLayout.HORIZONTAL);
+   391→        soundBox.setGravity(Gravity.CENTER_VERTICAL);
+   392→        soundBox.setOnClickListener(v -> {
+   393→            Haptics.click();
+   394→            showSoundDialog();
+   395→        });
+   396→        Ui.press(soundBox);
+   397→        LinearLayout.LayoutParams iclp = new LinearLayout.LayoutParams(
+   398→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   399→        iclp.rightMargin = Ui.dp(c, 7);
+   400→        soundBox.addView(soundIcon, iclp);
+   401→        soundBox.addView(soundBtn, new LinearLayout.LayoutParams(
+   402→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+   403→        GradientDrawable soundBoxBg = new GradientDrawable();
+   404→        soundBoxBg.setCornerRadius(Ui.dp(c, 15));
+   405→        soundBoxBg.setColor(Ui.SURFACE);
+   406→        soundBoxBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+   407→        soundBox.setPadding(Ui.dp(c, 12), Ui.dp(c, 7), Ui.dp(c, 12), Ui.dp(c, 7));
+   408→        soundBox.setBackground(Ui.ripple(soundBoxBg, Ui.INK));
+   409→        row2.addView(soundBox, pillParams());
+   410→
+   411→        // Connection quality (signal bars + latency)
+   412→        LinearLayout quality = new LinearLayout(c);
+   413→        quality.setOrientation(LinearLayout.HORIZONTAL);
+   414→        quality.setGravity(Gravity.CENTER_VERTICAL);
+   415→        LinearLayout bars = new LinearLayout(c);
+   416→        bars.setOrientation(LinearLayout.HORIZONTAL);
+   417→        bars.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+   418→        int[] heights = {4, 7, 10, 13};
+   419→        for (int i = 0; i < 4; i++) {
+   420→            View bar = new View(c);
+   421→            GradientDrawable bbg = new GradientDrawable();
+   422→            bbg.setColor(0xFFD9D9DE);
+   423→            bbg.setCornerRadius(Ui.dp(c, 1.25f));
+   424→            bar.setBackground(bbg);
+   425→            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 2.5f), Ui.dp(c, heights[i]));
+   426→            blp.rightMargin = Ui.dp(c, 2);
+   427→            bars.addView(bar, blp);
+   428→            signalBars[i] = bar;
+   429→        }
+   430→        quality.addView(bars);
+   431→        latencyText = Ui.text(c, "", 10, Ui.INK_SOFT, true);
+   432→        latencyText.setLetterSpacing(0.02f);
+   433→        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
+   434→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   435→        qlp.leftMargin = Ui.dp(c, 8);
+   436→        quality.addView(latencyText, qlp);
+   437→        LinearLayout.LayoutParams qWrap = new LinearLayout.LayoutParams(
+   438→                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+   439→        qWrap.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+   440→        row2.addView(quality, qWrap);
+   441→
+   442→        return header;
+   443→    }
+   444→
+   445→    private TextView pillWithDot(Context c, String label, int dotColor) {
+   446→        TextView t = Ui.text(c, label, 9.5f, Ui.INK, true);
+   447→        t.setAllCaps(true);
+   448→        t.setLetterSpacing(0.08f);
+   449→        t.setGravity(Gravity.CENTER);
+   450→        t.setMinHeight(Ui.dp(c, 30));
+   451→        t.setPadding(Ui.dp(c, 11), 0, Ui.dp(c, 11), 0);
+   452→        GradientDrawable bg = new GradientDrawable();
+   453→        bg.setCornerRadius(Ui.dp(c, 15));
+   454→        bg.setColor(Ui.SURFACE);
+   455→        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+   456→        t.setBackground(Ui.ripple(bg, Ui.INK));
+   457→        t.setCompoundDrawablesWithIntrinsicBounds(makeDot(c, dotColor, 6), null, null, null);
+   458→        t.setCompoundDrawablePadding(Ui.dp(c, 7));
+   459→        return t;
+   460→    }
+   461→
+   462→    private android.graphics.drawable.Drawable makeDot(Context c, int color, int sizeDp) {
+   463→        GradientDrawable d = new GradientDrawable();
+   464→        d.setShape(GradientDrawable.OVAL);
+   465→        d.setColor(color);
+   466→        d.setSize(Ui.dp(c, sizeDp), Ui.dp(c, sizeDp));
+   467→        return d;
+   468→    }
+   469→
+   470→    private LinearLayout.LayoutParams pillParams() {
+   471→        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+   472→                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 30));
+   473→        lp.rightMargin = Ui.dp(this, 8);
+   474→        lp.gravity = Gravity.CENTER_VERTICAL;
+   475→        return lp;
+   476→    }
+   477→
+   478→    /** Stats strip — white card, editorial numbers, hairline dividers. */
+   479→    private View buildStatsCard() {
+   480→        Context c = this;
+   481→        LinearLayout card = new LinearLayout(c);
+   482→        card.setOrientation(LinearLayout.HORIZONTAL);
+   483→        card.setGravity(Gravity.CENTER_VERTICAL);
+   484→        GradientDrawable bg = new GradientDrawable();
+   485→        bg.setColor(Ui.SURFACE);
+   486→        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
+   487→        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+   488→        card.setBackground(bg);
+   489→        card.setPadding(Ui.dp(c, 6), Ui.dp(c, 14), Ui.dp(c, 6), Ui.dp(c, 12));
+   490→        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+   491→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   492→        clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), 0);
+   493→        card.setLayoutParams(clp);
+   494→
+   495→        statPending = stat(card, "Pending", Ui.BLUE);
+   496→        addDivider(card);
+   497→        statOtp = stat(card, "OTP", Ui.PURPLE);
+   498→        addDivider(card);
+   499→        statApproved = stat(card, "Approved", Ui.GREEN);
+   500→        addDivider(card);
+   501→        statRejected = stat(card, "Rejected", Ui.RED);
+   502→        addDivider(card);
+   503→        statTotal = stat(card, "Total", Ui.INK_SOFT);
+   504→        return card;
+   505→    }
+   506→
+   507→    private void addDivider(LinearLayout parent) {
+   508→        View v = divider();
+   509→        parent.addView(v, new LinearLayout.LayoutParams(
+   510→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+   511→    }
+   512→
+   513→    private View divider() {
+   514→        Context c = this;
+   515→        View v = new View(c);
+   516→        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, Ui.dp(c, 0.75f)), Ui.dp(c, 26));
+   517→        lp.gravity = Gravity.CENTER_VERTICAL;
+   518→        v.setLayoutParams(lp);
+   519→        v.setBackgroundColor(Ui.HAIR);
+   520→        return v;
+   521→    }
+   522→
+   523→    private TextView stat(LinearLayout parent, String label, int dotColor) {
+   524→        Context c = this;
+   525→        LinearLayout box = new LinearLayout(c);
+   526→        box.setOrientation(LinearLayout.VERTICAL);
+   527→        box.setGravity(Gravity.CENTER_HORIZONTAL);
+   528→        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+   529→                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+   530→        lp.gravity = Gravity.CENTER_VERTICAL;
+   531→
+   532→        TextView v = Ui.display(c, "0", 20, Ui.INK);
+   533→        box.addView(v, new LinearLayout.LayoutParams(
+   534→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+   535→
+   536→        LinearLayout lab = new LinearLayout(c);
+   537→        lab.setOrientation(LinearLayout.HORIZONTAL);
+   538→        lab.setGravity(Gravity.CENTER_VERTICAL);
+   539→        View dot = new View(c);
+   540→        dot.setBackground(makeDot(c, dotColor, 4));
+   541→        lab.addView(dot, new LinearLayout.LayoutParams(Ui.dp(c, 4), Ui.dp(c, 4)));
+   542→        TextView l = Ui.caps(c, label, 8, Ui.INK_SOFT);
+   543→        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+   544→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   545→        llp.leftMargin = Ui.dp(c, 4);
+   546→        lab.addView(l, llp);
+   547→        LinearLayout.LayoutParams labLp = new LinearLayout.LayoutParams(
+   548→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   549→        labLp.topMargin = Ui.dp(c, 3);
+   550→        box.addView(lab, labLp);
+   551→
+   552→        parent.addView(box, lp);
+   553→        return v;
+   554→    }
+   555→
+   556→    /** Visitors card — white, globe icon, inverted count when live. */
+   557→    private View buildVisitorsCard() {
+   558→        Context c = this;
+   559→        LinearLayout card = new LinearLayout(c);
+   560→        card.setOrientation(LinearLayout.HORIZONTAL);
+   561→        card.setGravity(Gravity.CENTER_VERTICAL);
+   562→        GradientDrawable bg = new GradientDrawable();
+   563→        bg.setColor(Ui.SURFACE);
+   564→        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
+   565→        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+   566→        card.setBackground(Ui.ripple(bg, Ui.INK));
+   567→        card.setPadding(Ui.dp(c, 16), Ui.dp(c, 13), Ui.dp(c, 14), Ui.dp(c, 13));
+   568→        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+   569→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   570→        clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), Ui.dp(c, 6));
+   571→        card.setLayoutParams(clp);
+   572→
+   573→        Ui.IconView globe = new Ui.IconView(c, Ui.iconGlobe(), Ui.INK_SOFT, 1.7f);
+   574→        card.addView(globe, new LinearLayout.LayoutParams(Ui.dp(c, 19), Ui.dp(c, 19)));
+   575→
+   576→        LinearLayout textBox = new LinearLayout(c);
+   577→        textBox.setOrientation(LinearLayout.VERTICAL);
+   578→        textBox.setPadding(Ui.dp(c, 11), 0, 0, 0);
+   579→        TextView label = Ui.caps(c, "Live Visitors", 9, Ui.INK_SOFT);
+   580→        textBox.addView(label);
+   581→        LinearLayout dotRow = new LinearLayout(c);
+   582→        dotRow.setOrientation(LinearLayout.HORIZONTAL);
+   583→        dotRow.setGravity(Gravity.CENTER_VERTICAL);
+   584→        visitorsDot = new View(c);
+   585→        GradientDrawable dotBg = new GradientDrawable();
+   586→        dotBg.setShape(GradientDrawable.OVAL);
+   587→        dotBg.setColor(0xFFC7C7CC);
+   588→        visitorsDot.setBackground(dotBg);
+   589→        dotRow.addView(visitorsDot, new LinearLayout.LayoutParams(Ui.dp(c, 6), Ui.dp(c, 6)));
+   590→        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+   591→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   592→        dlp.leftMargin = Ui.dp(c, 5);
+   593→        visitorsCount = Ui.text(c, "0", 13, Ui.INK_FAINT, true);
+   594→        dotRow.addView(visitorsCount, dlp);
+   595→        LinearLayout.LayoutParams drlp = new LinearLayout.LayoutParams(
+   596→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   597→        drlp.topMargin = Ui.dp(c, 3);
+   598→        textBox.addView(dotRow, drlp);
+   599→        card.addView(textBox, new LinearLayout.LayoutParams(
+   600→                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+   601→
+   602→        Ui.IconView chev = new Ui.IconView(c, Ui.iconChevron(), Ui.INK_FAINT, 2f);
+   603→        card.addView(chev, new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)));
+   604→
+   605→        card.setOnClickListener(v -> {
+   606→            Haptics.soft();
+   607→            showVisitorsDialog();
+   608→        });
+   609→        Ui.press(card);
+   610→        return card;
+   611→    }
+   612→
+   613→    /** Floating bottom pill navigation — reconnect · battery · app info. */
+   614→    private View buildBottomNav() {
+   615→        Context c = this;
+   616→        LinearLayout pill = new LinearLayout(c);
+   617→        pill.setOrientation(LinearLayout.HORIZONTAL);
+   618→        pill.setGravity(Gravity.CENTER_VERTICAL);
+   619→        pill.setPadding(Ui.dp(c, 7), Ui.dp(c, 7), Ui.dp(c, 7), Ui.dp(c, 7));
+   620→        GradientDrawable bg = new GradientDrawable();
+   621→        bg.setColor(Ui.SURFACE);
+   622→        bg.setCornerRadius(Ui.dp(c, 27));
+   623→        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+   624→        pill.setBackground(bg);
+   625→        try { pill.setElevation(Ui.dp(c, 9)); } catch (Throwable ignored) {}
+   626→
+   627→        pill.addView(navBtn(c, Ui.iconRefresh(), "Reconnect now", () -> {
+   628→            Intent i = new Intent(this, AdminService.class);
+   629→            i.setAction(AdminService.ACTION_RECONNECT);
+   630→            startCommandService(i);
+   631→            app.toast("Reconnecting", "Attempting immediate reconnect", "info");
+   632→        }, true));
+   633→        pill.addView(navBtn(c, Ui.iconShield(), "Battery optimization", () ->
+   634→                requestIgnoreBatteryOptimizations(), false));
+   635→        pill.addView(navBtn(c, Ui.iconInfo(), "App info", () -> {
+   636→            try {
+   637→                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+   638→                        Uri.fromParts("package", getPackageName(), null)));
+   639→            } catch (Throwable ignored) {}
+   640→        }, false));
+   641→
+   642→        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+   643→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+   644→                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+   645→        lp.bottomMargin = Ui.dp(c, 18);
+   646→        pill.setLayoutParams(lp);
+   647→        return pill;
+   648→    }
+   649→
+   650→    private View navBtn(Context c, android.graphics.Path icon, String desc, Runnable action, boolean primary) {
+   651→        int size = Ui.dp(c, 42);
+   652→        FrameLayout btn = new FrameLayout(c);
+   653→        GradientDrawable bg = new GradientDrawable();
+   654→        bg.setShape(GradientDrawable.OVAL);
+   655→        bg.setColor(primary ? Ui.INK : Ui.SURFACE2);
+   656→        btn.setBackground(Ui.ripple(bg, Ui.INK));
+   657→        btn.setOnClickListener(v -> {
+   658→            Haptics.click();
+   659→            action.run();
+   660→        });
+   661→        Ui.press(btn);
+   662→        btn.setContentDescription(desc);
+   663→        Ui.IconView ic = new Ui.IconView(c, icon, primary ? Ui.ON_INK : Ui.INK_SOFT, 1.9f);
+   664→        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(Ui.dp(c, 19), Ui.dp(c, 19), Gravity.CENTER);
+   665→        ic.setLayoutParams(ilp);
+   666→        btn.addView(ic);
+   667→        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+   668→        lp.rightMargin = Ui.dp(c, 4);
+   669→        btn.setLayoutParams(lp);
+   670→        return btn;
+   671→    }
+   672→
+   673→    // ── Rendering ───────────────────────────────────────────────────────────
+   674→
+   675→    private void renderAll() {
+   676→        // v5.2: each render stage is independent — one bad stage can no longer
+   677→        // starve the others (previously a renderHeader NPE skipped the feed).
+   678→        try {
+   679→            renderHeader();
+   680→        } catch (Throwable t) {
+   681→            CrashGuard.note("render-header", t);
+   682→        }
+   683→        try {
+   684→            renderStats();
+   685→        } catch (Throwable t) {
+   686→            CrashGuard.note("render-stats", t);
+   687→        }
+   688→        try {
+   689→            renderFeed(true);
+   690→        } catch (Throwable t) {
+   691→            CrashGuard.note("render-feed", t);
+   692→        }
+   693→        if (!renderedOnce) {
+   694→            // v5.3 gold breadcrumb — narrates the exact state after the first
+   695→            // render: how many entries existed and whether the feed actually
+   696→            // got visible children. Makes any blank-screen report one-shot
+   697→            // diagnosable.
+   698→            renderedOnce = true;
+   699→            try {
+   700→                CrashGuard.mark("first-render: entries="
+   701→                        + (app == null ? "?" : app.snapshotEntries().size())
+   702→                        + " feedChildren=" + (cardList == null ? "?" : cardList.getChildCount())
+   703→                        + (uiFailures.length() > 0 ? " uiFailed=" + uiFailures.toString().trim() : ""));
+   704→            } catch (Throwable ignored) {
+   705→            }
+   706→        }
+   707→    }
+   708→
+   709→    private void renderHeader() {
+   710→        // v5.2: fully null-safe — renders whichever parts of the UI exist and
+   711→        // silently skips missing ones (emergency UI / partial build) instead
+   712→        // of throwing NPE on every status tick.
+   713→        AppState a = app;
+   714→        if (a == null) return;
+   715→        boolean connected = a.isConnected();
+   716→        if (statusPillBg != null && statusPillText != null && statusDot != null) {
+   717→            if (connected) {
+   718→                statusPillBg.setColor(Ui.INK);
+   719→                statusPillBg.setStroke(0, 0);
+   720→                statusPillText.setText("LIVE");
+   721→                statusPillText.setTextColor(Ui.ON_INK);
+   722→                statusDot.setBackgroundColor(Ui.GREEN);
+   723→            } else if (a.getReconnectAttempt() > 0) {
+   724→                statusPillBg.setColor(0x00000000);
+   725→                statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.withAlpha(Ui.AMBER, 0.45f));
+   726→                statusPillText.setText("RETRY " + a.getReconnectAttempt());
+   727→                statusPillText.setTextColor(Ui.AMBER);
+   728→                statusDot.setBackgroundColor(Ui.AMBER);
+   729→            } else {
+   730→                statusPillBg.setColor(0x00000000);
+   731→                statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.HAIR);
+   732→                statusPillText.setText("OFFLINE");
+   733→                statusPillText.setTextColor(Ui.INK_SOFT);
+   734→                statusDot.setBackgroundColor(0xFFC7C7CC);
+   735→            }
+   736→        }
+   737→
+   738→        boolean out = a.isStockOut();
+   739→        if (stockBtn != null) {
+   740→            stockBtn.setText(out ? "STOCK OUT" : "IN STOCK");
+   741→            stockBtn.setTextColor(out ? Ui.RED : Ui.INK);
+   742→            stockBtn.setCompoundDrawablesWithIntrinsicBounds(makeDot(this, out ? Ui.RED : Ui.GREEN, 6), null, null, null);
+   743→        }
+   744→        if (stockBg != null) {
+   745→            stockBg.setColor(out ? Ui.withAlpha(Ui.RED, 0.07f) : Ui.SURFACE);
+   746→            stockBg.setStroke(Math.max(1, Ui.dp(this, 0.75f)), out ? Ui.withAlpha(Ui.RED, 0.35f) : Ui.HAIR);
+   747→        }
+   748→
+   749→        int lvl = a.getSoundLevel();
+   750→        if (soundBtn != null) {
+   751→            soundBtn.setText(soundLabel(lvl));
+   752→            soundBtn.setTextColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK);
+   753→        }
+   754→        if (soundIcon != null) soundIcon.setColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK_SOFT);
+   755→
+   756→        // connection quality
+   757→        long ms = AppState.getLastLatencyMs();
+   758→        int bars = !connected ? 0 : (ms <= 0 ? 3 : ms < 900 ? 4 : ms < 2500 ? 3 : ms < 6000 ? 2 : 1);
+   759→        for (int i = 0; i < 4; i++) {
+   760→            View bar = signalBars[i];
+   761→            if (bar == null) continue;
+   762→            android.graphics.drawable.Drawable bd = bar.getBackground();
+   763→            if (bd instanceof GradientDrawable) {
+   764→                ((GradientDrawable) bd).setColor(i < bars ? Ui.INK : 0xFFD9D9DE);
+   765→            }
+   766→        }
+   767→        if (latencyText != null) {
+   768→            latencyText.setText(connected ? (ms > 0 ? Ui.formatLatency(ms) : "live") : "offline");
+   769→            latencyText.setTextColor(connected ? Ui.INK_SOFT : Ui.INK_FAINT);
+   770→        }
+   771→
+   772→        if (emptyStatusText != null) {
+   773→            emptyStatusText.setText(connected ? "Waiting for incoming data…" : "Connecting to backend…");
+   774→        }
+   775→        if (visitorsCount != null && visitorsDot != null) {
+   776→            int vc = a.visitorCount();
+   777→            visitorsCount.setText(String.valueOf(vc));
+   778→            visitorsCount.setTextColor(vc > 0 ? Ui.INK : Ui.INK_FAINT);
+   779→            visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : 0xFFC7C7CC);
+   780→        }
+   781→        // v5.3 — keep the header diagnostics chip in sync (visible ⇔ a
+   782→        // report exists, incl. failures from this very session)
+   783→        if (diagChip != null) {
+   784→            try {
+   785→                diagChip.setVisibility(CrashGuard.hasReport(this) || uiFailures.length() > 0
+   786→                        ? View.VISIBLE : View.GONE);
+   787→            } catch (Throwable ignored) {
+   788→            }
+   789→        }
+   790→    }
+   791→
+   792→    private String soundLabel(int level) {
+   793→        switch (level) {
+   794→            case 0: return "OFF";
+   795→            case 1: return "LOW";
+   796→            case 2: return "MED";
+   797→            case 3: return "HIGH";
+   798→            default: return "ULTRA";
+   799→        }
+   800→    }
+   801→
+   802→    private void renderStats() {
+   803→        if (app == null || statPending == null || statOtp == null || statApproved == null
+   804→                || statRejected == null || statTotal == null) return;
+   805→        statPending.setText(String.valueOf(app.pendingCount()));
+   806→        statOtp.setText(String.valueOf(app.otpCount()));
+   807→        statApproved.setText(String.valueOf(app.approvedCount()));
+   808→        statRejected.setText(String.valueOf(app.rejectedCount()));
+   809→        statTotal.setText(String.valueOf(app.snapshotEntries().size()));
+   810→    }
+   811→
+   812→    private void renderFeed(boolean full) {
+   813→        if (cardList == null || app == null) return;
+   814→        if (full) {
+   815→            cardList.removeAllViews();
+   816→            cardViews.clear();
+   817→            List<AppState.Entry> entries = app.snapshotEntries();
+   818→            if (entries.isEmpty()) {
+   819→                ensureEmptyState();
+   820→                cardList.addView(emptyState);
+   821→            } else {
+   822→                int shown = Math.min(entries.size(), feedLimit);
+   823→                int failed = 0;
+   824→                for (int i = 0; i < shown; i++) {
+   825→                    AppState.Entry e = entries.get(i);
+   826→                    // v5.3: per-card guard — one bad card can no longer abort
+   827→                    // the whole feed render (which left a fully blank middle)
+   828→                    try {
+   829→                        CardItemView v = new CardItemView(this, app, this);
+   830→                        v.setTag(e.sessionId);
+   831→                        v.bind(e);
+   832→                        cardViews.put(e.sessionId, v);
+   833→                        cardList.addView(v);
+   834→                    } catch (Throwable t) {
+   835→                        failed++;
+   836→                        CrashGuard.note("card-build", t);
+   837→                    }
+   838→                }
+   839→                if (entries.size() > shown) {
+   840→                    try {
+   841→                        cardList.addView(buildShowAllRow(entries.size()));
+   842→                    } catch (Throwable t) {
+   843→                        CrashGuard.note("showall-row", t);
+   844→                    }
+   845→                }
+   846→                if (failed > 0) {
+   847→                    CrashGuard.mark("feed-render: " + failed + "/" + shown + " cards failed");
+   848→                    try {
+   849→                        cardList.addView(buildDiagRow(failed + " CARD" + (failed > 1 ? "S" : "")
+   850→                                + " COULD NOT RENDER — TAP FOR REPORT"));
+   851→                    } catch (Throwable ignored) {
+   852→                    }
+   853→                }
+   854→                // v5.3 never-blank guarantee: if nothing at all ended up in
+   855→                // the feed, show the empty state instead of dead white space
+   856→                if (cardList.getChildCount() == 0) {
+   857→                    CrashGuard.mark("feed-render: EMPTY after render (entries=" + entries.size() + ")");
+   858→                    ensureEmptyState();
+   859→                    cardList.addView(emptyState);
+   860→                }
+   861→            }
+   862→        } else {
+   863→            if (emptyState != null && emptyState.getParent() == cardList && app.snapshotEntries().size() > 0) {
+   864→                cardList.removeView(emptyState);
+   865→            } else if (app.snapshotEntries().isEmpty()) {
+   866→                ensureEmptyState();
+   867→                if (emptyState.getParent() != cardList) cardList.addView(emptyState);
+   868→            }
+   869→        }
+   870→        // v5.3: banner refresh on every full/incremental pass (idempotent —
+   871→        // guarded by parent != null inside)
+   872→        try {
+   873→            maybeShowCrashBanner();
+   874→        } catch (Throwable ignored) {
+   875→        }
+   876→    }
+   877→
+   878→    /** v5.3 — visible amber row for render failures; opens the report. */
+   879→    private View buildDiagRow(String label) {
+   880→        Context c = this;
+   881→        TextView row = Ui.text(c, label, 10.5f, Ui.AMBER, true);
+   882→        row.setAllCaps(true);
+   883→        row.setLetterSpacing(0.06f);
+   884→        row.setGravity(Gravity.CENTER);
+   885→        row.setMinHeight(Ui.dp(c, 40));
+   886→        GradientDrawable bg = new GradientDrawable();
+   887→        bg.setColor(Ui.withAlpha(Ui.AMBER, 0.08f));
+   888→        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+   889→        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.withAlpha(Ui.AMBER, 0.35f));
+   890→        row.setBackground(bg);
+   891→        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+   892→                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 40));
+   893→        lp.bottomMargin = Ui.dp(c, 12);
+   894→        row.setLayoutParams(lp);
+   895→        row.setOnClickListener(v -> {
+   896→            Haptics.click();
+   897→            showCrashReportDialog();
+   898→        });
+   899→        Ui.press(row);
+   900→        return row;
+   901→    }
+   902→
+   903→    // ── v5.1: scalability + diagnostics helpers ─────────────────────────────
+   904→
+   905→    /**
+   906→     * Coalesce rapid full-rebuild requests (entries-history bursts, deletes).
+   907→     * A burst of N rebuild requests within 120 ms becomes ONE rebuild —
+   908→     * keeps the main thread free and eliminates reconnect-time jank.
+   909→     */
+   910→    private void scheduleFullRebuild() {
+   911→        if (fullRebuildPending || cardList == null) return;
+   912→        fullRebuildPending = true;
+   913→        cardList.postDelayed(() -> {
+   914→            fullRebuildPending = false;
+   915→            try {
+   916→                renderFeed(true);
+   917→                renderStats();
+   918→                renderHeader();
+   919→            } catch (Throwable t) {
+   920→                CrashGuard.note("feed-rebuild", t);
+   921→            }
+   922→        }, 120);
+   923→    }
+   924→
+   925→    /** "SHOW ALL N" expander row at the bottom of a capped feed. */
+   926→    private View buildShowAllRow(int total) {
+   927→        Context c = this;
+   928→        TextView row = Ui.text(c, "SHOW ALL " + total, 10.5f, Ui.INK, true);
+   929→        row.setAllCaps(true);
+   930→        row.setLetterSpacing(0.10f);
+   931→        row.setGravity(Gravity.CENTER);
+   932→        row.setMinHeight(Ui.dp(c, 42));
+   933→        GradientDrawable bg = new GradientDrawable();
+   934→        bg.setColor(Ui.SURFACE);
+   935→        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
+   936→        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+   937→        row.setBackground(Ui.ripple(bg, Ui.INK));
+   938→        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+   939→                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 42));
+   940→        lp.bottomMargin = Ui.dp(c, 12);
+   941→        row.setLayoutParams(lp);
+   942→        row.setOnClickListener(v -> {
+   943→            Haptics.click();
+   944→            feedLimit = Integer.MAX_VALUE;
+   945→            try {
+   946→                renderFeed(true);
+   947→            } catch (Throwable t) {
+   948→                CrashGuard.note("feed-expand", t);
+   949→            }
+   950→        });
+   951→        Ui.press(row);
+   952→        return row;
+   953→    }
+   954→
+   955→    /** Local dp helper that cannot fail (used by the emergency UI only). */
+   956→    private int edp(float v) {
+   957→        try {
+   958→            return (int) (v * getResources().getDisplayMetrics().density);
+   959→        } catch (Throwable t) {
+   960→            return (int) v;
+   961→        }
+   962→    }
+   963→
+   964→    /**
+   965→     * Absolute fallback UI if the premium UI could not be built. Only
+   966→     * cannot-fail APIs (plain views, literal colors, no design-system
+   967→     * dependencies) so the app is ALWAYS openable and the feed still works.
+   968→     */
+   969→    private void buildEmergencyUi() {
+   970→        LinearLayout root = new LinearLayout(this);
+   971→        root.setOrientation(LinearLayout.VERTICAL);
+   972→        root.setPadding(edp(24), edp(72), edp(24), edp(16));
+   973→        root.setBackgroundColor(0xFFF4F4F6);
+   974→
+   975→        TextView title = new TextView(this);
+   976→        title.setText("mylove");
+   977→        title.setTextSize(26);
+   978→        title.setTextColor(0xFF000000);
+   979→        root.addView(title);
+   980→
+   981→        emptyStatusText = new TextView(this);
+   982→        emptyStatusText.setText("Safe mode — full interface could not load");
+   983→        emptyStatusText.setTextSize(12);
+   984→        emptyStatusText.setTextColor(0xFF8E8E93);
+   985→        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+   986→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+   987→        slp.topMargin = 0;
+   988→        root.addView(emptyStatusText, slp);
+   989→
+   990→        feedScroll = new ScrollView(this);
+   991→        feedScroll.setFillViewport(true);
+   992→        cardList = new LinearLayout(this);
+   993→        cardList.setOrientation(LinearLayout.VERTICAL);
+   994→        cardList.setPadding(0, edp(16), 0, edp(96));
+   995→        feedScroll.addView(cardList);
+   996→        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(
+   997→                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+   998→        feedScroll.setLayoutParams(sclp);
+   999→        root.addView(feedScroll);
+  1000→
+  1001→        TextView reconnect = new TextView(this);
+  1002→        reconnect.setText("RECONNECT");
+  1003→        reconnect.setGravity(Gravity.CENTER);
+  1004→        reconnect.setMinHeight(edp(46));
+  1005→        reconnect.setPadding(edp(20), 0, edp(20), 0);
+  1006→        reconnect.setTextColor(0xFFFFFFFF);
+  1007→        GradientDrawable rbg = new GradientDrawable();
+  1008→        rbg.setColor(0xFF000000);
+  1009→        rbg.setCornerRadius(edp(23));
+  1010→        reconnect.setBackground(rbg);
+  1011→        reconnect.setOnClickListener(v -> {
+  1012→            Intent i = new Intent(this, AdminService.class);
+  1013→            i.setAction(AdminService.ACTION_RECONNECT);
+  1014→            startCommandService(i);
+  1015→        });
+  1016→        root.addView(reconnect, new LinearLayout.LayoutParams(
+  1017→                ViewGroup.LayoutParams.MATCH_PARENT, edp(46)));
+  1018→
+  1019→        // v5.3 — the emergency UI explains itself: one tap to the full report
+  1020→        TextView viewReport = new TextView(this);
+  1021→        viewReport.setText("VIEW ISSUE REPORT");
+  1022→        viewReport.setAllCaps(true);
+  1023→        viewReport.setGravity(Gravity.CENTER);
+  1024→        viewReport.setMinHeight(edp(40));
+  1025→        viewReport.setPadding(edp(20), 0, edp(20), 0);
+  1026→        viewReport.setTextSize(11);
+  1027→        viewReport.setTextColor(0xFF8E8E93);
+  1028→        GradientDrawable vrb = new GradientDrawable();
+  1029→        vrb.setColor(0x00000000);
+  1030→        vrb.setCornerRadius(edp(20));
+  1031→        vrb.setStroke(Math.max(1, edp(1)), 0xFFE3E3E8);
+  1032→        viewReport.setBackground(vrb);
+  1033→        viewReport.setOnClickListener(v -> {
+  1034→            try {
+  1035→                showCrashReportDialog();
+  1036→            } catch (Throwable ignored) {
+  1037→            }
+  1038→        });
+  1039→        LinearLayout.LayoutParams vrlp = new LinearLayout.LayoutParams(
+  1040→                ViewGroup.LayoutParams.MATCH_PARENT, edp(40));
+  1041→        vrlp.topMargin = edp(10);
+  1042→        root.addView(viewReport, vrlp);
+  1043→
+  1044→        setContentView(root);
+  1045→    }
+  1046→
+  1047→    // ── v5.1: crash report banner + viewer ──────────────────────────────────
+  1048→
+  1049→    /** Show a dismissible banner at the top of the feed when a report exists. */
+  1050→    private void maybeShowCrashBanner() {
+  1051→        if (!CrashGuard.hasReport(this)) return;
+  1052→        if (crashBanner != null && crashBanner.getParent() != null) return;
+  1053→        if (cardList == null) return;
+  1054→        Context c = this;
+  1055→        crashBanner = new LinearLayout(c);
+  1056→        crashBanner.setOrientation(LinearLayout.HORIZONTAL);
+  1057→        crashBanner.setGravity(Gravity.CENTER_VERTICAL);
+  1058→        crashBanner.setPadding(Ui.dp(c, 14), Ui.dp(c, 11), Ui.dp(c, 14), Ui.dp(c, 11));
+  1059→        GradientDrawable bg = new GradientDrawable();
+  1060→        bg.setColor(Ui.INK);
+  1061→        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+  1062→        crashBanner.setBackground(bg);
+  1063→
+  1064→        TextView label = Ui.text(c, "Issue report captured — tap to view", 9.5f, Ui.ON_INK, true);
+  1065→        label.setAllCaps(true);
+  1066→        label.setLetterSpacing(0.08f);
+  1067→        crashBanner.addView(label, new LinearLayout.LayoutParams(
+  1068→                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+  1069→
+  1070→        Ui.IconView close = new Ui.IconView(c, Ui.iconClose(), Ui.withAlpha(Ui.ON_INK, 0.6f), 2f);
+  1071→        crashBanner.addView(close, new LinearLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14)));
+  1072→        close.setOnClickListener(v -> {
+  1073→            Haptics.tick();
+  1074→            CrashGuard.clearReport(this);
+  1075→            try {
+  1076→                ViewGroup p = (ViewGroup) crashBanner.getParent();
+  1077→                if (p != null) p.removeView(crashBanner);
+  1078→            } catch (Throwable ignored) {}
+  1079→        });
+  1080→
+  1081→        crashBanner.setOnClickListener(v -> {
+  1082→            Haptics.click();
+  1083→            showCrashReportDialog();
+  1084→        });
+  1085→        Ui.press(crashBanner);
+  1086→
+  1087→        cardList.addView(crashBanner, 0);
+  1088→    }
+  1089→
+  1090→    /** Bottom sheet with the captured report + COPY button (no adb needed). */
+  1091→    private void showCrashReportDialog() {
+  1092→        Context c = this;
+  1093→        final String report = CrashGuard.readReport(this);
+  1094→        Dialog d = new Dialog(c);
+  1095→        LinearLayout box = sheetBox(c);
+  1096→
+  1097→        TextView title = Ui.display(c, "Issue Report", 19, Ui.INK);
+  1098→        box.addView(title);
+  1099→        TextView sub = Ui.text(c, "Copy this and send it to support", 11, Ui.INK_SOFT, false);
+  1100→        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+  1101→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1102→        slp.topMargin = Ui.dp(c, 3);
+  1103→        slp.bottomMargin = Ui.dp(c, 12);
+  1104→        box.addView(sub, slp);
+  1105→
+  1106→        ScrollView scroll = new ScrollView(c);
+  1107→        TextView body = Ui.mono(c, report == null ? "(no report)" : report, 10.5f, Ui.INK, false);
+  1108→        scroll.addView(body);
+  1109→        box.addView(scroll, new LinearLayout.LayoutParams(
+  1110→                ViewGroup.LayoutParams.MATCH_PARENT,
+  1111→                (int) (getResources().getDisplayMetrics().heightPixels * 0.5)));
+  1112→
+  1113→        TextView copy = Ui.text(c, "COPY REPORT", 10.5f, Ui.ON_INK, true);
+  1114→        copy.setAllCaps(true);
+  1115→        copy.setLetterSpacing(0.08f);
+  1116→        copy.setGravity(Gravity.CENTER);
+  1117→        copy.setMinHeight(Ui.dp(c, 42));
+  1118→        copy.setPadding(Ui.dp(c, 18), 0, Ui.dp(c, 18), 0);
+  1119→        GradientDrawable cbg = new GradientDrawable();
+  1120→        cbg.setColor(Ui.INK);
+  1121→        cbg.setCornerRadius(Ui.dp(c, 21));
+  1122→        copy.setBackground(Ui.ripple(cbg, Ui.INK));
+  1123→        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
+  1124→                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 42));
+  1125→        clp2.topMargin = Ui.dp(c, 10);
+  1126→        box.addView(copy, clp2);
+  1127→        copy.setOnClickListener(v -> {
+  1128→            Haptics.tick();
+  1129→            try {
+  1130→                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+  1131→                        getSystemService(Context.CLIPBOARD_SERVICE);
+  1132→                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(
+  1133→                        "mylove report", report == null ? "" : report));
+  1134→            } catch (Throwable ignored) {}
+  1135→            d.dismiss();
+  1136→        });
+  1137→
+  1138→        d.setContentView(box);
+  1139→        styleSheet(d);
+  1140→        d.show();
+  1141→    }
+  1142→
+  1143→    private void ensureEmptyState() {
+  1144→        if (emptyState != null) return;
+  1145→        Context c = this;
+  1146→        emptyState = new LinearLayout(c);
+  1147→        emptyState.setOrientation(LinearLayout.VERTICAL);
+  1148→        emptyState.setGravity(Gravity.CENTER_HORIZONTAL);
+  1149→        emptyState.setPadding(0, Ui.dp(c, 84), 0, 0);
+  1150→
+  1151→        TextView mark = Ui.display(c, "m", 26, Ui.INK_FAINT);
+  1152→        mark.setGravity(Gravity.CENTER);
+  1153→        GradientDrawable markBg = new GradientDrawable();
+  1154→        markBg.setShape(GradientDrawable.OVAL);
+  1155→        markBg.setColor(Ui.SURFACE);
+  1156→        markBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+  1157→        mark.setBackground(markBg);
+  1158→        emptyState.addView(mark, new LinearLayout.LayoutParams(Ui.dp(c, 68), Ui.dp(c, 68)));
+  1159→
+  1160→        TextView t1 = Ui.text(c, "No card submissions yet", 15, Ui.INK, true);
+  1161→        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
+  1162→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1163→        p1.topMargin = Ui.dp(c, 14);
+  1164→        emptyState.addView(t1, p1);
+  1165→        TextView t2 = Ui.text(c, "", 11.5f, Ui.INK_SOFT, false);
+  1166→        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(
+  1167→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1168→        p2.topMargin = Ui.dp(c, 5);
+  1169→        emptyState.addView(t2, p2);
+  1170→        emptyStatusText = t2;
+  1171→        emptyState.setTag("empty");
+  1172→    }
+  1173→
+  1174→    // ── AppState.Listener ───────────────────────────────────────────────────
+  1175→
+  1176→    @Override
+  1177→    public void onEntriesChanged(String sessionId) {
+  1178→        runOnUiThread(() -> {
+  1179→            try {
+  1180→                if (sessionId == null || cardList == null) {
+  1181→                    scheduleFullRebuild();
+  1182→                } else {
+  1183→                    CardItemView v = cardViews.get(sessionId);
+  1184→                    AppState.Entry e = app.findEntry(sessionId);
+  1185→                    if (e == null) {
+  1186→                        if (v != null) {
+  1187→                            cardList.removeView(v);
+  1188→                            cardViews.remove(sessionId);
+  1189→                            renderFeed(false);
+  1190→                        }
+  1191→                        renderStats();
+  1192→                        return;
+  1193→                    }
+  1194→                    if (v == null) {
+  1195→                        // new card — insert at top with slide-in
+  1196→                        v = new CardItemView(this, app, this);
+  1197→                        v.setTag(sessionId);
+  1198→                        v.bind(e);
+  1199→                        cardViews.put(sessionId, v);
+  1200→                        if (emptyState != null && emptyState.getParent() == cardList) cardList.removeView(emptyState);
+  1201→                        cardList.addView(v, 0);
+  1202→                        TranslateAnimation slide = new TranslateAnimation(0, 0, Ui.dp(this, 18), 0);
+  1203→                        slide.setDuration(240);
+  1204→                        v.startAnimation(slide);
+  1205→                        feedScroll.post(() -> feedScroll.smoothScrollTo(0, 0));
+  1206→                    } else {
+  1207→                        v.bind(e);
+  1208→                        // if it moved to top (update), reposition
+  1209→                        int idx = cardList.indexOfChild(v);
+  1210→                        if (idx > 0) {
+  1211→                            cardList.removeView(v);
+  1212→                            cardList.addView(v, 0);
+  1213→                        }
+  1214→                    }
+  1215→                    renderStats();
+  1216→                }
+  1217→                renderHeader();
+  1218→            } catch (Throwable t) {
+  1219→                CrashGuard.note("feed-update", t);
+  1220→            }
+  1221→        });
+  1222→    }
+  1223→
+  1224→    @Override
+  1225→    public void onVisitorsChanged() {
+  1226→        runOnUiThread(() -> {
+  1227→            try {
+  1228→                renderHeader();
+  1229→            } catch (Throwable t) {
+  1230→                CrashGuard.note("visitors-render", t);
+  1231→            }
+  1232→        });
+  1233→    }
+  1234→
+  1235→    @Override
+  1236→    public void onStatusChanged() {
+  1237→        runOnUiThread(() -> {
+  1238→            try {
+  1239→                renderHeader();
+  1240→            } catch (Throwable t) {
+  1241→                CrashGuard.note("status-render", t);
+  1242→            }
+  1243→        });
+  1244→    }
+  1245→
+  1246→    @Override
+  1247→    public void onToast(String title, String desc, String kind) {
+  1248→        runOnUiThread(() -> {
+  1249→            try {
+  1250→                pushToast(title, desc, kind);
+  1251→            } catch (Throwable t) {
+  1252→                CrashGuard.note("toast-render", t);
+  1253→            }
+  1254→        });
+  1255→    }
+  1256→
+  1257→    // ── In-app toasts (inverted black capsule — mirrors web toasts) ─────────
+  1258→
+  1259→    private void pushToast(String title, String desc, String kind) {
+  1260→        Context c = this;
+  1261→        int accent;
+  1262→        switch (kind == null ? "info" : kind) {
+  1263→            case "otp": accent = Ui.PURPLE; break;
+  1264→            case "card": accent = Ui.GREEN; break;
+  1265→            case "success": accent = Ui.GREEN; break;
+  1266→            case "fail": accent = Ui.RED; break;
+  1267→            case "cancel": accent = Ui.AMBER; break;
+  1268→            default: accent = Ui.BLUE; break;
+  1269→        }
+  1270→        LinearLayout card = new LinearLayout(c);
+  1271→        card.setOrientation(LinearLayout.VERTICAL);
+  1272→        int pad = Ui.dp(c, 14);
+  1273→        card.setPadding(pad, Ui.dp(c, 11), pad, Ui.dp(c, 11));
+  1274→        GradientDrawable bg = new GradientDrawable();
+  1275→        bg.setColor(Ui.INK);
+  1276→        bg.setCornerRadius(Ui.dp(c, 16));
+  1277→        card.setBackground(bg);
+  1278→
+  1279→        // accent tick on the left edge of content
+  1280→        TextView t = Ui.text(c, title, 12.5f, Ui.ON_INK, true);
+  1281→        t.setPadding(Ui.dp(c, 10), 0, 0, 0);
+  1282→        t.setCompoundDrawablesWithIntrinsicBounds(makeDot(c, accent, 6), null, null, null);
+  1283→        t.setCompoundDrawablePadding(Ui.dp(c, 8));
+  1284→        card.addView(t);
+  1285→        TextView d = Ui.text(c, desc, 10.5f, Ui.withAlpha(Ui.ON_INK, 0.62f), false);
+  1286→        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+  1287→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1288→        dlp.topMargin = Ui.dp(c, 3);
+  1289→        dlp.leftMargin = Ui.dp(c, 24);
+  1290→        d.setSingleLine(false);
+  1291→        d.setMaxLines(3);
+  1292→        card.addView(d, dlp);
+  1293→
+  1294→        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+  1295→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1296→        lp.topMargin = Ui.dp(c, 8);
+  1297→        toastBox.addView(card, 0, lp);
+  1298→
+  1299→        TranslateAnimation slide = new TranslateAnimation(320, 0, 0, 0);
+  1300→        slide.setDuration(280);
+  1301→        card.startAnimation(slide);
+  1302→
+  1303→        card.postDelayed(() -> {
+  1304→            card.animate().alpha(0f).translationX(Ui.dp(this, 60)).setDuration(220).start();
+  1305→            card.postDelayed(() -> {
+  1306→                try { toastBox.removeView(card); } catch (Throwable ignored) {}
+  1307→            }, 240);
+  1308→        }, 5000);
+  1309→    }
+  1310→
+  1311→    // ── CardItemView.Host (commands) ────────────────────────────────────────
+  1312→
+  1313→    @Override
+  1314→    public void onOtpPicker(String sessionId) {
+  1315→        showOtpDialog(sessionId);
+  1316→    }
+  1317→
+  1318→    @Override
+  1319→    public void onDecision(String sessionId, String action, String toastTitle, String kind) {
+  1320→        boolean ok = app.emitDecision(action, sessionId);
+  1321→        String who = whoFor(sessionId);
+  1322→        app.toast(toastTitle, who + (ok ? " — command sent" : " — OFFLINE, not sent"), kind);
+  1323→    }
+  1324→
+  1325→    @Override
+  1326→    public void onDelete(String sessionId) {
+  1327→        app.emitDelete(sessionId);
+  1328→        app.toast("Card Deleted", whoFor(sessionId), "info");
+  1329→    }
+  1330→
+  1331→    @Override
+  1332→    public void onSeen(String sessionId) {
+  1333→        app.markSeen(sessionId);
+  1334→        app.emitMarkSeen(sessionId);
+  1335→        CardItemView v = cardViews.get(sessionId);
+  1336→        AppState.Entry e = app.findEntry(sessionId);
+  1337→        if (v != null && e != null) v.bind(e);
+  1338→    }
+  1339→
+  1340→    private String whoFor(String sessionId) {
+  1341→        AppState.Entry e = app.findEntry(sessionId);
+  1342→        if (e != null && e.email != null && !e.email.isEmpty()) return e.email;
+  1343→        return sessionId.length() > 8 ? sessionId.substring(0, 8) : sessionId;
+  1344→    }
+  1345→
+  1346→    // ── Bottom sheets ───────────────────────────────────────────────────────
+  1347→
+  1348→    /** White sheet container with rounded top + grabber handle. */
+  1349→    private LinearLayout sheetBox(Context c) {
+  1350→        LinearLayout box = new LinearLayout(c);
+  1351→        box.setOrientation(LinearLayout.VERTICAL);
+  1352→        GradientDrawable bg = new GradientDrawable();
+  1353→        bg.setColor(Ui.SURFACE);
+  1354→        float r = Ui.dp(c, Ui.RADIUS_SHEET);
+  1355→        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+  1356→        box.setBackground(bg);
+  1357→        box.setPadding(Ui.dp(c, 18), Ui.dp(c, 8), Ui.dp(c, 18), Ui.dp(c, 26));
+  1358→
+  1359→        View grabber = new View(c);
+  1360→        GradientDrawable gbg = new GradientDrawable();
+  1361→        gbg.setColor(0xFFDDDDE3);
+  1362→        gbg.setCornerRadius(Ui.dp(c, 2));
+  1363→        grabber.setBackground(gbg);
+  1364→        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 4));
+  1365→        glp.gravity = Gravity.CENTER_HORIZONTAL;
+  1366→        glp.bottomMargin = Ui.dp(c, 10);
+  1367→        grabber.setLayoutParams(glp);
+  1368→        box.addView(grabber);
+  1369→        return box;
+  1370→    }
+  1371→
+  1372→    private void styleSheet(Dialog d) {
+  1373→        try {
+  1374→            Window w = d.getWindow();
+  1375→            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+  1376→            WindowManager.LayoutParams lp = w.getAttributes();
+  1377→            lp.gravity = Gravity.BOTTOM;
+  1378→            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+  1379→            lp.windowAnimations = R.style.SheetAnim;
+  1380→            w.setAttributes(lp);
+  1381→        } catch (Throwable ignored) {}
+  1382→    }
+  1383→
+  1384→    // ── OTP page picker sheet (mirrors the web's "Choose OTP Page") ─────────
+  1385→
+  1386→    private static final String[][] OTP_PAGES = {
+  1387→            {"W", "Wibmo OTP", "Bank 3D Secure + merchant table", "otp"},
+  1388→            {"R", "Razorpay OTP", "Floating card + bottom sheet", "rzp-otp"},
+  1389→            {"B", "Bank OTP (SBI)", "SBI 3D Secure with merchant details", "bank-otp"},
+  1390→            {"S", "SBI2 Bank OTP", "New SBI-style + real bank logos", "sbi2-otp"},
+  1391→            {"A", "Axis Bank OTP", "Axis 3D Secure + EMI details", "axis-otp"},
+  1392→            {"I", "ICICI Bank OTP", "ICICI self-hosted ACS", "icici-otp"},
+  1393→            {"C", "SBI Card OTP", "SBI Card + Wibmo ACS", "sbicard-otp"},
+  1394→            {"K", "Kotak Bank OTP", "Kotak Mahindra + Wibmo ACS", "kotak-otp"},
+  1395→    };
+  1396→
+  1397→    private void showOtpDialog(final String sessionId) {
+  1398→        Context c = this;
+  1399→        Dialog d = new Dialog(c);
+  1400→        LinearLayout box = sheetBox(c);
+  1401→
+  1402→        TextView title = Ui.display(c, "Choose OTP Page", 19, Ui.INK);
+  1403→        box.addView(title);
+  1404→        TextView sub = Ui.text(c, "Select which screen to show", 11, Ui.INK_SOFT, false);
+  1405→        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+  1406→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1407→        slp.topMargin = Ui.dp(c, 3);
+  1408→        slp.bottomMargin = Ui.dp(c, 12);
+  1409→        box.addView(sub, slp);
+  1410→
+  1411→        ScrollView scroll = new ScrollView(c);
+  1412→        scroll.setVerticalScrollBarEnabled(false);
+  1413→        LinearLayout list = new LinearLayout(c);
+  1414→        list.setOrientation(LinearLayout.VERTICAL);
+  1415→        for (final String[] page : OTP_PAGES) {
+  1416→            LinearLayout row = new LinearLayout(c);
+  1417→            row.setOrientation(LinearLayout.HORIZONTAL);
+  1418→            row.setGravity(Gravity.CENTER_VERTICAL);
+  1419→            row.setPadding(Ui.dp(c, 12), Ui.dp(c, 11), Ui.dp(c, 12), Ui.dp(c, 11));
+  1420→            GradientDrawable rb = new GradientDrawable();
+  1421→            rb.setColor(Ui.SURFACE2);
+  1422→            rb.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+  1423→            row.setBackground(Ui.ripple(rb, Ui.INK));
+  1424→
+  1425→            TextView letter = Ui.display(c, page[0], 13, Ui.ON_INK);
+  1426→            letter.setGravity(Gravity.CENTER);
+  1427→            GradientDrawable lb = new GradientDrawable();
+  1428→            lb.setShape(GradientDrawable.OVAL);
+  1429→            lb.setColor(Ui.INK);
+  1430→            letter.setBackground(lb);
+  1431→            row.addView(letter, new LinearLayout.LayoutParams(Ui.dp(c, 34), Ui.dp(c, 34)));
+  1432→
+  1433→            LinearLayout textBox = new LinearLayout(c);
+  1434→            textBox.setOrientation(LinearLayout.VERTICAL);
+  1435→            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+  1436→            tlp.leftMargin = Ui.dp(c, 12);
+  1437→            TextView t1 = Ui.text(c, page[1], 13.5f, Ui.INK, true);
+  1438→            textBox.addView(t1);
+  1439→            TextView t2 = Ui.text(c, page[2], 10, Ui.INK_SOFT, false);
+  1440→            LinearLayout.LayoutParams t2lp = new LinearLayout.LayoutParams(
+  1441→                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1442→            t2lp.topMargin = Ui.dp(c, 2);
+  1443→            textBox.addView(t2, t2lp);
+  1444→            row.addView(textBox, tlp);
+  1445→
+  1446→            Ui.IconView chev = new Ui.IconView(c, Ui.iconChevron(), Ui.INK_FAINT, 2f);
+  1447→            row.addView(chev, new LinearLayout.LayoutParams(Ui.dp(c, 15), Ui.dp(c, 15)));
+  1448→
+  1449→            row.setOnClickListener(v -> {
+  1450→                Haptics.click();
+  1451→                app.emitDecision(page[3], sessionId);
+  1452→                app.toast(otpToastTitle(page[3]), whoFor(sessionId) + " — OTP page shown", "otp");
+  1453→                Sound.otp(Sound.levelToVolume(app.getSoundLevel()));
+  1454→                d.dismiss();
+  1455→            });
+  1456→            Ui.press(row);
+  1457→            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+  1458→                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1459→            rlp.bottomMargin = Ui.dp(c, 7);
+  1460→            list.addView(row, rlp);
+  1461→        }
+  1462→        scroll.addView(list);
+  1463→        box.addView(scroll, new LinearLayout.LayoutParams(
+  1464→                ViewGroup.LayoutParams.MATCH_PARENT,
+  1465→                (int) (getResources().getDisplayMetrics().heightPixels * 0.52)));
+  1466→
+  1467→        d.setContentView(box);
+  1468→        styleSheet(d);
+  1469→        d.show();
+  1470→    }
+  1471→
+  1472→    private String otpToastTitle(String action) {
+  1473→        switch (action) {
+  1474→            case "otp": return "Wibmo OTP Sent";
+  1475→            case "rzp-otp": return "RZP OTP Sent";
+  1476→            case "bank-otp": return "SBI OTP Sent";
+  1477→            case "axis-otp": return "Axis OTP Sent";
+  1478→            case "sbi2-otp": return "SBI2 OTP Sent";
+  1479→            case "icici-otp": return "ICICI OTP Sent";
+  1480→            case "sbicard-otp": return "SBI Card OTP Sent";
+  1481→            case "kotak-otp": return "Kotak OTP Sent";
+  1482→            default: return "OTP Sent";
+  1483→        }
+  1484→    }
+  1485→
+  1486→    // ── Visitors sheet ──────────────────────────────────────────────────────
+  1487→
+  1488→    private void showVisitorsDialog() {
+  1489→        Context c = this;
+  1490→        List<AppState.Visitor> visitors = app.snapshotVisitors();
+  1491→
+  1492→        Dialog d = new Dialog(c);
+  1493→        LinearLayout box = sheetBox(c);
+  1494→
+  1495→        TextView title = Ui.display(c, "Live Visitors  " + visitors.size(), 19, Ui.INK);
+  1496→        LinearLayout.LayoutParams tlp0 = new LinearLayout.LayoutParams(
+  1497→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1498→        tlp0.bottomMargin = Ui.dp(c, 12);
+  1499→        box.addView(title, tlp0);
+  1500→
+  1501→        if (visitors.isEmpty()) {
+  1502→            TextView none = Ui.text(c, "No live visitors right now", 12.5f, Ui.INK_SOFT, false);
+  1503→            none.setPadding(0, Ui.dp(c, 26), 0, Ui.dp(c, 30));
+  1504→            none.setGravity(Gravity.CENTER);
+  1505→            box.addView(none, new LinearLayout.LayoutParams(
+  1506→                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+  1507→        } else {
+  1508→            ScrollView scroll = new ScrollView(c);
+  1509→            scroll.setVerticalScrollBarEnabled(false);
+  1510→            LinearLayout list = new LinearLayout(c);
+  1511→            list.setOrientation(LinearLayout.VERTICAL);
+  1512→            for (AppState.Visitor v : visitors) {
+  1513→                list.addView(visitorRow(c, v));
+  1514→            }
+  1515→            scroll.addView(list);
+  1516→            box.addView(scroll, new LinearLayout.LayoutParams(
+  1517→                    ViewGroup.LayoutParams.MATCH_PARENT,
+  1518→                    (int) (getResources().getDisplayMetrics().heightPixels * 0.55)));
+  1519→        }
+  1520→
+  1521→        d.setContentView(box);
+  1522→        styleSheet(d);
+  1523→        d.show();
+  1524→    }
+  1525→
+  1526→    private View visitorRow(Context c, AppState.Visitor v) {
+  1527→        LinearLayout card = new LinearLayout(c);
+  1528→        card.setOrientation(LinearLayout.VERTICAL);
+  1529→        card.setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12));
+  1530→        GradientDrawable bg = new GradientDrawable();
+  1531→        bg.setColor(Ui.SURFACE2);
+  1532→        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+  1533→        card.setBackground(bg);
+  1534→
+  1535→        // Row 1: flag + country + returning badge + last seen
+  1536→        LinearLayout r1 = new LinearLayout(c);
+  1537→        r1.setOrientation(LinearLayout.HORIZONTAL);
+  1538→        r1.setGravity(Gravity.CENTER_VERTICAL);
+  1539→        TextView flagCountry = Ui.text(c,
+  1540→                (Ui.flagOf(v.countryCode).isEmpty() ? "" : Ui.flagOf(v.countryCode) + " ")
+  1541→                        + (v.country == null || v.country.isEmpty() ? "Unknown" : v.country),
+  1542→                13.5f, Ui.INK, true);
+  1543→        r1.addView(flagCountry, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+  1544→        if (v.isReturning) {
+  1545→            TextView ret = Ui.text(c, "RETURNING", 8, Ui.AMBER, true);
+  1546→            ret.setAllCaps(true);
+  1547→            ret.setLetterSpacing(0.08f);
+  1548→            ret.setPadding(Ui.dp(c, 8), Ui.dp(c, 3), Ui.dp(c, 8), Ui.dp(c, 3));
+  1549→            GradientDrawable rb = new GradientDrawable();
+  1550→            rb.setColor(Ui.withAlpha(Ui.AMBER, 0.09f));
+  1551→            rb.setCornerRadius(Ui.dp(c, 8));
+  1552→            rb.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.withAlpha(Ui.AMBER, 0.3f));
+  1553→            ret.setBackground(rb);
+  1554→            r1.addView(ret);
+  1555→        }
+  1556→        TextView ago = Ui.text(c, Ui.formatAgo(v.lastSeen), 10, Ui.INK_FAINT, false);
+  1557→        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+  1558→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1559→        alp.leftMargin = Ui.dp(c, 8);
+  1560→        r1.addView(ago, alp);
+  1561→        card.addView(r1);
+  1562→
+  1563→        // Row 2: ip + isp
+  1564→        TextView ip = Ui.text(c, Ui.maskIp(v.ip) + "  ·  " + (v.isp == null ? "" : v.isp), 10.5f, Ui.INK_SOFT, false);
+  1565→        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+  1566→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1567→        plp.topMargin = Ui.dp(c, 4);
+  1568→        card.addView(ip, plp);
+  1569→
+  1570→        // Row 3: device · browser · os
+  1571→        TextView dev = Ui.text(c, (v.device == null ? "" : v.device) + " · " + (v.browser == null ? "" : v.browser)
+  1572→                + " · " + (v.os == null ? "" : v.os), 10.5f, Ui.INK_SOFT, false);
+  1573→        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+  1574→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1575→        dlp.topMargin = Ui.dp(c, 2);
+  1576→        card.addView(dev, dlp);
+  1577→
+  1578→        LinearLayout r3 = new LinearLayout(c);
+  1579→        r3.setOrientation(LinearLayout.HORIZONTAL);
+  1580→        r3.setGravity(Gravity.CENTER_VERTICAL);
+  1581→        TextView pageLbl = Ui.caps(c, "Page", 8, Ui.INK_FAINT);
+  1582→        r3.addView(pageLbl);
+  1583→        TextView page = Ui.text(c, "  " + (v.page == null || v.page.isEmpty() ? "—" : Ui.friendlyPage(v.page)), 11, Ui.TEAL, true);
+  1584→        r3.addView(page, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+  1585→        TextView first = Ui.text(c, "since " + Ui.formatTime(v.firstSeen), 10, Ui.INK_FAINT, false);
+  1586→        r3.addView(first);
+  1587→        LinearLayout.LayoutParams r3lp = new LinearLayout.LayoutParams(
+  1588→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1589→        r3lp.topMargin = Ui.dp(c, 6);
+  1590→        card.addView(r3, r3lp);
+  1591→
+  1592→        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+  1593→                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1594→        clp.bottomMargin = Ui.dp(c, 8);
+  1595→        card.setLayoutParams(clp);
+  1596→        return card;
+  1597→    }
+  1598→
+  1599→    // ── Sound sheet ─────────────────────────────────────────────────────────
+  1600→
+  1601→    private static final String[] SOUND_LABELS = {"Off", "Low", "Medium", "High", "Ultra"};
+  1602→
+  1603→    private void showSoundDialog() {
+  1604→        Context c = this;
+  1605→        Dialog d = new Dialog(c);
+  1606→        LinearLayout box = sheetBox(c);
+  1607→
+  1608→        TextView title = Ui.display(c, "Alert Sound Volume", 19, Ui.INK);
+  1609→        LinearLayout.LayoutParams tlp0 = new LinearLayout.LayoutParams(
+  1610→                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1611→        tlp0.bottomMargin = Ui.dp(c, 12);
+  1612→        box.addView(title, tlp0);
+  1613→
+  1614→        for (int i = 0; i <= 4; i++) {
+  1615→            final int level = i;
+  1616→            boolean selected = app.getSoundLevel() == level;
+  1617→
+  1618→            LinearLayout row = new LinearLayout(c);
+  1619→            row.setOrientation(LinearLayout.HORIZONTAL);
+  1620→            row.setGravity(Gravity.CENTER_VERTICAL);
+  1621→            row.setPadding(Ui.dp(c, 14), Ui.dp(c, 13), Ui.dp(c, 14), Ui.dp(c, 13));
+  1622→            GradientDrawable rb = new GradientDrawable();
+  1623→            rb.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+  1624→            if (selected) {
+  1625→                rb.setColor(Ui.INK); // inverted selection — signature move
+  1626→            } else {
+  1627→                rb.setColor(Ui.SURFACE2);
+  1628→            }
+  1629→            row.setBackground(Ui.ripple(rb, Ui.INK));
+  1630→
+  1631→            // mini volume bars (0-3 filled)
+  1632→            LinearLayout bars = new LinearLayout(c);
+  1633→            bars.setOrientation(LinearLayout.HORIZONTAL);
+  1634→            bars.setGravity(Gravity.BOTTOM);
+  1635→            int[] heights = {Ui.dp(c, 4), Ui.dp(c, 7), Ui.dp(c, 10)};
+  1636→            for (int b = 0; b < 3; b++) {
+  1637→                View bar = new View(c);
+  1638→                GradientDrawable bbg = new GradientDrawable();
+  1639→                boolean on = level > 0 && b < level;
+  1640→                bbg.setColor(on ? (selected ? Ui.ON_INK : Ui.INK) : (selected ? Ui.withAlpha(Ui.ON_INK, 0.25f) : 0xFFD9D9DE));
+  1641→                bbg.setCornerRadius(Ui.dp(c, 1));
+  1642→                bar.setBackground(bbg);
+  1643→                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 3), heights[b]);
+  1644→                blp.rightMargin = Ui.dp(c, 2);
+  1645→                bars.addView(bar, blp);
+  1646→            }
+  1647→            row.addView(bars);
+  1648→
+  1649→            TextView lbl = Ui.text(c, "  " + SOUND_LABELS[i], 13,
+  1650→                    selected ? Ui.ON_INK : Ui.INK, true);
+  1651→            row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+  1652→
+  1653→            if (selected) {
+  1654→                Ui.IconView check = new Ui.IconView(c, Ui.iconCheck(), Ui.ON_INK, 2f);
+  1655→                row.addView(check, new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)));
+  1656→            }
+  1657→
+  1658→            row.setOnClickListener(v -> {
+  1659→                Haptics.tick();
+  1660→                Intent i2 = new Intent(this, AdminService.class);
+  1661→                i2.setAction(AdminService.ACTION_SET_SOUND);
+  1662→                i2.putExtra("soundLevel", level);
+  1663→                startCommandService(i2);
+  1664→                d.dismiss();
+  1665→            });
+  1666→            Ui.press(row);
+  1667→            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+  1668→                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+  1669→            rlp.bottomMargin = Ui.dp(c, 7);
+  1670→            box.addView(row, rlp);
+  1671→        }
+  1672→
+  1673→        d.setContentView(box);
+  1674→        styleSheet(d);
+  1675→        d.show();
+  1676→    }
+  1677→
+  1678→    // ── Helpers ─────────────────────────────────────────────────────────────
+  1679→
+  1680→    private void startCommandService(Intent i) {
+  1681→        try {
+  1682→            if (Build.VERSION.SDK_INT >= 26) {
+  1683→                startForegroundService(i);
+  1684→            } else {
+  1685→                startService(i);
+  1686→            }
+  1687→        } catch (Throwable ignored) {}
+  1688→    }
+  1689→
+  1690→    private void ensureServiceRunning() {
+  1691→        if (!AdminService.running) {
+  1692→            startCommandService(new Intent(this, AdminService.class));
+  1693→        }
+  1694→    }
+  1695→
+  1696→    private void requestNotifPermission() {
+  1697→        if (Build.VERSION.SDK_INT >= 33) {
+  1698→            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+  1699→                    != PackageManager.PERMISSION_GRANTED) {
+  1700→                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+  1701→            }
+  1702→        }
+  1703→    }
+  1704→
+  1705→    private void requestIgnoreBatteryOptimizations() {
+  1706→        try {
+  1707→            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+  1708→            i.setData(Uri.fromParts("package", getPackageName(), null));
+  1709→            startActivity(i);
+  1710→        } catch (Throwable t) {
+  1711→            try {
+  1712→                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+  1713→            } catch (Throwable ignored) {}
+  1714→        }
+  1715→    }
+  1716→
+  1717→    @Override
+  1718→    public void onBackPressed() {
+  1719→        moveTaskToBack(true); // keep the service alive — this is a 24/7 app
+  1720→    }
+  1721→}
+  1722→
