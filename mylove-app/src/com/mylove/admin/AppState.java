@@ -224,6 +224,20 @@ public class AppState {
 
     public static long getLastLatencyMs() { return lastLatencyMs; }
 
+    /**
+     * v5.4 diagnostics — is the shared socket reference present and currently
+     * connected. Read by MainActivity's state audit so the report can
+     * distinguish "socket never created" from "socket created but offline".
+     */
+    public static boolean socketAlive() {
+        SocketIOClient s = socket;
+        try {
+            return s != null && s.isConnected();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     // ── Listener registration ───────────────────────────────────────────────
 
     public void addListener(Listener l) {

@@ -3399,3 +3399,64 @@ LAYER 5 — micro-hardenings:
   cardList null-guard in onEntriesChanged, VIEW ISSUE REPORT in emergency UI.
 - Deployed: public/downloads/mylove.apk (?v=8), backup download/mylove-v5.3.apk.
 57f35e2ffe1405f686c775f1aaea087b408af7401f46d1e6a7e7e1742da92d0c  public/downloads/mylove.apk
+
+## v5.4 — blank middle: self-healing layout + one-shot conclusive telemetry
+
+### Evidence from the v5.3 field report (admin's device)
+    mark [20:25:53] ui-build: all sections ok
+    mark [20:25:53] first-render: entries=0 feedChildren=2
+Interpretation: every section (header/stats/visitors/feed) built and attached;
+the feed got its 2 children (issue banner + empty state) — yet the middle
+renders blank on the Samsung S22 Ultra · Android 16 (API 36). A full re-audit
+of MainActivity/Ui/AppState/layout math found no deterministic defect, and the
+v5.2→v5.3 hardenings changed nothing about the symptom — the middle has never
+rendered in any v5 build on this device. Conclusion: device-specific layout
+failure that static analysis cannot reproduce (no emulator available locally).
+
+### Strategy shift
+Instead of guessing again, v5.4 makes the app (1) measure its own hierarchy
+after layout and repair a collapsed middle through three escalating stages,
+and (2) write exact measurements + connection/data state into the CrashGuard
+report so the NEXT report is one-shot conclusive.
+
+### Changes (UI robustness/diagnostics only — flows, protocol, key unchanged)
+LAYOUT HARDENING:
+- feed ScrollView: setFillViewport removed (the one exotic measuring path;
+  zero visual delta for top-anchored content) + explicit FrameLayout params
+  for cardList (no generated defaults) — premium, fallback and emergency paths.
+- stats card / visitors card: setMinimumHeight floors (64dp / 56dp) so
+  degenerate text metrics can no longer collapse them to slivers.
+- empty state subtitle now initialized ("Connecting to backend…") instead of
+  staying blank until the second renderHeader pass.
+SELF-HEALING + TELEMETRY (new MainActivity methods):
+- installLayoutAudit(): audits at +0.7s / +2.5s / +9s (layout) and +3s / +16s
+  (data path), re-auditing 600ms after each repair.
+- auditLayout(): marks root/column/kids/hdr/stats/vis/feed/cardList sizes +
+  child counts + density + fontScale, plus bounds of every root overlay
+  (proves/disproves "something covers the middle").
+- repairLayout(): stage 1 re-applies feed weight params; stage 2 floors cards
+  + explicit pixel feed height (weight-free); stage 3 window-height feed +
+  amber "UI LAYOUT ISSUE DETECTED — TAP FOR REPORT" row. Each stage is marked.
+- auditState(): marks connected / reconnectAttempt / entries / visitors /
+  socket alive (new AppState.socketAlive()) — the missing half of the v5.3
+  evidence (entries=0 told us nothing about the connection).
+- onStatusChanged / onEntriesChanged: throttled (15s) status/entries marks so
+  connect/reconnect cycles and data arrival leave breadcrumbs.
+
+### Build + deploy
+- versionCode 9 / versionName 5.4; SAME keystore (cert SHA-256 58b8d6ff…,
+  identical to v5.1/v5.2/v5.3 → direct upgrade, no uninstall, no data loss).
+- Bytecode-verified in the shipped DEX: installLayoutAudit (5 postDelayed),
+  auditLayout, repairLayout (3 stages, buildDiagRow invoke), auditState,
+  AppState.socketAlive, View.setMinimumHeight ×2, layout/state/repair/overlays
+  string constants, setFillViewport count ZERO, versionName 5.4.
+- Deployed: public/downloads/mylove.apk (?v=9), page label "v5.4 · Self-Healing
+  Layout + Connection Diagnostics", backup download/mylove-v5.4.apk.
+4b3f0a6b81ebc2dd0b6ce2cf5f79190451459554d7767fe1d3e7054004ff6168  public/downloads/mylove.apk
+
+### How to read the next report (if anything still looks wrong)
+- layout-audit shows feed=…x0 or stats/vis ≤2px → the repair stages should have
+  fired; "layout-repair(2/3) explicit feed h=Npx" confirms the fix applied.
+- Sane measurements + still blank → below-layout (drawing) issue; next lever
+  would be a software-layer fallback.
+- state-audit socket=dead / connected=false → data path (offline), not layout.

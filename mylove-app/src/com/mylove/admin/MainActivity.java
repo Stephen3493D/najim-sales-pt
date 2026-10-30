@@ -84,6 +84,20 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private LinearLayout emptyState;
     private TextView emptyStatusText;
     private ScrollView feedScroll;
+    // v5.4 — blank-middle defense: layout audit refs + self-repair state.
+    // The v5.3 report proved every section builds ("all sections ok", feed had
+    // children) yet the middle renders blank on the admin's Samsung S22 Ultra /
+    // Android 16 — a device-specific layout failure no static audit can
+    // reproduce. So the app now measures its own hierarchy after layout and
+    // (a) writes the exact measurements to the report, (b) repairs a collapsed
+    // feed through three escalating strategies, (c) audits the data path
+    // (socket/entries/visitors) so the next report is one-shot conclusive.
+    private FrameLayout rootRef;
+    private LinearLayout columnRef;
+    private View headerRef, statsCardRef, visitorsCardRef;
+    private int repairStage = 0;
+    private long lastStatusMark = 0L;
+    private long lastEntryMark = 0L;
     // toast overlay
     private LinearLayout toastBox;
 
@@ -163,9 +177,11 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);
+        rootRef = root;
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
+        columnRef = column;
 
         // v5.3: every section builds inside its own guard. A failing section
         // is skipped + noted — it can no longer take the whole premium UI
@@ -186,6 +202,184 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         setContentView(root);
         CrashGuard.mark("ui-build: " + (uiFailures.length() == 0
                 ? "all sections ok" : "FAILED → " + uiFailures.toString().trim()));
+        installLayoutAudit();
+    }
+
+    // ── v5.4: layout audit + self-repair + data-path telemetry ─────────────
+
+    /**
+     * Schedule the audit passes. The first runs shortly after the first frame
+     * (measurements are only meaningful once layout has happened), then again
+     * after data should have arrived, and once more to confirm any repair.
+     */
+    private void installLayoutAudit() {
+        try {
+            FrameLayout root = rootRef;
+            if (root == null) return;
+            root.postDelayed(this::auditLayout, 700);
+            root.postDelayed(this::auditLayout, 2500);
+            root.postDelayed(this::auditState, 3000);
+            root.postDelayed(this::auditLayout, 9000);
+            root.postDelayed(this::auditState, 16000);
+        } catch (Throwable t) {
+            CrashGuard.note("audit-install", t);
+        }
+    }
+
+    private int h(View v) { return v == null ? -1 : v.getHeight(); }
+    private int w(View v) { return v == null ? -1 : v.getWidth(); }
+
+    /**
+     * Measure the real hierarchy and write it to the report. This single mark
+     * answers, definitively: is the feed 0-height (weight collapse)? are the
+     * cards 0-height? is the column missing children? is something covering
+     * the middle? are density/font scale exotic? If the middle is still blank
+     * with sane measurements, the cause is below the layout layer and the data
+     * audit tells us whether content was even available.
+     */
+    private void auditLayout() {
+        try {
+            float dens = 1f, fontScale = 1f;
+            try {
+                dens = getResources().getDisplayMetrics().density;
+                fontScale = getResources().getConfiguration().fontScale;
+            } catch (Throwable ignored) {
+            }
+            CrashGuard.mark("layout-audit: root=" + w(rootRef) + "x" + h(rootRef)
+                    + " col=" + w(columnRef) + "x" + h(columnRef)
+                    + " kids=" + (columnRef == null ? "?" : columnRef.getChildCount())
+                    + " hdr=" + w(headerRef) + "x" + h(headerRef)
+                    + " stats=" + w(statsCardRef) + "x" + h(statsCardRef)
+                    + " vis=" + w(visitorsCardRef) + "x" + h(visitorsCardRef)
+                    + " feed=" + w(feedScroll) + "x" + h(feedScroll)
+                    + " list=" + w(cardList) + "x" + h(cardList)
+                    + " listN=" + (cardList == null ? "?" : cardList.getChildCount())
+                    + " dens=" + dens + " font=" + fontScale);
+            // Bounds of every root overlay — proves/disproves "something is
+            // covering the middle" without a screenshot.
+            try {
+                if (rootRef != null) {
+                    StringBuilder rb = new StringBuilder("overlays:");
+                    for (int i = 0; i < rootRef.getChildCount(); i++) {
+                        View c = rootRef.getChildAt(i);
+                        rb.append(' ').append(i).append('=')
+                                .append(c.getLeft()).append(',').append(c.getTop()).append(',')
+                                .append(c.getRight()).append(',').append(c.getBottom())
+                                .append(c.getVisibility() == View.VISIBLE ? "" : "/HID");
+                    }
+                    CrashGuard.mark(rb.toString());
+                }
+            } catch (Throwable ignored) {
+            }
+            // Premium UI only — the emergency UI has a different (simpler)
+            // hierarchy and its own fallbacks; repairing it against premium
+            // expectations would be noise.
+            boolean premium = headerRef != null && statsCardRef != null
+                    && visitorsCardRef != null && columnRef != null;
+            if (!premium) return;
+            boolean bad = columnRef.getChildCount() < 4
+                    || h(headerRef) <= 2 || h(statsCardRef) <= 2 || h(visitorsCardRef) <= 2
+                    || h(feedScroll) <= 2 || w(cardList) <= 2;
+            if (bad && repairStage < 3) {
+                repairLayout("hdr=" + h(headerRef) + " stats=" + h(statsCardRef)
+                        + " vis=" + h(visitorsCardRef) + " feed=" + h(feedScroll)
+                        + " listW=" + w(cardList));
+                FrameLayout root = rootRef;
+                if (root != null) root.postDelayed(this::auditLayout, 600);
+            }
+        } catch (Throwable t) {
+            CrashGuard.note("layout-audit", t);
+        }
+    }
+
+    /**
+     * Escalating repair for a collapsed middle. Stage 1 re-applies the weight
+     * params (the standard fix if the layout pass raced something). Stage 2
+     * floors the cards and gives the feed an explicit pixel height computed
+     * from the column (no weights involved at all). Stage 3 makes the middle
+     * visible no matter what (window-height feed + amber report row).
+     */
+    private void repairLayout(String why) {
+        try {
+            if (repairStage == 0) {
+                repairStage = 1;
+                if (feedScroll != null && columnRef != null) {
+                    feedScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                    columnRef.requestLayout();
+                }
+                CrashGuard.mark("layout-repair(1/3) re-applied feed weight [" + why + "]");
+            } else if (repairStage == 1) {
+                repairStage = 2;
+                try {
+                    if (statsCardRef != null) statsCardRef.setMinimumHeight(Ui.dp(this, 64));
+                    if (visitorsCardRef != null) visitorsCardRef.setMinimumHeight(Ui.dp(this, 56));
+                } catch (Throwable ignored) {
+                }
+                if (feedScroll != null && columnRef != null && h(columnRef) > 0) {
+                    int top = 0;
+                    for (int i = 0; i < columnRef.getChildCount(); i++) {
+                        View c = columnRef.getChildAt(i);
+                        if (c == feedScroll) continue;
+                        top = Math.max(top, c.getBottom());
+                    }
+                    int feedH = Math.max(0, h(columnRef) - top - Ui.dp(this, 4));
+                    feedScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, feedH));
+                    CrashGuard.mark("layout-repair(2/3) explicit feed h=" + feedH
+                            + "px top=" + top + "px");
+                } else {
+                    CrashGuard.mark("layout-repair(2/3) floors only (colH=" + h(columnRef) + ")");
+                }
+                if (columnRef != null) columnRef.requestLayout();
+            } else if (repairStage == 2) {
+                repairStage = 3;
+                CrashGuard.mark("layout-repair(3/3) STILL DEGENERATE — see measurements");
+                try {
+                    if (feedScroll != null && h(feedScroll) <= 2) {
+                        int winH = getResources().getDisplayMetrics().heightPixels;
+                        int top = 0;
+                        if (columnRef != null) {
+                            for (int i = 0; i < columnRef.getChildCount(); i++) {
+                                View c = columnRef.getChildAt(i);
+                                if (c == feedScroll) continue;
+                                top = Math.max(top, c.getBottom());
+                            }
+                        }
+                        feedScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                Math.max(Ui.dp(this, 300), winH - top)));
+                        if (columnRef != null) columnRef.requestLayout();
+                    }
+                    if (cardList != null) {
+                        cardList.addView(buildDiagRow("UI LAYOUT ISSUE DETECTED — TAP FOR REPORT"));
+                    }
+                } catch (Throwable t) {
+                    CrashGuard.note("repair-final", t);
+                }
+            }
+        } catch (Throwable t) {
+            CrashGuard.note("layout-repair", t);
+        }
+    }
+
+    /**
+     * Data-path audit — the other half of the v5.3 mystery: entries=0 with no
+     * evidence of whether the socket ever connected. These marks make the
+     * connection state, entry count and visitor count visible in the report.
+     */
+    private void auditState() {
+        try {
+            AppState a = app;
+            CrashGuard.mark("state-audit: connected=" + (a == null ? "?" : a.isConnected())
+                    + " attempt=" + (a == null ? "?" : a.getReconnectAttempt())
+                    + " entries=" + (a == null ? "?" : a.snapshotEntries().size())
+                    + " visitors=" + (a == null ? "?" : a.visitorCount())
+                    + " socket=" + (AppState.socketAlive() ? "alive" : "dead")
+                    + " stockOut=" + (a == null ? "?" : a.isStockOut()));
+        } catch (Throwable t) {
+            CrashGuard.note("state-audit", t);
+        }
     }
 
     /** Build + add one guarded section (v5.3). */
@@ -204,12 +398,17 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private void addFeedSection(LinearLayout column) {
         try {
             feedScroll = new ScrollView(this);
-            feedScroll.setFillViewport(true);
+            // v5.4: fillViewport removed — it is the one exotic measuring path
+            // in the feed (re-measures the child at viewport height) and adds
+            // nothing visually here (content is top-anchored either way).
+            // One less moving part on OEM ROMs.
             feedScroll.setVerticalScrollBarEnabled(false);
             cardList = new LinearLayout(this);
             cardList.setOrientation(LinearLayout.VERTICAL);
             cardList.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 112));
-            feedScroll.addView(cardList);
+            // v5.4: explicit params instead of relying on generated defaults
+            feedScroll.addView(cardList, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
             feedScroll.setLayoutParams(flp);
@@ -225,7 +424,8 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 feedScroll = new ScrollView(this);
                 cardList = new LinearLayout(this);
                 cardList.setOrientation(LinearLayout.VERTICAL);
-                feedScroll.addView(cardList);
+                feedScroll.addView(cardList, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
                 feedScroll.setLayoutParams(flp);
@@ -439,6 +639,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         qWrap.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
         row2.addView(quality, qWrap);
 
+        headerRef = header;
         return header;
     }
 
@@ -491,6 +692,9 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), 0);
         card.setLayoutParams(clp);
+        // v5.4: degenerate-proof floor — even if text metrics somehow measure to
+        // zero on an OEM ROM, the card still occupies a visible height.
+        card.setMinimumHeight(Ui.dp(c, 64));
 
         statPending = stat(card, "Pending", Ui.BLUE);
         addDivider(card);
@@ -501,6 +705,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         statRejected = stat(card, "Rejected", Ui.RED);
         addDivider(card);
         statTotal = stat(card, "Total", Ui.INK_SOFT);
+        statsCardRef = card;
         return card;
     }
 
@@ -569,6 +774,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), Ui.dp(c, 6));
         card.setLayoutParams(clp);
+        card.setMinimumHeight(Ui.dp(c, 56));
 
         Ui.IconView globe = new Ui.IconView(c, Ui.iconGlobe(), Ui.INK_SOFT, 1.7f);
         card.addView(globe, new LinearLayout.LayoutParams(Ui.dp(c, 19), Ui.dp(c, 19)));
@@ -607,6 +813,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             showVisitorsDialog();
         });
         Ui.press(card);
+        visitorsCardRef = card;
         return card;
     }
 
@@ -971,6 +1178,13 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(edp(24), edp(72), edp(24), edp(16));
         root.setBackgroundColor(0xFFF4F4F6);
+        // v5.4 — audit refs: the emergency UI is a simple vertical column; the
+        // premium-only repairs must not try to "fix" it.
+        rootRef = null;
+        columnRef = root;
+        headerRef = null;
+        statsCardRef = null;
+        visitorsCardRef = null;
 
         TextView title = new TextView(this);
         title.setText("mylove");
@@ -988,11 +1202,11 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         root.addView(emptyStatusText, slp);
 
         feedScroll = new ScrollView(this);
-        feedScroll.setFillViewport(true);
         cardList = new LinearLayout(this);
         cardList.setOrientation(LinearLayout.VERTICAL);
         cardList.setPadding(0, edp(16), 0, edp(96));
-        feedScroll.addView(cardList);
+        feedScroll.addView(cardList, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         feedScroll.setLayoutParams(sclp);
@@ -1162,7 +1376,10 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p1.topMargin = Ui.dp(c, 14);
         emptyState.addView(t1, p1);
-        TextView t2 = Ui.text(c, "", 11.5f, Ui.INK_SOFT, false);
+        // v5.4: initialize with a real message — previously this started as ""
+        // and stayed blank until the NEXT renderHeader pass, so a first-open
+        // empty state showed a title with a missing subtitle.
+        TextView t2 = Ui.text(c, "Connecting to backend…", 11.5f, Ui.INK_SOFT, false);
         LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p2.topMargin = Ui.dp(c, 5);
@@ -1177,6 +1394,17 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     public void onEntriesChanged(String sessionId) {
         runOnUiThread(() -> {
             try {
+                // v5.4: throttled feed telemetry — proves in the report whether
+                // live data ever arrived (and when it stopped).
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (now - lastEntryMark > 15000L) {
+                    lastEntryMark = now;
+                    try {
+                        CrashGuard.mark("entries: total=" + (app == null ? "?" : app.snapshotEntries().size())
+                                + " visitors=" + (app == null ? "?" : app.visitorCount()));
+                    } catch (Throwable ignored) {
+                    }
+                }
                 if (sessionId == null || cardList == null) {
                     scheduleFullRebuild();
                 } else {
@@ -1236,6 +1464,17 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     public void onStatusChanged() {
         runOnUiThread(() -> {
             try {
+                // v5.4: throttled connection telemetry — every connect /
+                // reconnect cycle now leaves a breadcrumb in the report.
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (now - lastStatusMark > 15000L) {
+                    lastStatusMark = now;
+                    try {
+                        CrashGuard.mark("status: connected=" + (app == null ? "?" : app.isConnected())
+                                + " attempt=" + (app == null ? "?" : app.getReconnectAttempt()));
+                    } catch (Throwable ignored) {
+                    }
+                }
                 renderHeader();
             } catch (Throwable t) {
                 CrashGuard.note("status-render", t);
