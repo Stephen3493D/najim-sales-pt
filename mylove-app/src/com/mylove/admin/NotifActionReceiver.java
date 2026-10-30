@@ -23,6 +23,7 @@ public class NotifActionReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        CrashGuard.install(context); // black box first — this can be the process entry point
         String action = intent != null ? intent.getAction() : null;
         if (action == null) return;
         String sessionId = intent.getStringExtra("sessionId");

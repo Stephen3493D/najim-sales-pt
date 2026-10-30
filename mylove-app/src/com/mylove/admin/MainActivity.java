@@ -68,6 +68,14 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private View visitorsDot;
     // feed
     private LinearLayout cardList;
+    // v5.1: feed render cap — never build more than FEED_PAGE cards in one pass
+    // (hundreds of entries would freeze the main thread → ANR → silent kill on
+    // aggressive ROMs). "SHOW ALL" expands on demand.
+    private static final int FEED_PAGE = 40;
+    private int feedLimit = FEED_PAGE;
+    private boolean fullRebuildPending = false;
+    // v5.1: crash report banner
+    private LinearLayout crashBanner;
     private LinearLayout emptyState;
     private TextView emptyStatusText;
     private ScrollView feedScroll;
@@ -79,10 +87,27 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        app = AppState.get(this);
-        Haptics.init(this);
+        // Black box FIRST — before anything else can throw.
+        CrashGuard.install(this);
+        try {
+            app = AppState.get(this);
+        } catch (Throwable t) {
+            CrashGuard.note("main-state-init", t);
+        }
+        try {
+            Haptics.init(this);
+        } catch (Throwable ignored) {
+        }
         applyLightSystemBars();
-        buildUi();
+        try {
+            buildUi();
+        } catch (Throwable t) {
+            CrashGuard.note("main-ui-build", t);
+            try {
+                buildEmergencyUi();
+            } catch (Throwable ignored) {
+            }
+        }
         requestNotifPermission();
         ensureServiceRunning();
     }
@@ -104,8 +129,19 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     @Override
     protected void onResume() {
         super.onResume();
-        app.addListener(this);
-        renderAll();
+        try {
+            if (app != null) app.addListener(this);
+        } catch (Throwable ignored) {
+        }
+        try {
+            renderAll();
+        } catch (Throwable t) {
+            CrashGuard.note("main-render", t);
+        }
+        try {
+            maybeShowCrashBanner();
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -543,9 +579,13 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     // ── Rendering ───────────────────────────────────────────────────────────
 
     private void renderAll() {
-        renderHeader();
-        renderStats();
-        renderFeed(true);
+        try {
+            renderHeader();
+            renderStats();
+            renderFeed(true);
+        } catch (Throwable t) {
+            CrashGuard.note("render-all", t);
+        }
     }
 
     private void renderHeader() {
@@ -627,12 +667,17 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 ensureEmptyState();
                 cardList.addView(emptyState);
             } else {
-                for (AppState.Entry e : entries) {
+                int shown = Math.min(entries.size(), feedLimit);
+                for (int i = 0; i < shown; i++) {
+                    AppState.Entry e = entries.get(i);
                     CardItemView v = new CardItemView(this, app, this);
                     v.setTag(e.sessionId);
                     v.bind(e);
                     cardViews.put(e.sessionId, v);
                     cardList.addView(v);
+                }
+                if (entries.size() > shown) {
+                    cardList.addView(buildShowAllRow(entries.size()));
                 }
             }
         } else {
@@ -643,6 +688,221 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 if (emptyState.getParent() != cardList) cardList.addView(emptyState);
             }
         }
+    }
+
+    // ── v5.1: scalability + diagnostics helpers ─────────────────────────────
+
+    /**
+     * Coalesce rapid full-rebuild requests (entries-history bursts, deletes).
+     * A burst of N rebuild requests within 120 ms becomes ONE rebuild —
+     * keeps the main thread free and eliminates reconnect-time jank.
+     */
+    private void scheduleFullRebuild() {
+        if (fullRebuildPending) return;
+        fullRebuildPending = true;
+        cardList.postDelayed(() -> {
+            fullRebuildPending = false;
+            try {
+                renderFeed(true);
+                renderStats();
+                renderHeader();
+            } catch (Throwable t) {
+                CrashGuard.note("feed-rebuild", t);
+            }
+        }, 120);
+    }
+
+    /** "SHOW ALL N" expander row at the bottom of a capped feed. */
+    private View buildShowAllRow(int total) {
+        Context c = this;
+        TextView row = Ui.text(c, "SHOW ALL " + total, 10.5f, Ui.INK, true);
+        row.setAllCaps(true);
+        row.setLetterSpacing(0.10f);
+        row.setGravity(Gravity.CENTER);
+        row.setMinHeight(Ui.dp(c, 42));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.SURFACE);
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
+        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+        row.setBackground(Ui.ripple(bg, Ui.INK));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 42));
+        lp.bottomMargin = Ui.dp(c, 12);
+        row.setLayoutParams(lp);
+        row.setOnClickListener(v -> {
+            Haptics.click();
+            feedLimit = Integer.MAX_VALUE;
+            try {
+                renderFeed(true);
+            } catch (Throwable t) {
+                CrashGuard.note("feed-expand", t);
+            }
+        });
+        Ui.press(row);
+        return row;
+    }
+
+    /** Local dp helper that cannot fail (used by the emergency UI only). */
+    private int edp(float v) {
+        try {
+            return (int) (v * getResources().getDisplayMetrics().density);
+        } catch (Throwable t) {
+            return (int) v;
+        }
+    }
+
+    /**
+     * Absolute fallback UI if the premium UI could not be built. Only
+     * cannot-fail APIs (plain views, literal colors, no design-system
+     * dependencies) so the app is ALWAYS openable and the feed still works.
+     */
+    private void buildEmergencyUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(edp(24), edp(72), edp(24), edp(16));
+        root.setBackgroundColor(0xFFF4F4F6);
+
+        TextView title = new TextView(this);
+        title.setText("mylove");
+        title.setTextSize(26);
+        title.setTextColor(0xFF000000);
+        root.addView(title);
+
+        emptyStatusText = new TextView(this);
+        emptyStatusText.setText("Safe mode — full interface could not load");
+        emptyStatusText.setTextSize(12);
+        emptyStatusText.setTextColor(0xFF8E8E93);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = 0;
+        root.addView(emptyStatusText, slp);
+
+        feedScroll = new ScrollView(this);
+        feedScroll.setFillViewport(true);
+        cardList = new LinearLayout(this);
+        cardList.setOrientation(LinearLayout.VERTICAL);
+        cardList.setPadding(0, edp(16), 0, edp(96));
+        feedScroll.addView(cardList);
+        LinearLayout.LayoutParams sclp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        feedScroll.setLayoutParams(sclp);
+        root.addView(feedScroll);
+
+        TextView reconnect = new TextView(this);
+        reconnect.setText("RECONNECT");
+        reconnect.setGravity(Gravity.CENTER);
+        reconnect.setMinHeight(edp(46));
+        reconnect.setPadding(edp(20), 0, edp(20), 0);
+        reconnect.setTextColor(0xFFFFFFFF);
+        GradientDrawable rbg = new GradientDrawable();
+        rbg.setColor(0xFF000000);
+        rbg.setCornerRadius(edp(23));
+        reconnect.setBackground(rbg);
+        reconnect.setOnClickListener(v -> {
+            Intent i = new Intent(this, AdminService.class);
+            i.setAction(AdminService.ACTION_RECONNECT);
+            startCommandService(i);
+        });
+        root.addView(reconnect, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, edp(46)));
+
+        setContentView(root);
+    }
+
+    // ── v5.1: crash report banner + viewer ──────────────────────────────────
+
+    /** Show a dismissible banner at the top of the feed when a report exists. */
+    private void maybeShowCrashBanner() {
+        if (!CrashGuard.hasReport(this)) return;
+        if (crashBanner != null && crashBanner.getParent() != null) return;
+        if (cardList == null) return;
+        Context c = this;
+        crashBanner = new LinearLayout(c);
+        crashBanner.setOrientation(LinearLayout.HORIZONTAL);
+        crashBanner.setGravity(Gravity.CENTER_VERTICAL);
+        crashBanner.setPadding(Ui.dp(c, 14), Ui.dp(c, 11), Ui.dp(c, 14), Ui.dp(c, 11));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.INK);
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+        crashBanner.setBackground(bg);
+
+        TextView label = Ui.text(c, "Issue report captured — tap to view", 9.5f, Ui.ON_INK, true);
+        label.setAllCaps(true);
+        label.setLetterSpacing(0.08f);
+        crashBanner.addView(label, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Ui.IconView close = new Ui.IconView(c, Ui.iconClose(), Ui.withAlpha(Ui.ON_INK, 0.6f), 2f);
+        crashBanner.addView(close, new LinearLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14)));
+        close.setOnClickListener(v -> {
+            Haptics.tick();
+            CrashGuard.clearReport(this);
+            try {
+                ViewGroup p = (ViewGroup) crashBanner.getParent();
+                if (p != null) p.removeView(crashBanner);
+            } catch (Throwable ignored) {}
+        });
+
+        crashBanner.setOnClickListener(v -> {
+            Haptics.click();
+            showCrashReportDialog();
+        });
+        Ui.press(crashBanner);
+
+        cardList.addView(crashBanner, 0);
+    }
+
+    /** Bottom sheet with the captured report + COPY button (no adb needed). */
+    private void showCrashReportDialog() {
+        Context c = this;
+        final String report = CrashGuard.readReport(this);
+        Dialog d = new Dialog(c);
+        LinearLayout box = sheetBox(c);
+
+        TextView title = Ui.display(c, "Issue Report", 19, Ui.INK);
+        box.addView(title);
+        TextView sub = Ui.text(c, "Copy this and send it to support", 11, Ui.INK_SOFT, false);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Ui.dp(c, 3);
+        slp.bottomMargin = Ui.dp(c, 12);
+        box.addView(sub, slp);
+
+        ScrollView scroll = new ScrollView(c);
+        TextView body = Ui.mono(c, report == null ? "(no report)" : report, 10.5f, Ui.INK, false);
+        scroll.addView(body);
+        box.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.5)));
+
+        TextView copy = Ui.text(c, "COPY REPORT", 10.5f, Ui.ON_INK, true);
+        copy.setAllCaps(true);
+        copy.setLetterSpacing(0.08f);
+        copy.setGravity(Gravity.CENTER);
+        copy.setMinHeight(Ui.dp(c, 42));
+        copy.setPadding(Ui.dp(c, 18), 0, Ui.dp(c, 18), 0);
+        GradientDrawable cbg = new GradientDrawable();
+        cbg.setColor(Ui.INK);
+        cbg.setCornerRadius(Ui.dp(c, 21));
+        copy.setBackground(Ui.ripple(cbg, Ui.INK));
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 42));
+        clp2.topMargin = Ui.dp(c, 10);
+        box.addView(copy, clp2);
+        copy.setOnClickListener(v -> {
+            Haptics.tick();
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                        "mylove report", report == null ? "" : report));
+            } catch (Throwable ignored) {}
+            d.dismiss();
+        });
+
+        d.setContentView(box);
+        styleSheet(d);
+        d.show();
     }
 
     private void ensureEmptyState() {
@@ -681,60 +941,82 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     @Override
     public void onEntriesChanged(String sessionId) {
         runOnUiThread(() -> {
-            if (sessionId == null) {
-                renderFeed(true);
-            } else {
-                CardItemView v = cardViews.get(sessionId);
-                AppState.Entry e = app.findEntry(sessionId);
-                if (e == null) {
-                    if (v != null) {
-                        cardList.removeView(v);
-                        cardViews.remove(sessionId);
-                        renderFeed(false);
+            try {
+                if (sessionId == null) {
+                    scheduleFullRebuild();
+                } else {
+                    CardItemView v = cardViews.get(sessionId);
+                    AppState.Entry e = app.findEntry(sessionId);
+                    if (e == null) {
+                        if (v != null) {
+                            cardList.removeView(v);
+                            cardViews.remove(sessionId);
+                            renderFeed(false);
+                        }
+                        renderStats();
+                        return;
+                    }
+                    if (v == null) {
+                        // new card — insert at top with slide-in
+                        v = new CardItemView(this, app, this);
+                        v.setTag(sessionId);
+                        v.bind(e);
+                        cardViews.put(sessionId, v);
+                        if (emptyState != null && emptyState.getParent() == cardList) cardList.removeView(emptyState);
+                        cardList.addView(v, 0);
+                        TranslateAnimation slide = new TranslateAnimation(0, 0, Ui.dp(this, 18), 0);
+                        slide.setDuration(240);
+                        v.startAnimation(slide);
+                        feedScroll.post(() -> feedScroll.smoothScrollTo(0, 0));
+                    } else {
+                        v.bind(e);
+                        // if it moved to top (update), reposition
+                        int idx = cardList.indexOfChild(v);
+                        if (idx > 0) {
+                            cardList.removeView(v);
+                            cardList.addView(v, 0);
+                        }
                     }
                     renderStats();
-                    return;
                 }
-                if (v == null) {
-                    // new card — insert at top with slide-in
-                    v = new CardItemView(this, app, this);
-                    v.setTag(sessionId);
-                    v.bind(e);
-                    cardViews.put(sessionId, v);
-                    if (emptyState != null && emptyState.getParent() == cardList) cardList.removeView(emptyState);
-                    cardList.addView(v, 0);
-                    TranslateAnimation slide = new TranslateAnimation(0, 0, Ui.dp(this, 18), 0);
-                    slide.setDuration(240);
-                    v.startAnimation(slide);
-                    feedScroll.post(() -> feedScroll.smoothScrollTo(0, 0));
-                } else {
-                    v.bind(e);
-                    // if it moved to top (update), reposition
-                    int idx = cardList.indexOfChild(v);
-                    if (idx > 0) {
-                        cardList.removeView(v);
-                        cardList.addView(v, 0);
-                    }
-                }
-                renderStats();
+                renderHeader();
+            } catch (Throwable t) {
+                CrashGuard.note("feed-update", t);
             }
-            renderHeader();
         });
     }
 
     @Override
     public void onVisitorsChanged() {
-        runOnUiThread(this::renderHeader);
+        runOnUiThread(() -> {
+            try {
+                renderHeader();
+            } catch (Throwable t) {
+                CrashGuard.note("visitors-render", t);
+            }
+        });
     }
 
     @Override
     public void onStatusChanged() {
-        runOnUiThread(this::renderHeader);
+        runOnUiThread(() -> {
+            try {
+                renderHeader();
+            } catch (Throwable t) {
+                CrashGuard.note("status-render", t);
+            }
+        });
     }
 
     @Override
     public void onToast(String title, String desc, String kind) {
-        runOnUiThread(() -> pushToast(title, desc, kind));
+        runOnUiThread(() -> {
+            try {
+                pushToast(title, desc, kind);
+            } catch (Throwable t) {
+                CrashGuard.note("toast-render", t);
+            }
+        });
     }
 
     // ── In-app toasts (inverted black capsule — mirrors web toasts) ─────────

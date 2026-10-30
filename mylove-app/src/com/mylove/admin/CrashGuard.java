@@ -1,0 +1,234 @@
+package com.mylove.admin;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileWriter;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * CrashGuard — the app's black box + survival net (v5.1).
+ *
+ * WHY THIS EXISTS: v5.0 crashed instantly at open on the admin's phone with no
+ * visible error. A full static forensic pass (APK structure, signature, DEX
+ * bytecode, resources, every source file, okhttp platform probing) found no
+ * deterministic defect — the failure only manifests on that specific device.
+ * An unreproducible startup crash demands three guarantees:
+ *
+ *   1. CAPTURE  — whatever goes wrong, the exact stack trace + device info is
+ *                 written to a local file that survives the crash and is
+ *                 readable INSIDE the app (no adb / no developer needed).
+ *   2. SURVIVE  — entry points are armored (try/catch + fallback UI) so an
+ *                 exception can no longer kill the app at open.
+ *   3. REPORT   — a system notification is posted the moment a report is
+ *                 captured, so the admin knows to reopen and read it.
+ *
+ * install() is called as the FIRST statement of every process entry point
+ * (SplashActivity, MainActivity, AdminService, both receivers). It is
+ * idempotent and never throws.
+ *
+ * The handler chains to the previous (system) handler after capturing, so
+ * Android's own crash bookkeeping keeps working exactly as before.
+ */
+public final class CrashGuard {
+
+    private static final String APP_VERSION = "5.1";
+    private static final String REPORT = "crash-log.txt";
+    private static final String REPORT_OLD = "crash-log-old.txt";
+    private static final String CHANNEL_DIAG = "diag_v2";
+    private static final int NOTIF_ID = 990001;
+
+    private static volatile boolean installed = false;
+    private static volatile Context appCtx;
+
+    private CrashGuard() {}
+
+    /** Idempotent. Call first in every entry point. Never throws. */
+    public static void install(Context ctx) {
+        try {
+            appCtx = ctx.getApplicationContext();
+        } catch (Throwable ignored) {
+        }
+        if (installed) return;
+        synchronized (CrashGuard.class) {
+            if (installed) return;
+            try {
+                final Thread.UncaughtExceptionHandler previous =
+                        Thread.getDefaultUncaughtExceptionHandler();
+                Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+                    try {
+                        writeReport("uncaught [" + (thread == null ? "?" : thread.getName()) + "]", throwable);
+                    } catch (Throwable ignored) {
+                    }
+                    try {
+                        notifyReportCaptured();
+                    } catch (Throwable ignored) {
+                    }
+                    try {
+                        if (previous != null) {
+                            previous.uncaughtException(thread, throwable);
+                            return;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    android.os.Process.killProcess(android.os.Process.myPid());
+                    System.exit(10);
+                });
+                installed = true;
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /**
+     * Record a non-fatal problem (e.g. an armored code path caught something
+     * and recovered). Written to the same report file, prefixed with the tag,
+     * but does NOT notify and does NOT kill anything.
+     */
+    public static void note(String tag, Throwable t) {
+        try {
+            writeReport("note [" + tag + "]", t);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ── Report storage ──────────────────────────────────────────────────────
+
+    public static boolean hasReport(Context ctx) {
+        try {
+            return new File(ctx.getFilesDir(), REPORT).exists();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static String readReport(Context ctx) {
+        try {
+            File f = new File(ctx.getFilesDir(), REPORT);
+            if (!f.exists()) return null;
+            FileInputStream fis = new FileInputStream(f);
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = fis.read(buf)) > 0) bos.write(buf, 0, n);
+            fis.close();
+            return new String(bos.toByteArray(), "UTF-8");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** Delete the current report (keeps the rotated old one on disk). */
+    public static void clearReport(Context ctx) {
+        try {
+            new File(ctx.getFilesDir(), REPORT).delete();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void writeReport(String kind, Throwable t) {
+        Context ctx = appCtx;
+        if (ctx == null) return;
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        pw.println("app: mylove " + APP_VERSION);
+        pw.println("time: " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()));
+        pw.println("device: " + safe(Build.MANUFACTURER) + " " + safe(Build.MODEL)
+                + " · Android " + safe(Build.VERSION.RELEASE) + " (API " + Build.VERSION.SDK_INT + ")");
+        pw.println("kind: " + kind);
+        pw.println("exception: " + String.valueOf(t));
+        pw.println("stack:");
+        if (t != null) t.printStackTrace(pw);
+        pw.flush();
+
+        File f = new File(ctx.getFilesDir(), REPORT);
+        try {
+            if (f.exists()) {
+                File old = new File(ctx.getFilesDir(), REPORT_OLD);
+                try {
+                    old.delete();
+                } catch (Throwable ignored) {
+                }
+                try {
+                    f.renameTo(old);
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        FileWriter fw = null;
+        try {
+            fw = new FileWriter(f, false);
+            fw.write(sw.toString());
+            fw.close();
+        } catch (Throwable ignored) {
+            try {
+                if (fw != null) fw.close();
+            } catch (Throwable ignored2) {
+            }
+        }
+    }
+
+    // ── Heads-up notification ───────────────────────────────────────────────
+
+    private static void notifyReportCaptured() {
+        final Context ctx = appCtx;
+        if (ctx == null) return;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            PendingIntent pi = null;
+            try {
+                Intent i = new Intent(ctx, MainActivity.class);
+                i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                pi = PendingIntent.getActivity(ctx, NOTIF_ID, i,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            } catch (Throwable ignored) {
+            }
+
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                try {
+                    NotificationChannel ch = new NotificationChannel(CHANNEL_DIAG,
+                            "Issue Reports", NotificationManager.IMPORTANCE_HIGH);
+                    ch.setDescription("Captured issue reports — open the app to view");
+                    nm.createNotificationChannel(ch);
+                } catch (Throwable ignored) {
+                }
+                b = new Notification.Builder(ctx, CHANNEL_DIAG);
+            } else {
+                b = new Notification.Builder(ctx);
+                try {
+                    b.setPriority(Notification.PRIORITY_HIGH);
+                } catch (Throwable ignored) {
+                }
+            }
+            Notification n = b
+                    .setSmallIcon(R.drawable.ic_stat)
+                    .setContentTitle("mylove — issue report captured")
+                    .setContentText("The app caught a problem and saved the details. Tap to view.")
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .setColor(0xFF000000)
+                    .build();
+            nm.notify(NOTIF_ID, n);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String safe(String s) {
+        return s == null ? "?" : s;
+    }
+}

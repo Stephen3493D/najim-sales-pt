@@ -81,21 +81,44 @@ public class AdminService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        // Black box FIRST — before anything else can throw.
+        CrashGuard.install(this);
         running = true;
-        app = AppState.get(this);
-        Notifier.initChannels(this);
-        Haptics.init(this);
-        Haptics.init(this);
+        try {
+            app = AppState.get(this);
+        } catch (Throwable t) {
+            CrashGuard.note("service-state-init", t);
+        }
+        try {
+            Notifier.initChannels(this);
+        } catch (Throwable t) {
+            CrashGuard.note("service-channels", t);
+        }
+        try {
+            Haptics.init(this);
+        } catch (Throwable t) {
+            CrashGuard.note("service-haptics", t);
+        }
 
-        http = new OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                .build();
+        try {
+            http = new OkHttpClient.Builder()
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(30, TimeUnit.SECONDS)
+                    .writeTimeout(30, TimeUnit.SECONDS)
+                    .build();
+        } catch (Throwable t) {
+            CrashGuard.note("service-http-init", t);
+            http = null; // REST helpers are null-safe; the socket owns its own client
+        }
 
-        startForeground(SERVICE_NOTIF_ID, Notifier.buildServiceNotification(this, "mylove", "Connecting to backend…"));
+        try {
+            startForeground(SERVICE_NOTIF_ID, Notifier.buildServiceNotification(this, "mylove", "Connecting to backend…"));
+        } catch (Throwable t) {
+            CrashGuard.note("service-startfg", t);
+        }
 
-        socket = new SocketIOClient(ADMIN_WS_URL, new SocketIOClient.Callbacks() {
+        try {
+            socket = new SocketIOClient(ADMIN_WS_URL, new SocketIOClient.Callbacks() {
             @Override public void onConnected() {
                 AppState.setLastLatencyMs(socket.getLastConnectLatencyMs());
                 app.setConnected(true);
@@ -118,9 +141,19 @@ public class AdminService extends Service {
                 app.setReconnectAttempt(attempt);
                 main.post(() -> updateServiceNotification());
             }
-        });
-        AppState.setSocket(socket);
-        socket.connect();
+            });
+        } catch (Throwable t) {
+            CrashGuard.note("service-socket-init", t);
+            socket = null;
+        }
+        try {
+            if (socket != null) {
+                AppState.setSocket(socket);
+                socket.connect();
+            }
+        } catch (Throwable t) {
+            CrashGuard.note("service-socket-connect", t);
+        }
 
         holdWakeLock();
         registerNetworkCallback();
@@ -130,8 +163,9 @@ public class AdminService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = intent != null ? intent.getAction() : null;
-        if (action != null) {
+        try {
+            String action = intent != null ? intent.getAction() : null;
+            if (action != null) {
             String sessionId = intent.getStringExtra("sessionId");
             switch (action) {
                 case ACTION_APPROVE:
@@ -181,6 +215,10 @@ public class AdminService extends Service {
                 default:
                     break;
             }
+            }
+        } catch (Throwable t) {
+            // A malformed action must never take the 24/7 service down.
+            CrashGuard.note("service-command", t);
         }
         return START_STICKY;
     }
@@ -193,10 +231,14 @@ public class AdminService extends Service {
     @Override
     public void onDestroy() {
         running = false;
-        if (socket != null) socket.disconnect();
+        try {
+            if (socket != null) socket.disconnect();
+        } catch (Throwable ignored) {}
         releaseWakeLock();
         main.removeCallbacksAndMessages(null);
-        app.flush();
+        try {
+            if (app != null) app.flush();
+        } catch (Throwable ignored) {}
         super.onDestroy();
     }
 
@@ -219,6 +261,16 @@ public class AdminService extends Service {
     // ── Event routing (the web panel's socket listeners) ───────────────────
 
     private void handleEvent(String event, Object payload) {
+        try {
+            if (app == null) return;
+            routeEvent(event, payload);
+        } catch (Throwable t) {
+            // Never let a malformed event kill the service.
+            CrashGuard.note("event:" + event, t);
+        }
+    }
+
+    private void routeEvent(String event, Object payload) {
         JSONObject o = payload instanceof JSONObject ? (JSONObject) payload : null;
         JSONArray a = payload instanceof JSONArray ? (JSONArray) payload : null;
         double vol = Sound.levelToVolume(app.getSoundLevel());
@@ -331,16 +383,22 @@ public class AdminService extends Service {
     }
 
     private void commandDecision(String action, String sessionId, String toastTitle, String kind) {
-        boolean ok = app.emitDecision(action, sessionId);
-        AppState.Entry e = app.findEntry(sessionId);
-        String who = e != null && e.email != null && !e.email.isEmpty() ? e.email : sessionId.substring(0, Math.min(8, sessionId.length()));
-        app.toast(toastTitle, who + (ok ? " — command sent" : " — OFFLINE, not sent"), kind);
+        try {
+            if (app == null) return;
+            boolean ok = app.emitDecision(action, sessionId);
+            AppState.Entry e = app.findEntry(sessionId);
+            String who = e != null && e.email != null && !e.email.isEmpty() ? e.email : sessionId.substring(0, Math.min(8, sessionId.length()));
+            app.toast(toastTitle, who + (ok ? " — command sent" : " — OFFLINE, not sent"), kind);
+        } catch (Throwable t) {
+            CrashGuard.note("command:" + action, t);
+        }
     }
 
     // ── Foreground notification ─────────────────────────────────────────────
 
     private void updateServiceNotification() {
         try {
+            if (app == null) return;
             String title, text;
             if (app.isConnected()) {
                 long ms = AppState.getLastLatencyMs();
@@ -378,6 +436,7 @@ public class AdminService extends Service {
     }
 
     private JSONObject getJson(String path) {
+        if (http == null) return null;
         try {
             Request r = new Request.Builder().url(ADMIN_WS_URL + path).get().build();
             Response resp = http.newCall(r).execute();
@@ -393,6 +452,7 @@ public class AdminService extends Service {
     }
 
     private void postJson(String path, String jsonBody) {
+        if (http == null) return;
         Thread t = new Thread(() -> {
             try {
                 Request r = new Request.Builder()
@@ -415,6 +475,7 @@ public class AdminService extends Service {
                 renewWakeLock(); // keep the 24/7 wake lock held
                 final long t0 = android.os.SystemClock.elapsedRealtime();
                 try {
+                    if (http == null) return;
                     Request r = new Request.Builder().url(ADMIN_WS_URL + "/health").get().build();
                     http.newCall(r).enqueue(new okhttp3.Callback() {
                         @Override public void onFailure(okhttp3.Call call, java.io.IOException e) {

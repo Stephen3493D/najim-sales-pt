@@ -9,6 +9,7 @@ import android.os.Build;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+        CrashGuard.install(context); // black box first — this can be the process entry point
         String action = intent != null ? intent.getAction() : null;
         if (action == null) return;
         boolean relevant = Intent.ACTION_BOOT_COMPLETED.equals(action)

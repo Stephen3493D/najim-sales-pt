@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.animation.AlphaAnimation;
@@ -18,6 +20,12 @@ import android.widget.TextView;
  * tight display tracking, black logo chip, gentle scale-up + fade choreography.
  * Kicks off the 24/7 service immediately so the socket connection is warm
  * before the UI even appears.
+ *
+ * v5.1 ARMOR: CrashGuard is installed before anything else can throw, the UI
+ * build is fully guarded (falls back to a plain screen if anything fails),
+ * and the hand-off to MainActivity runs on a Handler so it happens even if
+ * the animated UI could not be built. This activity can no longer crash the
+ * app at open.
  */
 public class SplashActivity extends Activity {
 
@@ -27,6 +35,40 @@ public class SplashActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Black box FIRST — before any other statement can throw.
+        CrashGuard.install(this);
+
+        try {
+            buildUi();
+        } catch (Throwable t) {
+            CrashGuard.note("splash-ui", t);
+            try {
+                buildFallbackUi();
+            } catch (Throwable ignored) {
+            }
+        }
+
+        // Start the 24/7 service right away (connection warms up behind the splash)
+        startAdminService();
+
+        // Handler-based hand-off: works whether or not the fancy UI was built.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try {
+                if (isFinishing()) return;
+                startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+            } catch (Throwable t) {
+                CrashGuard.note("splash-handoff", t);
+                try {
+                    finish();
+                } catch (Throwable ignored) {
+                }
+            }
+        }, SPLASH_MS);
+    }
+
+    private void buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);
 
@@ -79,16 +121,27 @@ public class SplashActivity extends Activity {
         mark.startAnimation(set);
         word.startAnimation(new AlphaAnimation(0f, 1f) {{ setDuration(560); setStartOffset(160); }});
         sub.startAnimation(new AlphaAnimation(0f, 1f) {{ setDuration(560); setStartOffset(280); }});
+    }
 
-        // Start the 24/7 service right away (connection warms up behind the splash)
-        startAdminService();
-
-        center.postDelayed(() -> {
-            if (isFinishing()) return;
-            startActivity(new Intent(SplashActivity.this, MainActivity.class));
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            finish();
-        }, SPLASH_MS);
+    /** Absolute-minimum fallback: only APIs that cannot fail. */
+    private void buildFallbackUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        try {
+            root.setBackgroundColor(Ui.BG);
+        } catch (Throwable ignored) {
+            root.setBackgroundColor(0xFFF4F4F6);
+        }
+        TextView word = new TextView(this);
+        word.setText("mylove");
+        try {
+            word.setTextColor(0xFF000000);
+        } catch (Throwable ignored) {
+        }
+        word.setTextSize(30);
+        root.addView(word);
+        setContentView(root);
     }
 
     private void startAdminService() {
@@ -99,7 +152,9 @@ public class SplashActivity extends Activity {
             } else {
                 startService(i);
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            CrashGuard.note("splash-service-start", t);
+        }
     }
 
     @Override

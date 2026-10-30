@@ -3219,3 +3219,89 @@ Stage Summary:
 - Socket protocol, payment flows, web admin: UNCHANGED (verified).
 - Signature continuity broken v4→v5 (keystore loss) — restored
   continuity for the future via keystore backups.
+
+---
+
+## Task: mylove v5.0 "instantly crashes on open, no error" — debug + fix (v5.1)
+
+User report: opening the app instantly closes it, no error dialog, no
+notification. Fix with a top-notch robust plan; everything else unchanged.
+
+### Debugging trail (systematic elimination)
+
+1. APK forensics on the exact deployed file (sha256-matched the Render-served
+   bytes — user is running exactly this build):
+   - ZIP structure: 22 entries, all CRCs OK. resources.arsc STORED + 4-byte
+     aligned. No ZIP64. Single classes.dex.
+   - DEX: magic 035, adler32 + SHA-1 self-checksums valid, map/list consistent,
+     file_size matches. All 13 app classes (incl. inner/lambda synthetics)
+     defined; zero unresolved app class refs.
+   - Signature: v1+v2+v3 all verify; single signer.
+   - Resources table: AppTheme/SheetAnim/SplashTheme + all colors/anim/drawables
+     mapped correctly; launchable-activity = SplashActivity; all 13 PNGs decode
+     (PIL verify OK).
+   - dexdump disassembly of the whole startup path (Splash/Main/Service/Ui/
+     Haptics/Notifier/AppState/Sound): all bytecode sane, all risky APIs are
+     SDK-gated, every handler try/catch'd.
+2. okHttp theory (v5 session re-downloaded the SDK after a wipe): CONFIRMED
+   same jar as v4 (byte-identical to okhttp 3.12.13, SHA-256 match) → same
+   dependency as the WORKING v4 → eliminated. Also disassembled
+   ConscryptPlatform.buildIfSupported: the direct org.conscrypt.Conscrypt call
+   is guarded by Class.forName → can never NoClassDefFoundError.
+3. Entries-ANR theory (server 500-entry cap → hundreds of heavy CardItemViews
+   built on the main thread at open → ANR → silent OEM kill): live server
+   probed — /health reports entries:0 → not the current trigger, but the
+   scalability hazard is real and now fixed anyway (render cap).
+4. v4→v5 git diff: manifest/build.sh = version bump only; res/ = +2 anim files
+   + colors/styles; Java = the v5 rewrites (all reviewed defensive).
+5. Conclusion: no deterministic defect is visible from this sandbox (no
+   emulator/KVM available to reproduce). The failure manifests only on the
+   user's specific device → ship a build that can neither crash at open nor
+   hide its failures.
+
+### v5.1 fix (three layers, everything else unchanged)
+
+LAYER 1 — SURVIVE (cannot crash at open):
+- CrashGuard.java NEW: global UncaughtExceptionHandler installed as the FIRST
+  statement of every process entry point (Splash, MainActivity, AdminService,
+  BootReceiver, NotifActionReceiver). Idempotent, never throws.
+- SplashActivity: guarded UI build + plain fallback UI; Handler-based hand-off
+  to MainActivity (works even if the animated UI failed).
+- MainActivity: guarded buildUi() + buildEmergencyUi() fallback (pure ancient
+  APIs — plain views, literal colors, local edp()); every render/listener/
+  toast path wrapped; service can never take the UI down and vice versa.
+- AdminService: every init step individually guarded (AppState/channels/
+  haptics/http/startForeground/socket/connect); http null-safe at all 3 use
+  sites; onStartCommand fully wrapped; onDestroy guarded; duplicate
+  Haptics.init call removed.
+
+LAYER 2 — CAPTURE + REPORT (self-diagnosing, no adb ever needed):
+- CrashGuard writes files/crash-log.txt (app version, time, device, thread,
+  exception, full stack) with 1-deep rotation, posts a high-priority
+  notification "issue report captured", then chains to the system handler.
+- CrashGuard.note() records RECOVERED failures from the armor paths too.
+- MainActivity: "Issue report captured — tap to view" banner on the feed when
+  a report exists → bottom-sheet viewer with the full report + COPY REPORT
+  button (user can paste the exact stack trace back to us).
+
+LAYER 3 — SCALE (ANR-proof, also fixes feed jank/rebuild storms):
+- renderFeed caps at 40 newest cards + "SHOW ALL N" expander row.
+- scheduleFullRebuild(): 120 ms coalescing — bursty fireEntries(null) events
+  (entries-history on reconnect, deletes) become ONE rebuild.
+- Incremental per-entry updates unchanged (already efficient).
+
+### Build + deploy
+- versionCode 6 / versionName 5.1; SAME keystore as v5.0 (restored from
+  download/mylove.keystore) → certificate SHA-256 identical → direct upgrade
+  install over v5.0, NO uninstall, no data loss.
+- Pipeline unchanged (aapt2 + ECJ + d8 min-api 21 + zipalign + apksigner
+  v1+v2+v3). All structural checks pass. APK 562,881 bytes.
+- Verified in dex: CrashGuard present, all 13 classes, adler32 OK, CRCs OK.
+- Deployed: public/downloads/mylove.apk (sha256 below), download page bumped
+  to ?v=6 with v5.1 label, backup copy at download/mylove-v5.1.apk, pushed →
+  Render auto-deploy.
+
+Stage Summary: v5.1 = v5.0's design/haptics/reconnect work + crash-proof
+startup + black-box diagnostics + ANR-proof feed. Protocol, payment flows,
+web panel, design language: all unchanged.
+318414979a6afbf3437f77d5f2d4968266a5627f7979321b860155ce537d601a  public/downloads/mylove.apk
