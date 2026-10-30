@@ -43,7 +43,7 @@ import java.util.Locale;
  */
 public final class CrashGuard {
 
-    private static final String APP_VERSION = "5.4";
+    private static final String APP_VERSION = "5.5";
     private static final String REPORT = "crash-log.txt";
     private static final String REPORT_OLD = "crash-log-old.txt";
     private static final String SEP = "\n────────────────────────\n";

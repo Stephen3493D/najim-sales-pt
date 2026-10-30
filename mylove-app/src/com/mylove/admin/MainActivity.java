@@ -98,6 +98,11 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private int repairStage = 0;
     private long lastStatusMark = 0L;
     private long lastEntryMark = 0L;
+    // v5.5 — change-only audit marks (the v5.4 log showed the same audit line
+    // repeated 9×; identical consecutive audits no longer spam the report)
+    private String lastLayoutMark = "";
+    private String lastOverlayMark = "";
+    private String lastStateMark = "";
     // toast overlay
     private LinearLayout toastBox;
 
@@ -193,6 +198,30 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         section(column, "visitors", this::buildVisitorsCard);
         addFeedSection(column);
 
+        // v5.5 LAYER 0 — build-time invariant (the root-cause killer): inside
+        // this vertical column NO child may use height=match_parent. A
+        // match_parent-height section is measured with the ENTIRE remaining
+        // space and starves every later sibling to 0px — exactly the
+        // white-middle measurements in the field report (stats ballooned to
+        // precisely rootH − hdr − margins, vis/feed collapsed to 0, feed
+        // pushed to top=1406px below the 1386px screen). Sections must be
+        // wrap_content; the feed is 0dp + weight.
+        try {
+            for (int i = 0; i < column.getChildCount(); i++) {
+                View c = column.getChildAt(i);
+                if (!(c.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
+                if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    c.setLayoutParams(lp);
+                    CrashGuard.mark("layout-repair: section " + i + " had match_parent height"
+                            + " → wrap_content at build");
+                }
+            }
+        } catch (Throwable t) {
+            CrashGuard.note("layout-build-check", t);
+        }
+
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -245,7 +274,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 fontScale = getResources().getConfiguration().fontScale;
             } catch (Throwable ignored) {
             }
-            CrashGuard.mark("layout-audit: root=" + w(rootRef) + "x" + h(rootRef)
+            String m = "layout-audit: root=" + w(rootRef) + "x" + h(rootRef)
                     + " col=" + w(columnRef) + "x" + h(columnRef)
                     + " kids=" + (columnRef == null ? "?" : columnRef.getChildCount())
                     + " hdr=" + w(headerRef) + "x" + h(headerRef)
@@ -254,7 +283,11 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                     + " feed=" + w(feedScroll) + "x" + h(feedScroll)
                     + " list=" + w(cardList) + "x" + h(cardList)
                     + " listN=" + (cardList == null ? "?" : cardList.getChildCount())
-                    + " dens=" + dens + " font=" + fontScale);
+                    + " dens=" + dens + " font=" + fontScale;
+            if (!m.equals(lastLayoutMark)) {
+                lastLayoutMark = m;
+                CrashGuard.mark(m);
+            }
             // Bounds of every root overlay — proves/disproves "something is
             // covering the middle" without a screenshot.
             try {
@@ -267,99 +300,153 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                                 .append(c.getRight()).append(',').append(c.getBottom())
                                 .append(c.getVisibility() == View.VISIBLE ? "" : "/HID");
                     }
-                    CrashGuard.mark(rb.toString());
+                    String om = rb.toString();
+                    if (!om.equals(lastOverlayMark)) {
+                        lastOverlayMark = om;
+                        CrashGuard.mark(om);
+                    }
                 }
             } catch (Throwable ignored) {
             }
+            // v5.5: deterministic enforcement replaces the 3-stage guess-repair.
             // Premium UI only — the emergency UI has a different (simpler)
             // hierarchy and its own fallbacks; repairing it against premium
             // expectations would be noise.
             boolean premium = headerRef != null && statsCardRef != null
                     && visitorsCardRef != null && columnRef != null;
-            if (!premium) return;
-            boolean bad = columnRef.getChildCount() < 4
-                    || h(headerRef) <= 2 || h(statsCardRef) <= 2 || h(visitorsCardRef) <= 2
-                    || h(feedScroll) <= 2 || w(cardList) <= 2;
-            if (bad && repairStage < 3) {
-                repairLayout("hdr=" + h(headerRef) + " stats=" + h(statsCardRef)
-                        + " vis=" + h(visitorsCardRef) + " feed=" + h(feedScroll)
-                        + " listW=" + w(cardList));
-                FrameLayout root = rootRef;
-                if (root != null) root.postDelayed(this::auditLayout, 600);
-            }
+            if (premium) enforceLayout();
         } catch (Throwable t) {
             CrashGuard.note("layout-audit", t);
         }
     }
 
     /**
-     * Escalating repair for a collapsed middle. Stage 1 re-applies the weight
-     * params (the standard fix if the layout pass raced something). Stage 2
-     * floors the cards and gives the feed an explicit pixel height computed
-     * from the column (no weights involved at all). Stage 3 makes the middle
-     * visible no matter what (window-height feed + amber report row).
+     * v5.5 — deterministic enforcement (replaces the v5.4 3-stage repair,
+     * which never targeted the offender). The field report showed the stats
+     * section ballooning to EXACTLY rootH − hdr − margins (a match_parent-
+     * class grab) while vis and the feed starved to 0px and the feed was
+     * pushed off-screen (top=1406px on a 1386px screen). Re-applying the
+     * FEED's weight — old stage 1 — cannot fix that; the OFFENDING section
+     * must be clamped and the feed pinned back ON-screen. Runs after every
+     * audit, acts ONLY on violations, never touches a healthy layout.
      */
-    private void repairLayout(String why) {
+    private void enforceLayout() {
         try {
-            if (repairStage == 0) {
-                repairStage = 1;
-                if (feedScroll != null && columnRef != null) {
-                    feedScroll.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-                    columnRef.requestLayout();
-                }
-                CrashGuard.mark("layout-repair(1/3) re-applied feed weight [" + why + "]");
-            } else if (repairStage == 1) {
-                repairStage = 2;
-                try {
-                    if (statsCardRef != null) statsCardRef.setMinimumHeight(Ui.dp(this, 64));
-                    if (visitorsCardRef != null) visitorsCardRef.setMinimumHeight(Ui.dp(this, 56));
-                } catch (Throwable ignored) {
-                }
-                if (feedScroll != null && columnRef != null && h(columnRef) > 0) {
-                    int top = 0;
-                    for (int i = 0; i < columnRef.getChildCount(); i++) {
-                        View c = columnRef.getChildAt(i);
-                        if (c == feedScroll) continue;
-                        top = Math.max(top, c.getBottom());
+            LinearLayout col = columnRef;
+            if (col == null || col.getHeight() <= 2) return;
+            int colH = col.getHeight();
+            boolean changed = false;
+
+            // 1) clamp any non-feed section that outgrew its cap. Caps sit far
+            //    above the design's real sizes (hdr ≈16%, stats ≈7%, vis ≈7%
+            //    of the column), so they only trip on the degenerate class.
+            changed |= clampSection(headerRef, colH * 28 / 100, "hdr");
+            changed |= clampSection(statsCardRef, colH * 22 / 100, "stats");
+            changed |= clampSection(visitorsCardRef, colH * 16 / 100, "vis");
+
+            // 2) the feed must own a real, ON-screen slice: at least 25% of
+            //    the column height AND its top edge above 78% of it.
+            ScrollView feed = feedScroll;
+            if (feed != null && feed.getParent() == col) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) feed.getLayoutParams();
+                int feedTop = feed.getTop();
+                if (feed.getHeight() < colH * 25 / 100 || feedTop > colH * 78 / 100) {
+                    int fixed = 0;
+                    for (int i = 0; i < col.getChildCount(); i++) {
+                        View c = col.getChildAt(i);
+                        if (c == feed || c.getVisibility() == View.GONE) continue;
+                        if (!(c.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
+                        LinearLayout.LayoutParams clp = (LinearLayout.LayoutParams) c.getLayoutParams();
+                        fixed += c.getHeight() + clp.topMargin + clp.bottomMargin;
                     }
-                    int feedH = Math.max(0, h(columnRef) - top - Ui.dp(this, 4));
-                    feedScroll.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, feedH));
-                    CrashGuard.mark("layout-repair(2/3) explicit feed h=" + feedH
-                            + "px top=" + top + "px");
-                } else {
-                    CrashGuard.mark("layout-repair(2/3) floors only (colH=" + h(columnRef) + ")");
+                    int target = colH - fixed - col.getPaddingTop() - col.getPaddingBottom();
+                    if (target < colH * 25 / 100) target = colH * 25 / 100;
+                    lp.height = target;
+                    lp.weight = 0; // explicit pixel height beats any broken weight pass
+                    feed.setLayoutParams(lp);
+                    changed = true;
+                    repairStage++;
+                    CrashGuard.mark("layout-repair: feed pinned h=" + target
+                            + "px top=" + feedTop + "px (fixedSections=" + fixed + "px)");
                 }
-                if (columnRef != null) columnRef.requestLayout();
-            } else if (repairStage == 2) {
-                repairStage = 3;
-                CrashGuard.mark("layout-repair(3/3) STILL DEGENERATE — see measurements");
-                try {
-                    if (feedScroll != null && h(feedScroll) <= 2) {
-                        int winH = getResources().getDisplayMetrics().heightPixels;
-                        int top = 0;
-                        if (columnRef != null) {
-                            for (int i = 0; i < columnRef.getChildCount(); i++) {
-                                View c = columnRef.getChildAt(i);
-                                if (c == feedScroll) continue;
-                                top = Math.max(top, c.getBottom());
-                            }
-                        }
-                        feedScroll.setLayoutParams(new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                Math.max(Ui.dp(this, 300), winH - top)));
-                        if (columnRef != null) columnRef.requestLayout();
-                    }
-                    if (cardList != null) {
-                        cardList.addView(buildDiagRow("UI LAYOUT ISSUE DETECTED — TAP FOR REPORT"));
-                    }
-                } catch (Throwable t) {
-                    CrashGuard.note("repair-final", t);
-                }
+            }
+
+            if (changed) {
+                col.requestLayout();
+                // if violations persist across two enforcement rounds, stop
+                // trusting the ROM's measurement entirely: force EVERY section
+                // to explicit deterministic heights so the middle is visible
+                // no matter what (and surface the amber report row).
+                if (repairStage >= 2) forceExplicitLayout();
+                FrameLayout root = rootRef;
+                if (root != null) root.postDelayed(this::auditLayout, 300);
             }
         } catch (Throwable t) {
             CrashGuard.note("layout-repair", t);
+        }
+    }
+
+    /** Force an explicit height on a section that outgrew its cap. */
+    private boolean clampSection(View v, int capPx, String name) {
+        try {
+            if (v == null || capPx <= 0) return false;
+            int vh = v.getHeight();
+            if (vh <= capPx) return false;
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            lp.height = capPx;
+            v.setLayoutParams(lp);
+            repairStage++;
+            CrashGuard.mark("layout-repair: " + name + " clamped to " + capPx
+                    + "px (was " + vh + "px)");
+            return true;
+        } catch (Throwable t) {
+            CrashGuard.note("clamp-section", t);
+            return false;
+        }
+    }
+
+    /**
+     * Last resort: explicit pixel heights for every section, computed from
+     * the column's real height — hdr ≤30%, stats ≤18%, vis ≤12%, feed = the
+     * exact remainder. No weights, no wrap_content, nothing left to
+     * mis-measure. The middle becomes visible by construction.
+     */
+    private void forceExplicitLayout() {
+        try {
+            LinearLayout col = columnRef;
+            if (col == null || col.getHeight() <= 2) return;
+            int colH = col.getHeight();
+            int hdrH = Math.min(Math.max(h(headerRef), Ui.dp(this, 96)), colH * 30 / 100);
+            int statsH = Math.min(Math.max(h(statsCardRef), Ui.dp(this, 56)), colH * 18 / 100);
+            int visH = Math.min(Math.max(h(visitorsCardRef), Ui.dp(this, 48)), colH * 12 / 100);
+            int used = 0;
+            View[] secs = {headerRef, statsCardRef, visitorsCardRef};
+            int[] hs = {hdrH, statsH, visH};
+            for (int i = 0; i < secs.length; i++) {
+                if (secs[i] == null) continue;
+                ViewGroup.LayoutParams lp = secs[i].getLayoutParams();
+                lp.height = hs[i];
+                secs[i].setLayoutParams(lp);
+                used += hs[i];
+                if (lp instanceof LinearLayout.LayoutParams) {
+                    LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
+                    used += llp.topMargin + llp.bottomMargin;
+                }
+            }
+            if (feedScroll != null && feedScroll.getParent() == col) {
+                int feedH = Math.max(colH - used - Ui.dp(this, 8), colH * 30 / 100);
+                LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, feedH);
+                feedScroll.setLayoutParams(flp);
+            }
+            col.requestLayout();
+            CrashGuard.mark("layout-repair: FULL explicit layout forced (hdr=" + hdrH
+                    + " stats=" + statsH + " vis=" + visH + ")");
+            if (cardList != null && h(feedScroll) <= 2) {
+                cardList.addView(buildDiagRow("UI LAYOUT ISSUE DETECTED — TAP FOR REPORT"));
+            }
+        } catch (Throwable t) {
+            CrashGuard.note("repair-final", t);
         }
     }
 
@@ -371,14 +458,30 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private void auditState() {
         try {
             AppState a = app;
-            CrashGuard.mark("state-audit: connected=" + (a == null ? "?" : a.isConnected())
+            String m = "state-audit: connected=" + (a == null ? "?" : a.isConnected())
                     + " attempt=" + (a == null ? "?" : a.getReconnectAttempt())
                     + " entries=" + (a == null ? "?" : a.snapshotEntries().size())
                     + " visitors=" + (a == null ? "?" : a.visitorCount())
                     + " socket=" + (AppState.socketAlive() ? "alive" : "dead")
-                    + " stockOut=" + (a == null ? "?" : a.isStockOut()));
+                    + " stockOut=" + (a == null ? "?" : a.isStockOut());
+            // v5.5: change-only — one mark per actual state change (instant on
+            // connect/reconnect/data arrival, silent when nothing changed).
+            if (!m.equals(lastStateMark)) {
+                lastStateMark = m;
+                CrashGuard.mark(m);
+            }
         } catch (Throwable t) {
             CrashGuard.note("state-audit", t);
+        }
+    }
+
+    /** v5.5 — post a guard run; safe from anywhere, no-ops without the tree. */
+    private void scheduleLayoutGuard(long delayMs) {
+        try {
+            LinearLayout col = columnRef;
+            if (col == null) return;
+            col.postDelayed(this::auditLayout, delayMs);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -897,6 +1000,10 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         } catch (Throwable t) {
             CrashGuard.note("render-feed", t);
         }
+        // v5.5 — re-verify the layout after every full render (marks fire only
+        // on change; enforcement acts only on violations) + state snapshot
+        scheduleLayoutGuard(250);
+        auditState();
         if (!renderedOnce) {
             // v5.3 gold breadcrumb — narrates the exact state after the first
             // render: how many entries existed and whether the feed actually
@@ -1475,6 +1582,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                     } catch (Throwable ignored) {
                     }
                 }
+                auditState();
                 renderHeader();
             } catch (Throwable t) {
                 CrashGuard.note("status-render", t);

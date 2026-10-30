@@ -3460,3 +3460,56 @@ SELF-HEALING + TELEMETRY (new MainActivity methods):
 - Sane measurements + still blank → below-layout (drawing) issue; next lever
   would be a software-layer fallback.
 - state-audit socket=dead / connected=false → data path (offline), not layout.
+
+## v5.5 — white middle screen: deterministic LayoutGuard (root cause class killed)
+
+### Evidence round 2 (user's screenshot + the v5.4-diag build's own audit log)
+- Screenshot (VLM): header row renders; stacked black event toasts ("Bank
+  Identified — Midfirst Bank (visa)", "Card Data Received — nior@aol.com —
+  card ending 2823") prove live data; middle = uniform grey with only faint
+  vertical hairlines at the edges; bottom pill nav fine.
+- The diag build's audit: root=720x1386 kids=4 hdr=720x115 stats=640x1251
+  vis=640x0 feed=720x0 list=720x719..898 listN=2..3.
+
+### Root cause decoded (arithmetic, not speculation)
+stats=1251 is EXACTLY rootH(1386) − hdr(115) − margins(20) — the stats
+section is consuming the ENTIRE space below the header (match_parent-class
+measurement grab; source params are wrap_content, so on this Samsung/OneUI
+device the measurement itself went rogue). Every later sibling starves:
+vis=0, feed=0, and the feed — whose list really measured 719–898px WITH the
+aol.com card inside — lands at top=1406px, BELOW the 1386px screen. The
+screen paints only the grey canvas + the section's hairline edges. The
+v5.4-diag 3-stage repair kept treating the FEED (re-applying ITS weight,
+giving it height) — which can never work while the offender still owns the
+space: its own log proves it ("STILL DEGENERATE"; forced feed h=600 at
+top=1406 → still off-screen).
+
+### v5.5 changes (layout enforcement only — design/flows/protocol untouched)
+- LAYER 0 (build-time, root-cause killer): buildUi now walks the column and
+  converts ANY height=match_parent child to wrap_content + marks it.
+- Deterministic enforcement replaces the 3-stage guess-repair:
+  clampSection(hdr 28% / stats 22% / vis 16% of column) for any ballooned
+  section; feed pinned to the exact remaining height (weight stripped)
+  whenever starved (<25%) or off-screen (top >78%); after two persistent
+  violation rounds forceExplicitLayout() sets explicit pixel heights for
+  EVERY section (hdr ≤30%, stats ≤18%, vis ≤12%, feed = remainder) — the
+  middle becomes visible by construction, plus the amber report row.
+- Audits now fire ONLY on change (layout-audit/overlays/state-audit) — same
+  one-shot diagnosability, no 9× duplicate spam; state-audit also fires
+  instantly on connection changes; renderAll re-verifies after every full
+  render.
+- Kept from v5.4-diag: telemetry vocabulary, minHeight floors (stats 64dp,
+  vis 56dp), fillViewport removal, empty-state subtitle fix, throttled
+  entries/status marks, socketAlive probe.
+
+### Build + deploy
+- versionCode 10 / versionName 5.5; SAME keystore (cert 58b8d6ff… identical
+  to v5.1–v5.4 → direct upgrade over the installed diag build, no
+  uninstall). All structural checks pass.
+- Bytecode-verified: enforceLayout/clampSection/forceExplicitLayout/
+  scheduleLayoutGuard defined + invoked; old 3-stage strings gone;
+  buildStatsCard height = -2 (WRAP); build-time match_parent→wrap guard
+  present; new repair strings present.
+- Deployed: public/downloads/mylove.apk (?v=10), backup
+  download/mylove-v5.5.apk; v5.4-diag APK kept as historical record.
+282abf3c1f62e459d4f129c61c21ad96  public/downloads/mylove.apk

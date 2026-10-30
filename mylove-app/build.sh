@@ -24,7 +24,7 @@ echo "── [2/9] aapt2 link (manifest + resources → base.apk + R.java)"
   -I "$AJ" \
   --java "$OUT/gen" \
   --min-sdk-version 24 --target-sdk-version 33 \
-  --version-code 9 --version-name "5.4" \
+  --version-code 10 --version-name "5.5" \
   "$OUT/res.zip"
 
 echo "── [3/9] ECJ compile Java sources (source/target 1.8)"
