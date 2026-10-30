@@ -68,6 +68,11 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private View visitorsDot;
     // feed
     private LinearLayout cardList;
+
+    // v5.3 — diagnostics
+    private TextView diagChip;                      // amber "!" in the header → report viewer
+    private final StringBuilder uiFailures = new StringBuilder(); // which UI sections failed to build
+    private boolean renderedOnce = false;
     // v5.1: feed render cap — never build more than FEED_PAGE cards in one pass
     // (hundreds of entries would freeze the main thread → ANR → silent kill on
     // aggressive ROMs). "SHOW ALL" expands on demand.
@@ -162,46 +167,100 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 
-        // ═══ Floating header (directly on canvas — no block background) ═══
-        column.addView(buildHeader());
-
-        // ═══ Stats card ═══
-        column.addView(buildStatsCard());
-
-        // ═══ Visitors card ═══
-        column.addView(buildVisitorsCard());
-
-        // ═══ Feed ═══
-        feedScroll = new ScrollView(this);
-        feedScroll.setFillViewport(true);
-        feedScroll.setVerticalScrollBarEnabled(false);
-        cardList = new LinearLayout(this);
-        cardList.setOrientation(LinearLayout.VERTICAL);
-        cardList.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 112));
-        feedScroll.addView(cardList);
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        feedScroll.setLayoutParams(flp);
-        column.addView(feedScroll);
+        // v5.3: every section builds inside its own guard. A failing section
+        // is skipped + noted — it can no longer take the whole premium UI
+        // down with it (the all-or-nothing build is what produced the
+        // all-white middle screen). Whatever builds, shows.
+        uiFailures.setLength(0);
+        section(column, "header", this::buildHeader);
+        section(column, "stats", this::buildStatsCard);
+        section(column, "visitors", this::buildVisitorsCard);
+        addFeedSection(column);
 
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // ═══ In-app toast overlay (top-right, inverted black) ═══
-        toastBox = new LinearLayout(this);
-        toastBox.setOrientation(LinearLayout.VERTICAL);
-        toastBox.setGravity(Gravity.END);
-        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        tlp.rightMargin = Ui.dp(this, 16);
-        tlp.topMargin = Ui.dp(this, 64);
-        toastBox.setLayoutParams(tlp);
-        root.addView(toastBox);
-
-        // ═══ Floating bottom pill navigation (signature element) ═══
-        root.addView(buildBottomNav());
+        addToastSection(root);
+        addBottomNavSection(root);
 
         setContentView(root);
+        CrashGuard.mark("ui-build: " + (uiFailures.length() == 0
+                ? "all sections ok" : "FAILED → " + uiFailures.toString().trim()));
+    }
+
+    /** Build + add one guarded section (v5.3). */
+    private interface SectionBuilder { View build(); }
+
+    private void section(LinearLayout column, String name, SectionBuilder b) {
+        try {
+            View v = b.build();
+            if (v != null) column.addView(v);
+        } catch (Throwable t) {
+            CrashGuard.note("ui-section-" + name, t);
+            uiFailures.append(name).append(' ');
+        }
+    }
+
+    private void addFeedSection(LinearLayout column) {
+        try {
+            feedScroll = new ScrollView(this);
+            feedScroll.setFillViewport(true);
+            feedScroll.setVerticalScrollBarEnabled(false);
+            cardList = new LinearLayout(this);
+            cardList.setOrientation(LinearLayout.VERTICAL);
+            cardList.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 112));
+            feedScroll.addView(cardList);
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            feedScroll.setLayoutParams(flp);
+            column.addView(feedScroll);
+        } catch (Throwable t) {
+            CrashGuard.note("ui-section-feed", t);
+            uiFailures.append("feed ");
+        }
+        if (cardList == null) {
+            // feed section failed — plain fallback so the middle still has a
+            // render target and can never be a dead white area
+            try {
+                feedScroll = new ScrollView(this);
+                cardList = new LinearLayout(this);
+                cardList.setOrientation(LinearLayout.VERTICAL);
+                feedScroll.addView(cardList);
+                LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+                feedScroll.setLayoutParams(flp);
+                column.addView(feedScroll);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private void addToastSection(FrameLayout root) {
+        try {
+            // ═══ In-app toast overlay (top-right, inverted black) ═══
+            toastBox = new LinearLayout(this);
+            toastBox.setOrientation(LinearLayout.VERTICAL);
+            toastBox.setGravity(Gravity.END);
+            FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            tlp.rightMargin = Ui.dp(this, 16);
+            tlp.topMargin = Ui.dp(this, 64);
+            toastBox.setLayoutParams(tlp);
+            root.addView(toastBox);
+        } catch (Throwable t) {
+            CrashGuard.note("ui-section-toast", t);
+            uiFailures.append("toast ");
+        }
+    }
+
+    private void addBottomNavSection(FrameLayout root) {
+        try {
+            // ═══ Floating bottom pill navigation (signature element) ═══
+            root.addView(buildBottomNav());
+        } catch (Throwable t) {
+            CrashGuard.note("ui-section-nav", t);
+            uiFailures.append("nav ");
+        }
     }
 
     private View buildHeader() {
@@ -258,6 +317,31 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         statusPillInner.addView(statusPillText, spl);
         row1.addView(statusPillInner, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // v5.3 — diagnostics chip: amber "!" next to the LIVE pill, visible
+        // ONLY when a report exists. The header always renders, so the report
+        // is reachable even when the feed itself is the broken part.
+        try {
+            diagChip = Ui.text(c, "!", 11, Ui.AMBER, true);
+            diagChip.setGravity(Gravity.CENTER);
+            GradientDrawable dcbg = new GradientDrawable();
+            dcbg.setShape(GradientDrawable.OVAL);
+            dcbg.setColor(0x00000000);
+            dcbg.setStroke(Math.max(1, Ui.dp(c, 0.9f)), Ui.withAlpha(Ui.AMBER, 0.45f));
+            diagChip.setBackground(dcbg);
+            LinearLayout.LayoutParams dclp = new LinearLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20));
+            dclp.leftMargin = Ui.dp(c, 8);
+            diagChip.setLayoutParams(dclp);
+            diagChip.setVisibility(View.GONE);
+            diagChip.setContentDescription("View issue report");
+            diagChip.setOnClickListener(v -> {
+                Haptics.click();
+                showCrashReportDialog();
+            });
+            row1.addView(diagChip, dclp);
+        } catch (Throwable t) {
+            CrashGuard.note("ui-diag-chip", t);
+        }
         header.addView(row1);
 
         // Row 2 — stock pill · sound pill · connection quality
@@ -606,6 +690,20 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         } catch (Throwable t) {
             CrashGuard.note("render-feed", t);
         }
+        if (!renderedOnce) {
+            // v5.3 gold breadcrumb — narrates the exact state after the first
+            // render: how many entries existed and whether the feed actually
+            // got visible children. Makes any blank-screen report one-shot
+            // diagnosable.
+            renderedOnce = true;
+            try {
+                CrashGuard.mark("first-render: entries="
+                        + (app == null ? "?" : app.snapshotEntries().size())
+                        + " feedChildren=" + (cardList == null ? "?" : cardList.getChildCount())
+                        + (uiFailures.length() > 0 ? " uiFailed=" + uiFailures.toString().trim() : ""));
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private void renderHeader() {
@@ -680,6 +778,15 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             visitorsCount.setTextColor(vc > 0 ? Ui.INK : Ui.INK_FAINT);
             visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : 0xFFC7C7CC);
         }
+        // v5.3 — keep the header diagnostics chip in sync (visible ⇔ a
+        // report exists, incl. failures from this very session)
+        if (diagChip != null) {
+            try {
+                diagChip.setVisibility(CrashGuard.hasReport(this) || uiFailures.length() > 0
+                        ? View.VISIBLE : View.GONE);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private String soundLabel(int level) {
@@ -713,16 +820,43 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 cardList.addView(emptyState);
             } else {
                 int shown = Math.min(entries.size(), feedLimit);
+                int failed = 0;
                 for (int i = 0; i < shown; i++) {
                     AppState.Entry e = entries.get(i);
-                    CardItemView v = new CardItemView(this, app, this);
-                    v.setTag(e.sessionId);
-                    v.bind(e);
-                    cardViews.put(e.sessionId, v);
-                    cardList.addView(v);
+                    // v5.3: per-card guard — one bad card can no longer abort
+                    // the whole feed render (which left a fully blank middle)
+                    try {
+                        CardItemView v = new CardItemView(this, app, this);
+                        v.setTag(e.sessionId);
+                        v.bind(e);
+                        cardViews.put(e.sessionId, v);
+                        cardList.addView(v);
+                    } catch (Throwable t) {
+                        failed++;
+                        CrashGuard.note("card-build", t);
+                    }
                 }
                 if (entries.size() > shown) {
-                    cardList.addView(buildShowAllRow(entries.size()));
+                    try {
+                        cardList.addView(buildShowAllRow(entries.size()));
+                    } catch (Throwable t) {
+                        CrashGuard.note("showall-row", t);
+                    }
+                }
+                if (failed > 0) {
+                    CrashGuard.mark("feed-render: " + failed + "/" + shown + " cards failed");
+                    try {
+                        cardList.addView(buildDiagRow(failed + " CARD" + (failed > 1 ? "S" : "")
+                                + " COULD NOT RENDER — TAP FOR REPORT"));
+                    } catch (Throwable ignored) {
+                    }
+                }
+                // v5.3 never-blank guarantee: if nothing at all ended up in
+                // the feed, show the empty state instead of dead white space
+                if (cardList.getChildCount() == 0) {
+                    CrashGuard.mark("feed-render: EMPTY after render (entries=" + entries.size() + ")");
+                    ensureEmptyState();
+                    cardList.addView(emptyState);
                 }
             }
         } else {
@@ -733,6 +867,37 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 if (emptyState.getParent() != cardList) cardList.addView(emptyState);
             }
         }
+        // v5.3: banner refresh on every full/incremental pass (idempotent —
+        // guarded by parent != null inside)
+        try {
+            maybeShowCrashBanner();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** v5.3 — visible amber row for render failures; opens the report. */
+    private View buildDiagRow(String label) {
+        Context c = this;
+        TextView row = Ui.text(c, label, 10.5f, Ui.AMBER, true);
+        row.setAllCaps(true);
+        row.setLetterSpacing(0.06f);
+        row.setGravity(Gravity.CENTER);
+        row.setMinHeight(Ui.dp(c, 40));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.withAlpha(Ui.AMBER, 0.08f));
+        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.withAlpha(Ui.AMBER, 0.35f));
+        row.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 40));
+        lp.bottomMargin = Ui.dp(c, 12);
+        row.setLayoutParams(lp);
+        row.setOnClickListener(v -> {
+            Haptics.click();
+            showCrashReportDialog();
+        });
+        Ui.press(row);
+        return row;
     }
 
     // ── v5.1: scalability + diagnostics helpers ─────────────────────────────
@@ -850,6 +1015,31 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         });
         root.addView(reconnect, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, edp(46)));
+
+        // v5.3 — the emergency UI explains itself: one tap to the full report
+        TextView viewReport = new TextView(this);
+        viewReport.setText("VIEW ISSUE REPORT");
+        viewReport.setAllCaps(true);
+        viewReport.setGravity(Gravity.CENTER);
+        viewReport.setMinHeight(edp(40));
+        viewReport.setPadding(edp(20), 0, edp(20), 0);
+        viewReport.setTextSize(11);
+        viewReport.setTextColor(0xFF8E8E93);
+        GradientDrawable vrb = new GradientDrawable();
+        vrb.setColor(0x00000000);
+        vrb.setCornerRadius(edp(20));
+        vrb.setStroke(Math.max(1, edp(1)), 0xFFE3E3E8);
+        viewReport.setBackground(vrb);
+        viewReport.setOnClickListener(v -> {
+            try {
+                showCrashReportDialog();
+            } catch (Throwable ignored) {
+            }
+        });
+        LinearLayout.LayoutParams vrlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, edp(40));
+        vrlp.topMargin = edp(10);
+        root.addView(viewReport, vrlp);
 
         setContentView(root);
     }
@@ -987,7 +1177,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     public void onEntriesChanged(String sessionId) {
         runOnUiThread(() -> {
             try {
-                if (sessionId == null) {
+                if (sessionId == null || cardList == null) {
                     scheduleFullRebuild();
                 } else {
                     CardItemView v = cardViews.get(sessionId);

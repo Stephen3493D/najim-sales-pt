@@ -344,6 +344,7 @@ public final class Ui {
 
         @Override protected void onDraw(Canvas canvas) {
             float scale = Math.min(getWidth(), getHeight()) / 24f;
+            if (scale <= 0f) return; // v5.3: zero-size view — nothing to draw (avoids Infinity stroke width)
             paint.setStrokeWidth(dp(getContext(), strokeDp) / scale);
             paint.setColor(color);
             canvas.save();

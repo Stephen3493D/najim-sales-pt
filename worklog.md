@@ -3351,3 +3351,51 @@ all sit on PLAIN GradientDrawable backgrounds — safe, verified at source level
 - Deployed: public/downloads/mylove.apk, download page ?v=7 (v5.2 label),
   backup download/mylove-v5.2.apk, pushed → Render auto-deploy.
 079f9dab426bae30cea7ac4cc33b08762c15274e8ff7931010b2d5f25b69e099  public/downloads/mylove.apk
+
+## v5.3 — blank white middle screen fixed (fail-soft UI + self-diagnosing)
+
+### Symptom (user, v5.2 on SM-S918B · Android 16)
+App opens (crash fixed), top + bottom areas render, but the entire middle
+content area (stats card, live visitors card, card feed) is blank white.
+
+### Analysis
+v5.2 was the FIRST build ever to get past the old line-271 cast — everything
+after it in buildUi() had never executed on a real device. The all-or-nothing
+buildUi design meant ANY section failure silently swapped the whole premium UI
+for the plain emergency UI (whose feed also renders empty) — producing exactly
+the user's symptom: visible top/bottom, blank middle, no visitors card
+(a section that renders even with zero data). Static audit of every line found
+no deterministic throw, so the fix makes the failure structurally impossible
+to hide instead of guessing at a device-specific cause.
+
+### v5.3 changes (UI robustness only — design, flows, protocol unchanged)
+LAYER 1 — FAIL-SOFT BUILD (a section can never kill the page again):
+- buildUi: header / stats / visitors / feed / toast / bottom-nav each built
+  inside its own guard. Failures are skipped + noted; everything else shows.
+- Feed section gets a plain-API fallback if the premium feed fails to build.
+LAYER 2 — NEVER-BLANK FEED:
+- renderFeed: per-card try/catch (one bad card can't abort the render loop).
+- Zero children after a full render → empty state force-added.
+- Card build failures → visible amber "N CARDS COULD NOT RENDER — TAP FOR
+  REPORT" row in the feed.
+LAYER 3 — ALWAYS-REACHABLE DIAGNOSTICS:
+- Amber "!" chip in the HEADER (always-rendering area) whenever any report
+  exists → opens the report viewer. Diagnostics no longer depend on the feed.
+- Emergency UI gets a VIEW ISSUE REPORT button.
+LAYER 4 — BREADCRUMBS (CrashGuard.mark):
+- "ui-build: all sections ok / FAILED → <list>", "first-render: entries=N
+  feedChildren=M uiFailed=…", "feed-render: X/Y cards failed" — the next
+  report narrates exactly what happened at every key moment.
+LAYER 5 — micro-hardenings:
+- IconView.onDraw zero-size guard (no Infinity stroke width).
+- onEntriesChanged incremental path guarded when cardList is null.
+
+### Build + deploy
+- versionCode 8 / versionName 5.3; SAME keystore (cert 58b8d6ff… identical to
+  v5.1/v5.2 → direct upgrade, no uninstall). All structural checks pass.
+- Bytecode-verified: 3 section() invocations + 3 guarded adders in buildUi,
+  CrashGuard.mark calls in buildUi/renderAll/renderFeed, per-card guards,
+  buildDiagRow, never-blank mark, diagChip sync in renderHeader, lambda
+  cardList null-guard in onEntriesChanged, VIEW ISSUE REPORT in emergency UI.
+- Deployed: public/downloads/mylove.apk (?v=8), backup download/mylove-v5.3.apk.
+57f35e2ffe1405f686c775f1aaea087b408af7401f46d1e6a7e7e1742da92d0c  public/downloads/mylove.apk

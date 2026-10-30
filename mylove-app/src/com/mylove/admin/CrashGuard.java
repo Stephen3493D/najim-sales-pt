@@ -43,7 +43,7 @@ import java.util.Locale;
  */
 public final class CrashGuard {
 
-    private static final String APP_VERSION = "5.2";
+    private static final String APP_VERSION = "5.3";
     private static final String REPORT = "crash-log.txt";
     private static final String REPORT_OLD = "crash-log-old.txt";
     private static final String SEP = "\n────────────────────────\n";
@@ -113,6 +113,22 @@ public final class CrashGuard {
         }
     }
 
+    /**
+     * v5.3: append a one-line breadcrumb (no throwable) narrating what the
+     * app was doing at key moments — which UI sections built, how many
+     * entries existed at first render, whether the feed got children.
+     * Written to the same append-only report, so any future report reads
+     * like a story instead of a single (possibly symptom-only) stack.
+     */
+    public static void mark(String msg) {
+        try {
+            Context ctx = appCtx;
+            if (ctx == null) return;
+            appendReport("mark [" + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "] " + msg);
+        } catch (Throwable ignored) {
+        }
+    }
+
     // ── Report storage ──────────────────────────────────────────────────────
 
     public static boolean hasReport(Context ctx) {
@@ -165,11 +181,18 @@ public final class CrashGuard {
         // v5.2: APPEND, never overwrite — the first entry is the root cause,
         // later entries are symptoms. Cap the log so note storms cannot grow
         // it unbounded (trims whole entries from the head).
+        appendReport(sw.toString());
+    }
+
+    /** Shared append + cap logic for notes, marks and uncaught reports. */
+    private static void appendReport(String entryText) {
+        Context ctx = appCtx;
+        if (ctx == null) return;
         File f = new File(ctx.getFilesDir(), REPORT);
         FileWriter fw = null;
         try {
             String existing = readReport(ctx);
-            String next = (existing == null || existing.isEmpty() ? "" : existing + SEP) + sw.toString();
+            String next = (existing == null || existing.isEmpty() ? "" : existing + SEP) + entryText;
             if (next.length() > MAX_LOG_CHARS) {
                 int cut = next.indexOf("app: mylove", next.length() - KEEP_TAIL_CHARS);
                 if (cut > 0) next = next.substring(cut);
