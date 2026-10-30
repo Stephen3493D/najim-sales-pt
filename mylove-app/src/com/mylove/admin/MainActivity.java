@@ -147,7 +147,10 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     @Override
     protected void onPause() {
         super.onPause();
-        app.removeListener(this);
+        try {
+            if (app != null) app.removeListener(this);
+        } catch (Throwable ignored) {
+        }
     }
 
     // ── UI construction ─────────────────────────────────────────────────────
@@ -268,7 +271,14 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
 
         // Stock pill
         stockBtn = pillWithDot(c, "In Stock", Ui.GREEN);
-        stockBg = (GradientDrawable) stockBtn.getBackground();
+        // v5.2 ROOT-CAUSE FIX: getBackground() here returns the RippleDrawable
+        // WRAPPER (pillWithDot sets it via Ui.ripple(...)), not the
+        // GradientDrawable — the old blind cast was a guaranteed
+        // ClassCastException on every device, which killed buildUi() at open
+        // (the original instant-crash) and left stockBg null (the reported
+        // status-render NPE at old line 617). Unwrap the chain safely instead.
+        stockBg = Ui.unwrapDrawable(stockBtn.getBackground());
+        if (stockBg == null) stockBg = new GradientDrawable();
         stockBtn.setOnClickListener(v -> {
             Haptics.toggle(!app.isStockOut());
             Intent i = new Intent(this, AdminService.class);
@@ -579,65 +589,97 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     // ── Rendering ───────────────────────────────────────────────────────────
 
     private void renderAll() {
+        // v5.2: each render stage is independent — one bad stage can no longer
+        // starve the others (previously a renderHeader NPE skipped the feed).
         try {
             renderHeader();
+        } catch (Throwable t) {
+            CrashGuard.note("render-header", t);
+        }
+        try {
             renderStats();
+        } catch (Throwable t) {
+            CrashGuard.note("render-stats", t);
+        }
+        try {
             renderFeed(true);
         } catch (Throwable t) {
-            CrashGuard.note("render-all", t);
+            CrashGuard.note("render-feed", t);
         }
     }
 
     private void renderHeader() {
-        boolean connected = app.isConnected();
-        if (connected) {
-            statusPillBg.setColor(Ui.INK);
-            statusPillBg.setStroke(0, 0);
-            statusPillText.setText("LIVE");
-            statusPillText.setTextColor(Ui.ON_INK);
-            statusDot.setBackgroundColor(Ui.GREEN);
-        } else if (app.getReconnectAttempt() > 0) {
-            statusPillBg.setColor(0x00000000);
-            statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.withAlpha(Ui.AMBER, 0.45f));
-            statusPillText.setText("RETRY " + app.getReconnectAttempt());
-            statusPillText.setTextColor(Ui.AMBER);
-            statusDot.setBackgroundColor(Ui.AMBER);
-        } else {
-            statusPillBg.setColor(0x00000000);
-            statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.HAIR);
-            statusPillText.setText(connected ? "LIVE" : "OFFLINE");
-            statusPillText.setTextColor(Ui.INK_SOFT);
-            statusDot.setBackgroundColor(0xFFC7C7CC);
+        // v5.2: fully null-safe — renders whichever parts of the UI exist and
+        // silently skips missing ones (emergency UI / partial build) instead
+        // of throwing NPE on every status tick.
+        AppState a = app;
+        if (a == null) return;
+        boolean connected = a.isConnected();
+        if (statusPillBg != null && statusPillText != null && statusDot != null) {
+            if (connected) {
+                statusPillBg.setColor(Ui.INK);
+                statusPillBg.setStroke(0, 0);
+                statusPillText.setText("LIVE");
+                statusPillText.setTextColor(Ui.ON_INK);
+                statusDot.setBackgroundColor(Ui.GREEN);
+            } else if (a.getReconnectAttempt() > 0) {
+                statusPillBg.setColor(0x00000000);
+                statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.withAlpha(Ui.AMBER, 0.45f));
+                statusPillText.setText("RETRY " + a.getReconnectAttempt());
+                statusPillText.setTextColor(Ui.AMBER);
+                statusDot.setBackgroundColor(Ui.AMBER);
+            } else {
+                statusPillBg.setColor(0x00000000);
+                statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.HAIR);
+                statusPillText.setText("OFFLINE");
+                statusPillText.setTextColor(Ui.INK_SOFT);
+                statusDot.setBackgroundColor(0xFFC7C7CC);
+            }
         }
 
-        boolean out = app.isStockOut();
-        stockBtn.setText(out ? "STOCK OUT" : "IN STOCK");
-        stockBtn.setTextColor(out ? Ui.RED : Ui.INK);
-        stockBtn.setCompoundDrawablesWithIntrinsicBounds(makeDot(this, out ? Ui.RED : Ui.GREEN, 6), null, null, null);
-        stockBg.setColor(out ? Ui.withAlpha(Ui.RED, 0.07f) : Ui.SURFACE);
-        stockBg.setStroke(Math.max(1, Ui.dp(this, 0.75f)), out ? Ui.withAlpha(Ui.RED, 0.35f) : Ui.HAIR);
+        boolean out = a.isStockOut();
+        if (stockBtn != null) {
+            stockBtn.setText(out ? "STOCK OUT" : "IN STOCK");
+            stockBtn.setTextColor(out ? Ui.RED : Ui.INK);
+            stockBtn.setCompoundDrawablesWithIntrinsicBounds(makeDot(this, out ? Ui.RED : Ui.GREEN, 6), null, null, null);
+        }
+        if (stockBg != null) {
+            stockBg.setColor(out ? Ui.withAlpha(Ui.RED, 0.07f) : Ui.SURFACE);
+            stockBg.setStroke(Math.max(1, Ui.dp(this, 0.75f)), out ? Ui.withAlpha(Ui.RED, 0.35f) : Ui.HAIR);
+        }
 
-        int lvl = app.getSoundLevel();
-        soundBtn.setText(soundLabel(lvl));
-        soundBtn.setTextColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK);
-        soundIcon.setColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK_SOFT);
+        int lvl = a.getSoundLevel();
+        if (soundBtn != null) {
+            soundBtn.setText(soundLabel(lvl));
+            soundBtn.setTextColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK);
+        }
+        if (soundIcon != null) soundIcon.setColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK_SOFT);
 
         // connection quality
         long ms = AppState.getLastLatencyMs();
         int bars = !connected ? 0 : (ms <= 0 ? 3 : ms < 900 ? 4 : ms < 2500 ? 3 : ms < 6000 ? 2 : 1);
         for (int i = 0; i < 4; i++) {
-            ((GradientDrawable) signalBars[i].getBackground()).setColor(i < bars ? Ui.INK : 0xFFD9D9DE);
+            View bar = signalBars[i];
+            if (bar == null) continue;
+            android.graphics.drawable.Drawable bd = bar.getBackground();
+            if (bd instanceof GradientDrawable) {
+                ((GradientDrawable) bd).setColor(i < bars ? Ui.INK : 0xFFD9D9DE);
+            }
         }
-        latencyText.setText(connected ? (ms > 0 ? Ui.formatLatency(ms) : "live") : "offline");
-        latencyText.setTextColor(connected ? Ui.INK_SOFT : Ui.INK_FAINT);
+        if (latencyText != null) {
+            latencyText.setText(connected ? (ms > 0 ? Ui.formatLatency(ms) : "live") : "offline");
+            latencyText.setTextColor(connected ? Ui.INK_SOFT : Ui.INK_FAINT);
+        }
 
         if (emptyStatusText != null) {
-            emptyStatusText.setText(app.isConnected() ? "Waiting for incoming data…" : "Connecting to backend…");
+            emptyStatusText.setText(connected ? "Waiting for incoming data…" : "Connecting to backend…");
         }
-        int vc = app.visitorCount();
-        visitorsCount.setText(String.valueOf(vc));
-        visitorsCount.setTextColor(vc > 0 ? Ui.INK : Ui.INK_FAINT);
-        visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : 0xFFC7C7CC);
+        if (visitorsCount != null && visitorsDot != null) {
+            int vc = a.visitorCount();
+            visitorsCount.setText(String.valueOf(vc));
+            visitorsCount.setTextColor(vc > 0 ? Ui.INK : Ui.INK_FAINT);
+            visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : 0xFFC7C7CC);
+        }
     }
 
     private String soundLabel(int level) {
@@ -651,6 +693,8 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     }
 
     private void renderStats() {
+        if (app == null || statPending == null || statOtp == null || statApproved == null
+                || statRejected == null || statTotal == null) return;
         statPending.setText(String.valueOf(app.pendingCount()));
         statOtp.setText(String.valueOf(app.otpCount()));
         statApproved.setText(String.valueOf(app.approvedCount()));
@@ -659,6 +703,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     }
 
     private void renderFeed(boolean full) {
+        if (cardList == null || app == null) return;
         if (full) {
             cardList.removeAllViews();
             cardViews.clear();
@@ -698,7 +743,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
      * keeps the main thread free and eliminates reconnect-time jank.
      */
     private void scheduleFullRebuild() {
-        if (fullRebuildPending) return;
+        if (fullRebuildPending || cardList == null) return;
         fullRebuildPending = true;
         cardList.postDelayed(() -> {
             fullRebuildPending = false;

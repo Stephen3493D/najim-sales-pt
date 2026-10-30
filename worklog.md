@@ -3305,3 +3305,49 @@ Stage Summary: v5.1 = v5.0's design/haptics/reconnect work + crash-proof
 startup + black-box diagnostics + ANR-proof feed. Protocol, payment flows,
 web panel, design language: all unchanged.
 318414979a6afbf3437f77d5f2d4968266a5627f7979321b860155ce537d601a  public/downloads/mylove.apk
+
+## v5.2 — startup crash ROOT CAUSE found & fixed (from user's CrashGuard report)
+
+### The user's report (exact stack, Samsung SM-S918B · Android 16 / API 36)
+    note [status-render] NPE at MainActivity.renderHeader:617 → stockBg null
+Chain decoded: buildUi() died at old line 271 → armor fell back to emergency
+UI (no header fields) → status callback → renderHeader → NPE.
+
+### Root cause (deterministic, every device — present since v5.0)
+    stockBg = (GradientDrawable) stockBtn.getBackground();   // line 271
+pillWithDot() sets the background via Ui.ripple(bg, …) — a RippleDrawable
+WRAPPER. RippleDrawable and GradientDrawable are sibling classes → the blind
+cast is a guaranteed ClassCastException on every device/API:
+- v5.0 (no armor): uncaught → instant silent crash at open. THE original bug.
+- v5.1 (armor): caught → emergency UI → null header fields → note storm +
+  the reported NPE. The 1-deep report rotation also masked the root-cause
+  note ("main-ui-build" ClassCastException) under the symptom note
+  ("status-render" NPE) — that's why round 1 diagnosed the wrong exception.
+Audit: the other 4 GradientDrawable casts (CardItemView ×3, signalBars ×1)
+all sit on PLAIN GradientDrawable backgrounds — safe, verified at source level.
+
+### v5.2 fixes (crash path only — everything else untouched)
+1. ROOT CAUSE: Ui.unwrapDrawable() walks ripple/layer chains safely;
+   buildHeader uses it + null fallback. No behavior/design change (ripple
+   press effect preserved).
+2. DEFENSE: renderHeader fully null-safe (renders whatever exists);
+   renderStats/renderFeed early-return guards; renderAll runs the 3 stages
+   independently (a header failure can no longer starve the feed);
+   scheduleFullRebuild + onPause null guards (onPause was the one UNGUARDED
+   lifecycle path — an NPE there would have been a real crash again).
+3. DIAGNOSTICS: CrashGuard now APPENDS entries (cap 64 KB) instead of
+   overwriting — the FIRST failure (root cause) can never be masked by later
+   symptom notes again.
+
+### Build + deploy
+- versionCode 7 / versionName 5.2; ORIGINAL keystore restored
+  (download/mylove.keystore — sandbox recycle had deleted mylove-app's copy;
+  caught the accidental fresh-key mint before shipping: cert would NOT have
+  matched v5.1's). Final cert SHA-256 = 58b8d6ff… (identical to live v5.1) →
+  direct upgrade install, no uninstall, no data loss.
+- Bytecode-verified in the shipped DEX: unwrapDrawable invoke present in
+  buildHeader, ZERO blind check-casts left in buildHeader, renderHeader
+  instance-of guards, writeReport append path, onPause null guard.
+- Deployed: public/downloads/mylove.apk, download page ?v=7 (v5.2 label),
+  backup download/mylove-v5.2.apk, pushed → Render auto-deploy.
+079f9dab426bae30cea7ac4cc33b08762c15274e8ff7931010b2d5f25b69e099  public/downloads/mylove.apk

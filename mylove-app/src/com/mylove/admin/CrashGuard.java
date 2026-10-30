@@ -43,9 +43,12 @@ import java.util.Locale;
  */
 public final class CrashGuard {
 
-    private static final String APP_VERSION = "5.1";
+    private static final String APP_VERSION = "5.2";
     private static final String REPORT = "crash-log.txt";
     private static final String REPORT_OLD = "crash-log-old.txt";
+    private static final String SEP = "\n────────────────────────\n";
+    private static final int MAX_LOG_CHARS = 65536;   // hard cap (64 KB)
+    private static final int KEEP_TAIL_CHARS = 49152; // trim target (48 KB)
     private static final String CHANNEL_DIAG = "diag_v2";
     private static final int NOTIF_ID = 990001;
 
@@ -92,9 +95,16 @@ public final class CrashGuard {
     }
 
     /**
-     * Record a non-fatal problem (e.g. an armored code path caught something
-     * and recovered). Written to the same report file, prefixed with the tag,
+     * Record a non-fatal problem (an armored code path caught something and
+     * recovered). Written to the same report file, prefixed with the tag,
      * but does NOT notify and does NOT kill anything.
+     *
+     * v5.2: notes APPEND instead of overwriting. In v5.1 each note replaced
+     * the previous entry, so the root-cause report (main-ui-build
+     * ClassCastException) was silently rotated out by later symptom notes
+     * (status-render NPE) — exactly why the first diagnostic round showed
+     * the wrong exception. Now every entry stays in the file, oldest first,
+     * so the FIRST failure is always visible at the top of the report.
      */
     public static void note(String tag, Throwable t) {
         try {
@@ -152,25 +162,21 @@ public final class CrashGuard {
         if (t != null) t.printStackTrace(pw);
         pw.flush();
 
+        // v5.2: APPEND, never overwrite — the first entry is the root cause,
+        // later entries are symptoms. Cap the log so note storms cannot grow
+        // it unbounded (trims whole entries from the head).
         File f = new File(ctx.getFilesDir(), REPORT);
-        try {
-            if (f.exists()) {
-                File old = new File(ctx.getFilesDir(), REPORT_OLD);
-                try {
-                    old.delete();
-                } catch (Throwable ignored) {
-                }
-                try {
-                    f.renameTo(old);
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
         FileWriter fw = null;
         try {
+            String existing = readReport(ctx);
+            String next = (existing == null || existing.isEmpty() ? "" : existing + SEP) + sw.toString();
+            if (next.length() > MAX_LOG_CHARS) {
+                int cut = next.indexOf("app: mylove", next.length() - KEEP_TAIL_CHARS);
+                if (cut > 0) next = next.substring(cut);
+                else next = next.substring(next.length() - KEEP_TAIL_CHARS);
+            }
             fw = new FileWriter(f, false);
-            fw.write(sw.toString());
+            fw.write(next);
             fw.close();
         } catch (Throwable ignored) {
             try {

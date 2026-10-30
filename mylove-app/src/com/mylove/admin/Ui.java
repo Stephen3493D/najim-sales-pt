@@ -163,6 +163,28 @@ public final class Ui {
     }
 
     /**
+     * v5.2 — safely extract the GradientDrawable behind a view background that
+     * may be wrapped in a ripple/layer drawable. A blind cast of
+     * getBackground() to GradientDrawable throws ClassCastException whenever
+     * the background was set through ripple(...) — exactly the bug that made
+     * the app crash at open since v5.0. This walks the wrapper chain instead
+     * and returns null when no GradientDrawable is found (callers null-check).
+     */
+    public static GradientDrawable unwrapDrawable(android.graphics.drawable.Drawable d) {
+        for (int i = 0; d != null && i < 8; i++) {
+            if (d instanceof GradientDrawable) return (GradientDrawable) d;
+            if (d instanceof android.graphics.drawable.RippleDrawable) {
+                d = ((android.graphics.drawable.RippleDrawable) d).getDrawable(0);
+            } else if (d instanceof android.graphics.drawable.LayerDrawable) {
+                d = ((android.graphics.drawable.LayerDrawable) d).getDrawable(0);
+            } else {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Premium press feedback: subtle scale-down while touched. Pair with a
      * ripple background and a Haptics call on the click listener.
      */
