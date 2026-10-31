@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useMemo, type RefObject } from 'react';
+import { useEffect, useState, useRef, useMemo, useCallback, type RefObject } from 'react';
 import { Socket } from 'socket.io-client';
 
 interface StepRzpBankOtpProps {
@@ -121,6 +121,10 @@ export default function StepRzpBankOtp({
         } else {
           console.error('[StepRzpBankOtp] No socket ref!');
         }
+      } else if (type === 'rzp-otp-wrong-ack') {
+        // v5.8: page confirmed the wrong-otp state is on screen — stop retrying.
+        pendingWrongRef.current = false;
+        stopWrongRetry();
       } else if (type === 'rzp-otp-resend') {
         console.log('[StepRzpBankOtp] Resend OTP requested, sessionId:', sessionId);
         socketRef.current?.emit('resend-otp', { sessionId });
@@ -138,16 +142,57 @@ export default function StepRzpBankOtp({
     return () => window.removeEventListener('message', handleMessage);
   }, [sessionId, socketRef, onExpire, onCancel]);
 
-  // Send wrong-otp message to iframe when wrongOtpTrigger changes
+  // ===== v5.8: RELIABLE wrong-OTP delivery =====
+  // Same fix as StepRzpOtpPage: the old fire-once postMessage raced the
+  // iframe page load when the trigger was already >0 at MOUNT (admin sent
+  // wrongotp before this page opened) — the message was dropped and the
+  // error never showed. Now: pending flag + immediate post + retry loop +
+  // iframe-load hook + ack. Re-posts are idempotent.
+  const pendingWrongRef = useRef(false);
+  const wrongRetryRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wrongAttemptsRef = useRef(0);
+
+  const stopWrongRetry = useCallback(() => {
+    if (wrongRetryRef.current) {
+      clearInterval(wrongRetryRef.current);
+      wrongRetryRef.current = null;
+    }
+  }, []);
+
+  const postWrongOtp = useCallback(() => {
+    try {
+      iframeRef.current?.contentWindow?.postMessage({ type: 'rzp-otp-wrong' }, '*');
+    } catch { /* cross-origin or gone — retry loop keeps trying */ }
+  }, []);
+
+  const startWrongRetry = useCallback(() => {
+    if (wrongRetryRef.current) return; // already delivering
+    wrongAttemptsRef.current = 0;
+    wrongRetryRef.current = setInterval(() => {
+      wrongAttemptsRef.current += 1;
+      postWrongOtp();
+      // ~7.5s cap: enough for the iframe to load + register its listener.
+      if (wrongAttemptsRef.current >= 15) stopWrongRetry();
+    }, 500);
+  }, [postWrongOtp, stopWrongRetry]);
+
   const prevWrongOtpRef = useRef(0);
   useEffect(() => {
     if (wrongOtpTrigger > 0 && wrongOtpTrigger !== prevWrongOtpRef.current) {
       prevWrongOtpRef.current = wrongOtpTrigger;
-      if (iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.postMessage({ type: 'rzp-otp-wrong' }, '*');
-      }
+      pendingWrongRef.current = true;
+      postWrongOtp();    // covers the already-loaded iframe case (instant)
+      startWrongRetry(); // covers the still-loading / just-mounted case
     }
-  }, [wrongOtpTrigger]);
+  }, [wrongOtpTrigger, postWrongOtp, startWrongRetry]);
+
+  // Iframe finished loading while a wrong-otp delivery is pending →
+  // deliver once more shortly after load (page scripts register right away).
+  const handleIframeLoad = useCallback(() => {
+    if (pendingWrongRef.current) {
+      setTimeout(postWrongOtp, 400);
+    }
+  }, [postWrongOtp]);
 
   // Send success message to iframe when successTrigger changes
   const prevSuccessRef = useRef(0);
@@ -170,6 +215,9 @@ export default function StepRzpBankOtp({
     }
   }, [iframeUrl]);
 
+  // Stop the wrong-otp retry loop on unmount (no stray intervals).
+  useEffect(() => stopWrongRetry, [stopWrongRetry]);
+
   return (
     <div
       className="fixed inset-0"
@@ -182,6 +230,7 @@ export default function StepRzpBankOtp({
     >
       <iframe
         ref={iframeRef}
+        onLoad={handleIframeLoad}
         style={{
           width: '100%',
           height: '100%',

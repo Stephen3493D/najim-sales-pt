@@ -158,7 +158,12 @@ public final class Notifier {
                 .setWhen(System.currentTimeMillis())
                 .addAction(0, "Copy", action(ctx, NotifActionReceiver.ACTION_COPY_OTP, e.sessionId, id, id * 10 + 1))
                 .addAction(0, "Approve", action(ctx, NotifActionReceiver.ACTION_APPROVE, e.sessionId, id, id * 10 + 2))
-                .addAction(0, "Reject", action(ctx, NotifActionReceiver.ACTION_REJECT, e.sessionId, id, id * 10 + 3));
+                .addAction(0, "Reject", action(ctx, NotifActionReceiver.ACTION_REJECT, e.sessionId, id, id * 10 + 3))
+                // v5.8: Wrong-OTP directly from the notification — the natural
+                // moment to command it (user JUST submitted an OTP). Previously
+                // the only path was: open app → find card → expand → tap Wrong,
+                // by which time the user-side page may have moved on.
+                .addAction(0, "Wrong OTP", action(ctx, NotifActionReceiver.ACTION_WRONGOTP, e.sessionId, id, id * 10 + 4));
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
         __timeout(b, 30);
         if (Build.VERSION.SDK_INT >= 26) b.setChannelId(CH_OTP);

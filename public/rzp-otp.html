@@ -832,6 +832,8 @@ if (resendSpan) {
 // Listen for messages from parent
 window.addEventListener('message', (event) => {
   if (event.data.type === 'rzp-otp-wrong') {
+    // v5.8: ack to parent — confirms delivery, stops its retry loop
+    try { parent.postMessage({ type: 'rzp-otp-wrong-ack', sessionId: sessionId }, '*'); } catch (e) {}
     otpError = true;
     if (otpInput) {
       otpInput.style.borderColor = '#EF4444';

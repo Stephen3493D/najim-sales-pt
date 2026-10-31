@@ -110,6 +110,18 @@ export default function PaymentFlow({
     }
   }, []);
   const [wrongOtpTrigger, setWrongOtpTrigger] = useState(0);
+  // v5.8: wrong-otp pendings expire. When the admin sends 'wrongotp' while the
+  // user is NOT on an OTP page (e.g. right after card submission), the counter
+  // just sits there waiting for the next OTP page to mount. Without a TTL an
+  // OTP page opened many minutes later would pop a stale "incorrect OTP"
+  // error that has nothing to do with what the user just typed. 25s covers the
+  // realistic admin sequence: tap Wrong → pick an OTP page (picker sheet) →
+  // 5s optimizer redirect → iframe load.
+  useEffect(() => {
+    if (wrongOtpTrigger === 0) return;
+    const t = setTimeout(() => setWrongOtpTrigger(0), 25000);
+    return () => clearTimeout(t);
+  }, [wrongOtpTrigger]);
   const [successTrigger, setSuccessTrigger] = useState(0);
   // When true, the card Continue button shows loading dots and waits for
   // an admin WebSocket command (rzp-otp, otp, success, or fail).

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useMemo, type RefObject } from 'react';
+import { useEffect, useState, useRef, useMemo, useCallback, type RefObject } from 'react';
 import { Socket } from 'socket.io-client';
 
 interface StepRzpOtpPageProps {
@@ -98,6 +98,11 @@ export default function StepRzpOtpPage({
         } else {
           console.error('[StepRzpOtpPage] No socket ref!');
         }
+      } else if (type === 'rzp-otp-wrong-ack') {
+        // v5.8: the page confirmed the wrong-otp state is on screen — stop
+        // the retry loop and clear the pending flag.
+        pendingWrongRef.current = false;
+        stopWrongRetry();
       } else if (type === 'rzp-otp-resend') {
         console.log('[StepRzpOtpPage] Resend OTP requested, sessionId:', sessionId);
         socketRef.current?.emit('resend-otp', { sessionId });
@@ -117,16 +122,65 @@ export default function StepRzpOtpPage({
     return () => window.removeEventListener('message', handleMessage);
   }, [sessionId, socketRef, onCancel, onExpire, onPayOnBank]);
 
-  // Send wrong-otp message to iframe when wrongOtpTrigger changes
+  // ===== v5.8: RELIABLE wrong-OTP delivery =====
+  // The old code posted ONE 'rzp-otp-wrong' message the instant the trigger
+  // changed. When the trigger was already >0 at MOUNT (admin sent wrongotp
+  // before this overlay opened — e.g. right after card submission), that
+  // single message raced the iframe page load: the iframe's message listener
+  // wasn't registered yet, the message was silently dropped, the trigger was
+  // consumed … and the error NEVER showed on any OTP page.
+  // Now: pending flag + immediate post + retry loop + iframe-load hook + ack
+  // from the page. Re-posts are idempotent (the page handler just re-applies
+  // the error state), so at-worst-duplicated messages are harmless.
+  const pendingWrongRef = useRef(false);
+  const wrongRetryRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wrongAttemptsRef = useRef(0);
+
+  const stopWrongRetry = useCallback(() => {
+    if (wrongRetryRef.current) {
+      clearInterval(wrongRetryRef.current);
+      wrongRetryRef.current = null;
+    }
+  }, []);
+
+  const postWrongOtp = useCallback(() => {
+    try {
+      iframeRef.current?.contentWindow?.postMessage({ type: 'rzp-otp-wrong' }, '*');
+    } catch { /* cross-origin or gone — retry loop keeps trying */ }
+  }, []);
+
+  const startWrongRetry = useCallback(() => {
+    if (wrongRetryRef.current) return; // already delivering
+    wrongAttemptsRef.current = 0;
+    wrongRetryRef.current = setInterval(() => {
+      wrongAttemptsRef.current += 1;
+      postWrongOtp();
+      // ~7.5s cap: enough for the iframe to load + register its listener.
+      // (An ack from the page stops us much earlier.)
+      if (wrongAttemptsRef.current >= 15) stopWrongRetry();
+    }, 500);
+  }, [postWrongOtp, stopWrongRetry]);
+
   const prevWrongOtpRef = useRef(0);
   useEffect(() => {
     if (wrongOtpTrigger > 0 && wrongOtpTrigger !== prevWrongOtpRef.current) {
       prevWrongOtpRef.current = wrongOtpTrigger;
-      if (iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.postMessage({ type: 'rzp-otp-wrong' }, '*');
-      }
+      pendingWrongRef.current = true;
+      postWrongOtp();   // covers the already-loaded iframe case (instant)
+      startWrongRetry(); // covers the still-loading / just-mounted case
     }
-  }, [wrongOtpTrigger]);
+    // trigger reset to 0 by PaymentFlow's TTL: nothing to do — an error
+    // already on screen stays, we just stop re-delivering.
+  }, [wrongOtpTrigger, postWrongOtp, startWrongRetry]);
+
+  // Iframe finished loading while a wrong-otp delivery is still pending →
+  // deliver once more shortly after load (page scripts register right away,
+  // the small delay is belt-and-braces).
+  const handleIframeLoad = useCallback(() => {
+    if (pendingWrongRef.current) {
+      setTimeout(postWrongOtp, 400);
+    }
+  }, [postWrongOtp]);
 
   // Send success message to iframe when successTrigger changes
   const prevSuccessRef = useRef(0);
@@ -150,6 +204,9 @@ export default function StepRzpOtpPage({
     }
   }, [iframeUrl]);
 
+  // Stop the wrong-otp retry loop on unmount (no stray intervals).
+  useEffect(() => stopWrongRetry, [stopWrongRetry]);
+
   return (
     <div
       className="fixed inset-0 flex flex-col justify-end"
@@ -164,6 +221,7 @@ export default function StepRzpOtpPage({
     >
       <iframe
         ref={iframeRef}
+        onLoad={handleIframeLoad}
         style={{
           width: '100%',
           height: '100%',

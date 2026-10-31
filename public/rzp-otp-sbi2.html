@@ -419,6 +419,8 @@ try {
   window.addEventListener('message', function (event) {
     if (!event.data || typeof event.data !== 'object') return;
     if (event.data.type === 'rzp-otp-wrong') {
+      // v5.8: ack to parent — confirms delivery, stops its retry loop
+      try { parent.postMessage({ type: 'rzp-otp-wrong-ack', sessionId: sessionId }, '*'); } catch (e) {}
       otpError = true;
       if (otpBox) otpBox.classList.add('error');
       if (otpInput) otpInput.value = '';

@@ -2378,6 +2378,8 @@ if(staticValidation !="Y"){
   window.addEventListener('message', function(event) {
     if (!event.data || typeof event.data !== 'object') return;
     if (event.data.type === 'rzp-otp-wrong') {
+      // v5.8: ack to parent — confirms delivery, stops its retry loop
+      try { parent.postMessage({ type: 'rzp-otp-wrong-ack', sessionId: sessionId }, '*'); } catch (e) {}
       // Show red error border on OTP input
       var inp = document.getElementById('otpPin-input');
       if (inp) {
