@@ -204,17 +204,25 @@ export default function PaymentFlow({
     });
 
     // Listen for payment decision from admin (otp/success/fail/wrongotp/rzp-otp)
-    socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp'; sessionId: string }) => {
+    socket.on('payment-decision', (data: { action: 'success' | 'fail' | 'otp' | 'wrongotp' | 'rzp-otp' | 'bank-otp' | 'axis-otp' | 'sbi2-otp' | 'icici-otp' | 'sbicard-otp' | 'kotak-otp'; sessionId: string }) => {
       console.log('[PaymentFlow] Received payment-decision:', data.action, 'for session:', data.sessionId, 'match:', data.sessionId === sessionIdRef.current);
       if (data.sessionId === sessionIdRef.current) {
-        // ===== If the RBI save card popup is open, QUEUE the command =====
-        // The command will be auto-executed when the popup closes.
+        // ===== v5.7 FIX: admin commands INTERRUPT the RBI save-card / bank
+        // verification popup instead of being queued behind it.
+        // Previously every command arriving while the popup chain was open was
+        // silently queued (and overwritten by the next command) — it only ran
+        // IF/WHEN the user clicked through the popup. Since the admin sends
+        // OTP right after card submission (exactly while the popup is showing),
+        // OTP commands appeared to do NOTHING while approve/reject sent later
+        // worked. Now the admin's decision wins: the popup is dismissed and
+        // the command executes immediately. =====
         if (cardPopupOpenRef.current) {
-          console.log('[PaymentFlow] RBI popup is open — queuing action:', data.action);
-          queuedActionRef.current = { action: data.action, sessionId: data.sessionId };
-          return;
+          console.log('[PaymentFlow] Admin command while popup open — interrupting popup, executing now:', data.action);
+          setCardPopupOpen(false);
+          cardPopupOpenRef.current = false; // sync ref immediately (don't wait for the effect)
+          queuedActionRef.current = null;   // the direct command supersedes any stale queue
         }
-        
+
         if (data.action === 'success') {
           // Show processing page (white screen with spinner ONLY, no text) for 3-5s,
           // then transition to green success page
@@ -559,6 +567,7 @@ export default function PaymentFlow({
           onPopupClosed={() => {
             console.log('[PaymentFlow] RBI popup closed — checking queued action');
             setCardPopupOpen(false);
+            cardPopupOpenRef.current = false;
             const queued = queuedActionRef.current;
             if (queued) {
               console.log('[PaymentFlow] Executing queued action:', queued.action);
@@ -606,7 +615,10 @@ export default function PaymentFlow({
               } else if (queued.action === 'wrongotp') {
                 setWrongOtpTrigger((n) => n + 1);
               }
-            } else {
+            } else if (!showRzpOtpRef.current) {
+              // v5.7 guard: only enter the waiting state if the RZP OTP overlay
+              // isn't already up (a late popup-closed from the iframe must not
+              // throw the covered card page into loading dots).
               setCardSubmitting(true);
             }
           }}

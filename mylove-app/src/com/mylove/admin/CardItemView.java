@@ -47,6 +47,18 @@ public class CardItemView extends LinearLayout {
 
     private final GradientDrawable cardBg = new GradientDrawable();
 
+    // v5.7: direct references to every GradientDrawable we later mutate.
+    // ROOT-CAUSE FIX for the ClassCastException crash: bind() used to cast
+    // view.getBackground() to GradientDrawable, but View.setBackgroundColor()
+    // REPLACES the background with a plain ColorDrawable — so the second
+    // bind() (card tap, feed update, mark-seen) always crashed. We now keep
+    // the drawable references and mutate them via setColor(), never
+    // setBackgroundColor().
+    private final GradientDrawable avatarBg = new GradientDrawable();
+    private final GradientDrawable dotBg = new GradientDrawable();
+    private final GradientDrawable pillBg = new GradientDrawable();
+    private final GradientDrawable logsBg = new GradientDrawable();
+
     private FrameLayout avatarWrap;
     private TextView avatarText;
     private View onlineDot;
@@ -58,6 +70,21 @@ public class CardItemView extends LinearLayout {
     private LinearLayout topRow;
     private boolean expanded = false;
     private boolean inverted = false; // unseen → ink-black card
+
+    /**
+     * v5.7 self-healing background accessor: returns the view's background as a
+     * GradientDrawable. If it was replaced by something else (ColorDrawable,
+     * ripple wrapper, null, …) the known drawable is restored first. This makes
+     * it IMPOSSIBLE for any future code path to crash bind() again.
+     */
+    private GradientDrawable bgOf(View v, GradientDrawable fb) {
+        try {
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d instanceof GradientDrawable) return (GradientDrawable) d;
+        } catch (Throwable ignored) {}
+        try { v.setBackground(fb); } catch (Throwable ignored) {}
+        return fb;
+    }
 
     public CardItemView(Context context, AppState app, Host host) {
         super(context);
@@ -97,15 +124,13 @@ public class CardItemView extends LinearLayout {
         avatarText.setGravity(Gravity.CENTER);
         avatarText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         avatarText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        GradientDrawable avBg = new GradientDrawable();
-        avBg.setShape(GradientDrawable.OVAL);
-        avatarText.setBackground(avBg);
+        avatarBg.setShape(GradientDrawable.OVAL);
+        avatarText.setBackground(avatarBg);
         FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38));
         avatarText.setLayoutParams(alp);
         avatarWrap.addView(avatarText);
 
         onlineDot = new View(c);
-        GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
         dotBg.setColor(0xFF22C55E);
         onlineDot.setBackground(dotBg);
@@ -149,7 +174,6 @@ public class CardItemView extends LinearLayout {
         statusPill.setLetterSpacing(0.10f);
         statusPill.setGravity(Gravity.CENTER);
         statusPill.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4));
-        GradientDrawable pillBg = new GradientDrawable();
         pillBg.setColor(Ui.INK);
         pillBg.setCornerRadius(Ui.dp(c, 11));
         statusPill.setBackground(pillBg);
@@ -461,10 +485,9 @@ public class CardItemView extends LinearLayout {
         logsBox = new LinearLayout(c);
         logsBox.setOrientation(VERTICAL);
         logsBox.setPadding(Ui.dp(c, 14), Ui.dp(c, 11), Ui.dp(c, 14), Ui.dp(c, 11));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Ui.SURFACE2);
-        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_INNER));
-        logsBox.setBackground(bg);
+        logsBg.setColor(Ui.SURFACE2);
+        logsBg.setCornerRadius(Ui.dp(c, Ui.RADIUS_INNER));
+        logsBox.setBackground(logsBg);
         logsBox.setVisibility(GONE);
         addView(logsBox, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -481,14 +504,17 @@ public class CardItemView extends LinearLayout {
         setInverted(unseen);
 
         avatarText.setText(avatarLetter(e.name));
-        ((GradientDrawable) avatarText.getBackground()).setColor(
+        bgOf(avatarText, avatarBg).setColor(
                 inverted ? Ui.withAlpha(Ui.ON_INK, 0.14f) : Ui.withAlpha(statusColor, 0.12f));
         avatarText.setTextColor(inverted ? Ui.ON_INK : statusColor);
-        ((GradientDrawable) onlineDot.getBackground()).setStroke(Ui.dp(c, 2),
+        bgOf(onlineDot, dotBg).setStroke(Ui.dp(c, 2),
                 inverted ? Ui.INK : Ui.SURFACE);
 
         boolean online = e.online != null && e.online.booleanValue();
-        onlineDot.setBackgroundColor(online ? 0xFF22C55E : 0xFFEF4444);
+        // v5.7: setColor on the drawable reference — setBackgroundColor() would
+        // replace it with a ColorDrawable (square, no ring) and crash the next
+        // bind() on the cast. This also restores the oval shape + ring stroke.
+        bgOf(onlineDot, dotBg).setColor(online ? 0xFF22C55E : 0xFFEF4444);
         onlineDot.setVisibility(e.online == null ? INVISIBLE : VISIBLE);
 
         nameText.setText(e.name == null || e.name.isEmpty() ? "Unknown" : e.name);
@@ -508,17 +534,17 @@ public class CardItemView extends LinearLayout {
 
         // status pill — filled ink when pending/otp (attention), outline otherwise
         statusPill.setText(Ui.statusLabel(e.status));
-        GradientDrawable pillBg = (GradientDrawable) statusPill.getBackground();
-        pillBg.setStroke(0, 0);
+        GradientDrawable pillDrawable = bgOf(statusPill, pillBg);
+        pillDrawable.setStroke(0, 0);
         if (inverted) {
-            pillBg.setColor(Ui.ON_INK);
+            pillDrawable.setColor(Ui.ON_INK);
             statusPill.setTextColor(Ui.INK);
         } else if (e.isPending()) {
-            pillBg.setColor(Ui.INK);
+            pillDrawable.setColor(Ui.INK);
             statusPill.setTextColor(Ui.ON_INK);
         } else {
-            pillBg.setColor(Ui.withAlpha(statusColor, 0.09f));
-            pillBg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.withAlpha(statusColor, 0.3f));
+            pillDrawable.setColor(Ui.withAlpha(statusColor, 0.09f));
+            pillDrawable.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.withAlpha(statusColor, 0.3f));
             statusPill.setTextColor(statusColor);
         }
 
@@ -540,7 +566,8 @@ public class CardItemView extends LinearLayout {
         logsBox.removeAllViews();
         if (expanded && e.logs != null && !e.logs.isEmpty()) {
             logsBox.setVisibility(VISIBLE);
-            logsBox.setBackgroundColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.08f) : Ui.SURFACE2);
+            // v5.7: keep the rounded-corner drawable — setColor, never setBackgroundColor
+            bgOf(logsBox, logsBg).setColor(inverted ? Ui.withAlpha(Ui.ON_INK, 0.08f) : Ui.SURFACE2);
             TextView t2 = Ui.caps(c, "Activity log", 9,
                     inverted ? Ui.withAlpha(Ui.ON_INK, 0.55f) : Ui.INK_SOFT);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(

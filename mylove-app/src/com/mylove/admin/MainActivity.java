@@ -1945,8 +1945,13 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
 
             row.setOnClickListener(v -> {
                 Haptics.click();
-                app.emitDecision(page[3], sessionId);
-                app.toast(otpToastTitle(page[3]), whoFor(sessionId) + " — OTP page shown", "otp");
+                // v5.7: report the real emit result — previously this always
+                // claimed "OTP page shown" even when the socket was down and
+                // nothing was sent, which made offline failures look like the
+                // OTP command was "not working".
+                boolean ok = app.emitDecision(page[3], sessionId);
+                app.toast(otpToastTitle(page[3]),
+                        whoFor(sessionId) + (ok ? " — OTP page shown" : " — OFFLINE, not sent"), "otp");
                 Sound.otp(Sound.levelToVolume(app.getSoundLevel()));
                 d.dismiss();
             });
