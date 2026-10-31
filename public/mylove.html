@@ -101,11 +101,11 @@
     <h1>mylove</h1>
     <div class="sub">Payment Control · 24/7 Realtime</div>
 
-    <a class="download" href="/downloads/mylove.apk?v=11" download="mylove.apk">
+    <a class="download" href="/downloads/mylove.apk?v=12" download="mylove.apk">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Download App
     </a>
-    <div class="meta">Android 7.0+ · v5.6 · 560 KB · <span>Layout Root Cause Fixed + Day/Night Mode</span></div>
+    <div class="meta">Android 7.0+ · v5.7 · 560 KB · <span>OTP Commands Fixed + Tap-Crash Killed</span></div>
 
     <div class="steps">
       <h2>Install on Android</h2>
@@ -121,13 +121,13 @@
     </div>
 
     <div class="fresh">
-      <h2>v5.6 — Layout Root Cause Killed + Day/Night Mode</h2>
-      <p>Found the actual bug that blanked the middle screen since v5.0: the stats card’s hairline <b>dividers were added with wrap_content heights</b> — and a bare View measured with an <i>at-most</i> spec returns the <b>entire available height</b>. The stats strip ballooned to exactly the full space below the header, starving the visitors card and the feed to zero. v5.6 gives dividers <b>exact pixel heights</b>, so every section lays out at its designed size — no guard, no clamp, no repair flash.</p>
-      <p>Also new: a <b>moon / sun button in the header</b> switches the whole app between night black and day mode (remembered across restarts), the issue-report chip now appears <b>only for real errors</b> (healthy sessions stay silent), and the UI got a polish pass — smoother press/settle physics, entrance fades, deeper nav float, cleaner sheet scrims.</p>
-      <p class="verify">✓ Dividers: exact (II) pixel params — wrap_content const gone from the DEX</p>
-      <p class="verify">✓ Day/Night theme engine + persisted toggle (28/28 bytecode checks)</p>
-      <p class="verify">✓ Report chip only for note/uncaught entries — no more false alarms</p>
-      <p class="verify">✓ Same signing key as v5.1–v5.5 — installs as a direct upgrade</p>
+      <h2>v5.7 — OTP Commands Fixed + Card-Tap Crash Killed</h2>
+      <p><b>OTP commands now land instantly.</b> The dead zone is gone: right after a user submits their card (while their RBI “Save card?” / “Bank verification” popup is still showing), your OTP-page command used to be silently queued behind that popup — it only ran if the user clicked through, so it looked like “OTP does nothing” while approve/reject worked. Admin commands now <b>interrupt the popup and execute the moment you tap</b> — OTP page, approve, reject, wrong-OTP, all of them.</p>
+      <p><b>Tap-crash fixed for good.</b> Tapping a card’s details crashed the app with <i>ClassCastException</i> — the online-status dot’s oval background was being replaced by a flat square color, and every re-tap cast it back and died. Cards now keep proper drawable references with a self-healing background accessor, so expand/collapse, live updates and mark-seen can never crash on recoloring again. Bonus: the online dot is a proper <b>circle with its ring</b> again, and the activity-log box keeps its rounded corners.</p>
+      <p><b>Truthful toasts.</b> The OTP sheet now says “OFFLINE, not sent” when your connection is down instead of falsely claiming the page was shown.</p>
+      <p class="verify">✓ Live server test: otp / rzp-otp / bank-otp broadcast identically to success/fail</p>
+      <p class="verify">✓ Self-healing drawable accessor — no code path can crash a rebind</p>
+      <p class="verify">✓ Same signing key as v5.1–v5.6 — installs as a direct upgrade</p>
     </div>
 
     <div class="trouble">
