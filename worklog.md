@@ -3513,3 +3513,85 @@ top=1406 → still off-screen).
 - Deployed: public/downloads/mylove.apk (?v=10), backup
   download/mylove-v5.5.apk; v5.4-diag APK kept as historical record.
 282abf3c1f62e459d4f129c61c21ad96  public/downloads/mylove.apk
+
+## v5.6 — white-middle ROOT CAUSE killed + day/night mode + UI polish
+
+### Evidence round 3 (v5.5 field report, admin's device)
+    layout-audit: hdr=720x115 stats=640x1251 vis=640x0 feed=720x0 list=720x719
+    layout-repair: stats clamped to 304px (was 1251px) … FULL explicit layout forced
+    layout-audit: hdr=720x192 stats=640x249 vis=640x96 feed=720x781
+Interpretation: v5.5's LayoutGuard DID repair the layout mechanically (all
+sections non-zero at last audit) — but the first measure is still broken, the
+repair fires every single open (flash + repair marks), and the FORCED heights
+are design-wrong (hdr 192 vs natural 115, stats 249 vs designed ~138 @2.0x):
+visible but bloated/ugly. The marks then make CrashGuard.hasReport() true →
+amber "!" chip + "Issue report captured" banner on every session — the admin's
+"issue report still coming".
+
+### ROOT CAUSE (found by arithmetic + View measurement semantics)
+stats=1251 is EXACTLY colH(1386) − hdr(115) − margins(20). addDivider() added
+the stats card's hairline dividers with WRAP_CONTENT × WRAP_CONTENT params,
+discarding divider()'s explicit 26dp height. A bare android.view.View measured
+with an AT_MOST height spec returns the ENTIRE spec size (View.getDefaultSize)
+— so inside the horizontal stats card (itself measured AT_MOST by the vertical
+column) every divider measured the full remaining screen height, the card
+ballooned to exactly the available space, and every later sibling starved to
+0px with the feed pushed off-screen. Deterministic on EVERY device since v5.0
+— nobody ever saw it because v5.0 crashed at line 271 before layout, v5.1
+showed the emergency UI, and v5.2–v5.5 fought the symptoms instead.
+The 10px delta vs a naive calculation is margins accounting; the mechanism is
+proven by the exact starvation pattern (vis=0, feed=0, feed top=1418>screen).
+
+### v5.6 changes (layout root cause + theme + diagnostics UX + polish)
+1. ROOT-CAUSE FIX: addDivider now adds dividers with EXACT (II) pixel params
+   (0.75dp × 30dp, CENTER_VERTICAL gravity). Stats card measures its designed
+   height; visitors card and feed get their space NATURALLY — no clamp, no
+   forced heights, no repair, no flash. Verified in the shipped DEX: explicit
+   (II) LayoutParams ctor, zero wrap_content consts in addDivider.
+2. DAY/NIGHT THEME: Ui tokens became runtime-mutable + Ui.init/setNight/
+   applyTheme persist the choice (SharedPreferences "mylove_ui"). Night keeps
+   the design language inverted: light text on #0C0C10 canvas, and the
+   signature INVERSION elements (LIVE pill, unseen cards, OTP bar, primary
+   nav button) become WHITE surfaces with near-black content. New sun/moon
+   32dp circular toggle button at the end of the header identity row; swap =
+   fade out (130ms) → rebuild → rise+fade in (300ms, decel) + confirmation
+   toast. System bars + window background follow the theme (no cold-start
+   light flash: both activities repaint the window background in onCreate).
+   Previously hardcoded greys became theme tokens: BAR_OFF / DOT_OFF /
+   GRABBER. Emergency UI + splash fallback are theme-aware with literal
+   light values as hard fallback.
+3. "ISSUE REPORT STILL COMING" FIXED: CrashGuard.hasReport() now returns true
+   ONLY when the report contains real failures ("note [" / "uncaught ["
+   entries). Pure breadcrumb marks (audits, repair history) stay in the file
+   as context but no longer surface the amber chip or the in-feed banner on
+   healthy sessions.
+4. forceExplicitLayout (final safety net, should never fire now): DESIGN-
+   proportioned heights via clampPx (hdr 92–150dp, stats 64–130dp, vis
+   52–100dp, feed = remainder) instead of the v5.5 percentage clamps that
+   produced bloated sections; dead banner check fixed (cardList empty, not
+   the always-false post-fix feed height test).
+5. POLISH: press() settle uses DecelerateInterpolator(1.6) (physical button
+   feel); new cards rise+fade in (260ms decel); toasts slide with decel;
+   content column entrance rise+fade (300ms) on open and theme swap; bottom
+   nav elevation 9→14dp; sheets get a 0.38 scrim; stats card optical spacing
+   (16/14dp padding, 21sp numbers, 30dp dividers).
+
+### Build + deploy
+- versionCode 11 / versionName 5.6; SAME keystore (cert SHA-256 58b8d6ff…,
+  identical to v5.1–v5.5 → direct upgrade over the installed v5.5, no
+  uninstall, no data loss). All structural checks pass (arsc STORED+aligned,
+  dex 035, v1+v2+v3 signatures verified).
+- Bytecode-verified in the shipped DEX (scripts/verify-v56.py, 28/28): theme
+  engine methods + night palette hex values + prefs name + toggle/swap +
+  CrashGuard note[/uncaught[ filters + APP_VERSION 5.6 + addDivider explicit
+  (II) params with NO wrap_content const + clampPx present.
+- Deployed: public/downloads/mylove.apk (?v=11), page label "v5.6 · Layout
+  Root Cause Fixed + Day/Night Mode", backup download/mylove-v5.6.apk.
+8a2eeed70c610d5c32d0e2b61fac1024  public/downloads/mylove.apk
+
+### How to verify on the device
+- Open app: middle renders at designed proportions immediately (no flash, no
+  repair marks); stats strip compact (~69dp), header ~115px@2x, feed fills
+  the rest. The "!" chip should NOT appear on a healthy session.
+- Tap the moon button (top row, right of LIVE pill): whole app crossfades to
+  night black; kill + reopen → still night. Tap the sun → back to day.

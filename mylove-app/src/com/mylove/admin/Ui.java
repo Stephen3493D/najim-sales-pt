@@ -14,6 +14,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -43,31 +44,115 @@ public final class Ui {
     private Ui() {}
 
     // ── Color tokens ─────────────────────────────────────────────────────────
+    // v5.6: the palette is now RUNTIME-MUTABLE (day ⇄ night in-app toggle).
+    // Every view is built from these tokens, so swapping them + rebuilding the
+    // UI re-themes the whole app. Do NOT make these final again.
     // Canvas & surfaces
-    public static final int BG        = Color.parseColor("#F4F4F6"); // app canvas (light cool grey)
-    public static final int SURFACE   = Color.parseColor("#FFFFFF"); // cards
-    public static final int SURFACE2  = Color.parseColor("#F6F6F8"); // inset surfaces (log boxes, wells)
-    public static final int HAIR      = Color.parseColor("#EDEDF0"); // hairline strokes/dividers
-    public static final int INK       = Color.parseColor("#000000"); // primary text + inverted surfaces
-    public static final int ON_INK    = Color.parseColor("#FFFFFF"); // content on inverted surfaces
-    public static final int INK_SOFT  = Color.parseColor("#8E8E93"); // secondary text
-    public static final int INK_FAINT = Color.parseColor("#C7C7CC"); // tertiary text / placeholders
+    public static int BG        = Color.parseColor("#F4F4F6"); // app canvas (light cool grey)
+    public static int SURFACE   = Color.parseColor("#FFFFFF"); // cards
+    public static int SURFACE2  = Color.parseColor("#F6F6F8"); // inset surfaces (log boxes, wells)
+    public static int HAIR      = Color.parseColor("#EDEDF0"); // hairline strokes/dividers
+    public static int INK       = Color.parseColor("#000000"); // primary text + inverted surfaces
+    public static int ON_INK    = Color.parseColor("#FFFFFF"); // content on inverted surfaces
+    public static int INK_SOFT  = Color.parseColor("#8E8E93"); // secondary text
+    public static int INK_FAINT = Color.parseColor("#C7C7CC"); // tertiary text / placeholders
+    // v5.6 theme-aware replacements for the previously hardcoded greys
+    public static int BAR_OFF   = Color.parseColor("#D9D9DE"); // signal bars, off state
+    public static int DOT_OFF   = Color.parseColor("#C7C7CC"); // status dots, off state
+    public static int GRABBER   = Color.parseColor("#DDDDE3"); // sheet grabber handle
 
     // Functional micro-accents — used ONLY for status dots, semantic labels,
     // and live indicators. Never for chrome / large fills.
-    public static final int GREEN   = Color.parseColor("#1BAA4D");
-    public static final int RED     = Color.parseColor("#E5484D");
-    public static final int BLUE    = Color.parseColor("#3E63DD");
-    public static final int AMBER   = Color.parseColor("#F5A524");
-    public static final int PURPLE  = Color.parseColor("#8E4EC6");
-    public static final int TEAL    = Color.parseColor("#0E9384");
+    public static int GREEN   = Color.parseColor("#1BAA4D");
+    public static int RED     = Color.parseColor("#E5484D");
+    public static int BLUE    = Color.parseColor("#3E63DD");
+    public static int AMBER   = Color.parseColor("#F5A524");
+    public static int PURPLE  = Color.parseColor("#8E4EC6");
+    public static int TEAL    = Color.parseColor("#0E9384");
 
     // Legacy aliases (kept so untouched classes keep compiling; same values as v4).
-    public static final int TEXT      = INK;
-    public static final int TEXT_DIM  = INK_SOFT;
-    public static final int TEXT_FAINT= INK_FAINT;
-    public static final int BORDER    = HAIR;
+    public static final int TEXT      = Color.parseColor("#000000");
+    public static final int TEXT_DIM  = Color.parseColor("#8E8E93");
+    public static final int TEXT_FAINT= Color.parseColor("#C7C7CC");
+    public static final int BORDER    = Color.parseColor("#EDEDF0");
     public static final int BORDER2   = Color.parseColor("#E3E3E8");
+
+    // ── v5.6: Day / Night theme engine ─────────────────────────────────────
+    /** True while the night palette is active. Read directly where a branch
+     *  is cheaper than a token (e.g. system-bar icon flags). */
+    public static boolean NIGHT = false;
+    private static boolean inited = false;
+
+    /** Load the persisted theme and apply it. Call before building any UI
+     *  (both activities call it as their first act). Idempotent, never throws. */
+    public static void init(Context c) {
+        try {
+            boolean night = c.getSharedPreferences("mylove_ui", Context.MODE_PRIVATE)
+                    .getBoolean("night", false);
+            applyTheme(night);
+            inited = true;
+        } catch (Throwable t) {
+            applyTheme(false);
+        }
+    }
+
+    /** Persist + apply the theme choice. */
+    public static void setNight(Context c, boolean night) {
+        try {
+            c.getSharedPreferences("mylove_ui", Context.MODE_PRIVATE)
+                    .edit().putBoolean("night", night).apply();
+        } catch (Throwable ignored) {
+        }
+        applyTheme(night);
+    }
+
+    /**
+     * Swap every color token. NIGHT keeps the exact same design language —
+     * light text on near-black canvas, and the signature INVERSION flips:
+     * the "inverted" elements (LIVE pill, unseen cards, OTP bar, primary nav
+     * button) become WHITE surfaces with near-black content, which reads as
+     * the same bold move on a dark canvas.
+     */
+    public static void applyTheme(boolean night) {
+        NIGHT = night;
+        if (!night) {
+            BG        = Color.parseColor("#F4F4F6");
+            SURFACE   = Color.parseColor("#FFFFFF");
+            SURFACE2  = Color.parseColor("#F6F6F8");
+            HAIR      = Color.parseColor("#EDEDF0");
+            INK       = Color.parseColor("#000000");
+            ON_INK    = Color.parseColor("#FFFFFF");
+            INK_SOFT  = Color.parseColor("#8E8E93");
+            INK_FAINT = Color.parseColor("#C7C7CC");
+            BAR_OFF   = Color.parseColor("#D9D9DE");
+            DOT_OFF   = Color.parseColor("#C7C7CC");
+            GRABBER   = Color.parseColor("#DDDDE3");
+            GREEN   = Color.parseColor("#1BAA4D");
+            RED     = Color.parseColor("#E5484D");
+            BLUE    = Color.parseColor("#3E63DD");
+            AMBER   = Color.parseColor("#F5A524");
+            PURPLE  = Color.parseColor("#8E4EC6");
+            TEAL    = Color.parseColor("#0E9384");
+        } else {
+            BG        = Color.parseColor("#0C0C10");
+            SURFACE   = Color.parseColor("#16161C");
+            SURFACE2  = Color.parseColor("#1E1E26");
+            HAIR      = Color.parseColor("#2A2A34");
+            INK       = Color.parseColor("#F4F4F7"); // text + inverted (now white) surfaces
+            ON_INK    = Color.parseColor("#101014"); // content on inverted surfaces
+            INK_SOFT  = Color.parseColor("#9B9BA4");
+            INK_FAINT = Color.parseColor("#5A5A64");
+            BAR_OFF   = Color.parseColor("#3A3A46");
+            DOT_OFF   = Color.parseColor("#4A4A54");
+            GRABBER   = Color.parseColor("#4C4C58");
+            GREEN   = Color.parseColor("#30C168");
+            RED     = Color.parseColor("#FF7075");
+            BLUE    = Color.parseColor("#7A8DFF");
+            AMBER   = Color.parseColor("#FFB226");
+            PURPLE  = Color.parseColor("#A880DD");
+            TEAL    = Color.parseColor("#33C3B0");
+        }
+    }
 
     // ── Geometry constants (dp) ──────────────────────────────────────────────
     public static final float RADIUS_CARD  = 22f;
@@ -185,22 +270,30 @@ public final class Ui {
     }
 
     /**
-     * Premium press feedback: subtle scale-down while touched. Pair with a
-     * ripple background and a Haptics call on the click listener.
+     * Premium press feedback: subtle scale-down while touched, springy settle
+     * on release. Pair with a ripple background and a Haptics call on the
+     * click listener. v5.6: deceleration on the way out (instead of the flat
+     * default) makes every control settle like a physical button.
      */
     public static void press(View v) {
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
+                    view.animate().scaleX(0.965f).scaleY(0.965f).setDuration(80).start();
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(130).start();
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(170)
+                            .setInterpolator(new DecelerateInterpolator(1.6f)).start();
                     break;
             }
             return false; // let click listener still fire
         });
+    }
+
+    /** v5.6 — shared deceleration for entrance choreography. */
+    public static DecelerateInterpolator decel() {
+        return new DecelerateInterpolator(1.35f);
     }
 
     /** Small uppercase status label — outline pill with colored text (micro-accent). */
@@ -473,6 +566,35 @@ public final class Ui {
         path.lineTo(10.2f, 21.5f);
         path.lineTo(18.5f, 10.2f);
         path.lineTo(12.6f, 10.2f);
+        path.close();
+        return path;
+    }
+
+    /** Sun (shown in NIGHT mode — tapping switches to day). */
+    public static Path iconSun() {
+        Path path = new Path();
+        path.addCircle(12, 12, 4.4f, Path.Direction.CW);
+        // 8 rays
+        path.moveTo(12, 2.6f);  path.lineTo(12, 5.2f);
+        path.moveTo(12, 18.8f); path.lineTo(12, 21.4f);
+        path.moveTo(2.6f, 12);  path.lineTo(5.2f, 12);
+        path.moveTo(18.8f, 12); path.lineTo(21.4f, 12);
+        path.moveTo(5.4f, 5.4f);  path.lineTo(7.2f, 7.2f);
+        path.moveTo(16.8f, 16.8f); path.lineTo(18.6f, 18.6f);
+        path.moveTo(18.6f, 5.4f);  path.lineTo(16.8f, 7.2f);
+        path.moveTo(5.4f, 18.6f);  path.lineTo(7.2f, 16.8f);
+        return path;
+    }
+
+    /** Moon crescent (shown in DAY mode — tapping switches to night). */
+    public static Path iconMoon() {
+        Path path = new Path();
+        path.addArc(4.5f, 4.5f, 19.5f, 19.5f, 55, 250); // outer crescent
+        path.moveTo(15.2f, 4.6f);
+        path.cubicTo(10.4f, 6.6f, 8.6f, 10.8f, 9.4f, 15.2f);
+        path.cubicTo(9.9f, 17.8f, 11.4f, 19.8f, 13.6f, 20.9f);
+        path.cubicTo(8.2f, 20.4f, 4.6f, 16.2f, 4.6f, 12.0f);
+        path.cubicTo(4.6f, 7.5f, 8.6f, 3.6f, 13.4f, 3.6f);
         path.close();
         return path;
     }

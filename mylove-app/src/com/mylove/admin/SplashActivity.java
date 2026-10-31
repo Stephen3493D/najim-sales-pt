@@ -38,6 +38,16 @@ public class SplashActivity extends Activity {
         // Black box FIRST — before any other statement can throw.
         CrashGuard.install(this);
 
+        // v5.6 — resolve the day/night theme before any color is read, and
+        // repaint the window background so a night-mode cold start doesn't
+        // flash the light canvas from the XML splash theme.
+        try {
+            Ui.init(this);
+            getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(Ui.BG));
+        } catch (Throwable ignored) {
+        }
+
         try {
             buildUi();
         } catch (Throwable t) {
@@ -136,8 +146,9 @@ public class SplashActivity extends Activity {
         TextView word = new TextView(this);
         word.setText("mylove");
         try {
-            word.setTextColor(0xFF000000);
+            word.setTextColor(Ui.INK);
         } catch (Throwable ignored) {
+            word.setTextColor(0xFF000000);
         }
         word.setTextSize(30);
         root.addView(word);

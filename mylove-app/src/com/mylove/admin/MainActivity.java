@@ -18,6 +18,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
 import android.view.animation.TranslateAnimation;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -105,6 +107,9 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private String lastStateMark = "";
     // toast overlay
     private LinearLayout toastBox;
+    // v5.6 — day/night theme toggle button (header) + swap guard
+    private FrameLayout themeBtn;
+    private boolean themeSwapPending = false;
 
     private static final int REQ_NOTIF = 4001;
 
@@ -113,6 +118,14 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         super.onCreate(savedInstanceState);
         // Black box FIRST — before anything else can throw.
         CrashGuard.install(this);
+        // v5.6 — resolve the day/night theme BEFORE any view or bar color is
+        // read, and repaint the window background so a night-mode cold start
+        // never flashes the light canvas from the XML theme.
+        try {
+            Ui.init(this);
+            getWindow().setBackgroundDrawable(new ColorDrawable(Ui.BG));
+        } catch (Throwable ignored) {
+        }
         try {
             app = AppState.get(this);
         } catch (Throwable t) {
@@ -122,7 +135,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             Haptics.init(this);
         } catch (Throwable ignored) {
         }
-        applyLightSystemBars();
+        applySystemBars();
         try {
             buildUi();
         } catch (Throwable t) {
@@ -136,13 +149,17 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         ensureServiceRunning();
     }
 
-    /** Light status/navigation bars with dark icons (the design is light). */
-    private void applyLightSystemBars() {
+    /** System bars follow the active theme (v5.6): light canvas → dark icons,
+     *  night canvas → light icons; bar color always matches the canvas. */
+    private void applySystemBars() {
         try {
             Window w = getWindow();
             if (Build.VERSION.SDK_INT >= 23) {
-                int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                int flags = 0;
+                if (!Ui.NIGHT) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
                 w.getDecorView().setSystemUiVisibility(flags);
             }
             w.setStatusBarColor(Ui.BG);
@@ -229,6 +246,15 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         addBottomNavSection(root);
 
         setContentView(root);
+        // v5.6 — gentle entrance: the freshly built content column rises and
+        // fades in (also covers the theme swap, so day ⇄ night crossfades).
+        try {
+            column.setAlpha(0f);
+            column.setTranslationY(Ui.dp(this, 10));
+            column.animate().alpha(1f).translationY(0f).setDuration(300)
+                    .setInterpolator(Ui.decel()).start();
+        } catch (Throwable ignored) {
+        }
         CrashGuard.mark("ui-build: " + (uiFailures.length() == 0
                 ? "all sections ok" : "FAILED → " + uiFailures.toString().trim()));
         installLayoutAudit();
@@ -407,18 +433,21 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
 
     /**
      * Last resort: explicit pixel heights for every section, computed from
-     * the column's real height — hdr ≤30%, stats ≤18%, vis ≤12%, feed = the
-     * exact remainder. No weights, no wrap_content, nothing left to
-     * mis-measure. The middle becomes visible by construction.
+     * the column's real height — but DESIGN-proportioned (v5.6): the header
+     * keeps ≈ its natural height, stats/vis get their design heights, the feed
+     * takes the exact remainder. No weights, no wrap_content, nothing left to
+     * mis-measure — and if this ever fires the UI still looks like itself,
+     * not like a hard clamp. (With the v5.6 divider root-cause fix this path
+     * should never fire at all; it stays as the final safety net.)
      */
     private void forceExplicitLayout() {
         try {
             LinearLayout col = columnRef;
             if (col == null || col.getHeight() <= 2) return;
             int colH = col.getHeight();
-            int hdrH = Math.min(Math.max(h(headerRef), Ui.dp(this, 96)), colH * 30 / 100);
-            int statsH = Math.min(Math.max(h(statsCardRef), Ui.dp(this, 56)), colH * 18 / 100);
-            int visH = Math.min(Math.max(h(visitorsCardRef), Ui.dp(this, 48)), colH * 12 / 100);
+            int hdrH = clampPx(h(headerRef), Ui.dp(this, 92), Ui.dp(this, 150));
+            int statsH = clampPx(h(statsCardRef), Ui.dp(this, 64), Ui.dp(this, 130));
+            int visH = clampPx(h(visitorsCardRef), Ui.dp(this, 52), Ui.dp(this, 100));
             int used = 0;
             View[] secs = {headerRef, statsCardRef, visitorsCardRef};
             int[] hs = {hdrH, statsH, visH};
@@ -442,12 +471,18 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             col.requestLayout();
             CrashGuard.mark("layout-repair: FULL explicit layout forced (hdr=" + hdrH
                     + " stats=" + statsH + " vis=" + visH + ")");
-            if (cardList != null && h(feedScroll) <= 2) {
+            if (cardList != null && cardList.getChildCount() == 0) {
                 cardList.addView(buildDiagRow("UI LAYOUT ISSUE DETECTED — TAP FOR REPORT"));
             }
         } catch (Throwable t) {
             CrashGuard.note("repair-final", t);
         }
+    }
+
+    /** v5.6 — clamp a measured height into a design-sane range. */
+    private int clampPx(int v, int minPx, int maxPx) {
+        if (v <= 0) return minPx;
+        return Math.max(minPx, Math.min(v, maxPx));
     }
 
     /**
@@ -645,6 +680,33 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         } catch (Throwable t) {
             CrashGuard.note("ui-diag-chip", t);
         }
+
+        // v5.6 — DAY / NIGHT theme toggle: circular icon button at the end of
+        // the identity row. Day mode shows the moon (tap → night); night mode
+        // shows the sun (tap → day). The whole UI crossfades into the new
+        // palette and the choice persists across restarts.
+        try {
+            themeBtn = new FrameLayout(c);
+            GradientDrawable tbg = new GradientDrawable();
+            tbg.setShape(GradientDrawable.OVAL);
+            tbg.setColor(Ui.SURFACE);
+            tbg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+            themeBtn.setBackground(Ui.ripple(tbg, Ui.INK));
+            themeBtn.setContentDescription(Ui.NIGHT ? "Switch to day mode" : "Switch to night mode");
+            Ui.IconView tIcon = new Ui.IconView(c,
+                    Ui.NIGHT ? Ui.iconSun() : Ui.iconMoon(), Ui.INK_SOFT, 1.8f);
+            FrameLayout.LayoutParams tilp = new FrameLayout.LayoutParams(
+                    Ui.dp(c, 15), Ui.dp(c, 15), Gravity.CENTER);
+            tIcon.setLayoutParams(tilp);
+            themeBtn.addView(tIcon);
+            themeBtn.setOnClickListener(v -> toggleTheme());
+            Ui.press(themeBtn);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(Ui.dp(c, 32), Ui.dp(c, 32));
+            tlp.leftMargin = Ui.dp(c, 8);
+            row1.addView(themeBtn, tlp);
+        } catch (Throwable t) {
+            CrashGuard.note("ui-theme-btn", t);
+        }
         header.addView(row1);
 
         // Row 2 — stock pill · sound pill · connection quality
@@ -722,7 +784,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         for (int i = 0; i < 4; i++) {
             View bar = new View(c);
             GradientDrawable bbg = new GradientDrawable();
-            bbg.setColor(0xFFD9D9DE);
+            bbg.setColor(Ui.BAR_OFF);
             bbg.setCornerRadius(Ui.dp(c, 1.25f));
             bar.setBackground(bbg);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 2.5f), Ui.dp(c, heights[i]));
@@ -744,6 +806,59 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
 
         headerRef = header;
         return header;
+    }
+
+    // ── v5.6: Day / Night theme ──────────────────────────────────────────────
+
+    /**
+     * Toggle day ⇄ night: persist the choice, fade the current UI out, rebuild
+     * everything under the new palette, fade it back in. Falls back to a plain
+     * activity recreate if the swap path ever fails. Double-taps are ignored
+     * while a swap is in flight.
+     */
+    private void toggleTheme() {
+        if (themeSwapPending) return;
+        try {
+            Haptics.click();
+            final boolean night = !Ui.NIGHT;
+            Ui.setNight(this, night);
+            final FrameLayout old = rootRef;
+            final Runnable swap = () -> {
+                themeSwapPending = false;
+                try {
+                    applySystemBars();
+                    try {
+                        getWindow().setBackgroundDrawable(new ColorDrawable(Ui.BG));
+                    } catch (Throwable ignored) {
+                    }
+                    buildUi();
+                    renderAll();
+                    try {
+                        pushToast("Theme", night ? "Night mode on" : "Day mode on", "info");
+                    } catch (Throwable ignored) {
+                    }
+                } catch (Throwable t) {
+                    CrashGuard.note("theme-swap", t);
+                    try {
+                        recreate();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            themeSwapPending = true;
+            if (old != null) {
+                try {
+                    old.animate().alpha(0f).setDuration(130).start();
+                } catch (Throwable ignored) {
+                }
+                old.postDelayed(swap, 140);
+            } else {
+                swap.run();
+            }
+        } catch (Throwable t) {
+            themeSwapPending = false;
+            CrashGuard.note("theme-toggle", t);
+        }
     }
 
     private TextView pillWithDot(Context c, String label, int dotColor) {
@@ -779,7 +894,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         return lp;
     }
 
-    /** Stats strip — white card, editorial numbers, hairline dividers. */
+    /** Stats strip — surface card, editorial numbers, hairline dividers. */
     private View buildStatsCard() {
         Context c = this;
         LinearLayout card = new LinearLayout(c);
@@ -790,7 +905,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
         bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
         card.setBackground(bg);
-        card.setPadding(Ui.dp(c, 6), Ui.dp(c, 14), Ui.dp(c, 6), Ui.dp(c, 12));
+        card.setPadding(Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 14));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), 0);
@@ -813,15 +928,30 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     }
 
     private void addDivider(LinearLayout parent) {
+        // ═══ v5.6 ROOT-CAUSE FIX — the white/grey middle screen, present since
+        // v5.0 ═══
+        // This used to add the divider with WRAP_CONTENT × WRAP_CONTENT
+        // params, silently DISCARDING divider()'s explicit 26dp height. A
+        // bare android.view.View measured with an AT_MOST height spec returns
+        // the ENTIRE spec size (View.getDefaultSize), so inside the horizontal
+        // stats card — itself measured AT_MOST by the vertical column — every
+        // divider measured the FULL remaining screen height. The stats card
+        // ballooned to exactly colH − hdr − margins (1251px on the field
+        // device), starving the visitors card AND the feed to 0px and pushing
+        // the feed below the screen: the blank middle. v5.2–v5.5 fought the
+        // symptoms (guards, clamps, forced heights); this one line removes the
+        // mechanism itself. Dividers now carry EXACT pixel heights.
         View v = divider();
-        parent.addView(v, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                Math.max(1, Ui.dp(this, 0.75f)), Ui.dp(this, 30));
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        parent.addView(v, lp);
     }
 
     private View divider() {
         Context c = this;
         View v = new View(c);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, Ui.dp(c, 0.75f)), Ui.dp(c, 26));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, Ui.dp(c, 0.75f)), Ui.dp(c, 30));
         lp.gravity = Gravity.CENTER_VERTICAL;
         v.setLayoutParams(lp);
         v.setBackgroundColor(Ui.HAIR);
@@ -837,7 +967,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.gravity = Gravity.CENTER_VERTICAL;
 
-        TextView v = Ui.display(c, "0", 20, Ui.INK);
+        TextView v = Ui.display(c, "0", 21, Ui.INK);
         box.addView(v, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -893,7 +1023,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         visitorsDot = new View(c);
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(0xFFC7C7CC);
+        dotBg.setColor(Ui.DOT_OFF);
         visitorsDot.setBackground(dotBg);
         dotRow.addView(visitorsDot, new LinearLayout.LayoutParams(Ui.dp(c, 6), Ui.dp(c, 6)));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
@@ -932,7 +1062,8 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         bg.setCornerRadius(Ui.dp(c, 27));
         bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
         pill.setBackground(bg);
-        try { pill.setElevation(Ui.dp(c, 9)); } catch (Throwable ignored) {}
+        // v5.6: deeper float — the nav reads as a physical object above the feed
+        try { pill.setElevation(Ui.dp(c, 14)); } catch (Throwable ignored) {}
 
         pill.addView(navBtn(c, Ui.iconRefresh(), "Reconnect now", () -> {
             Intent i = new Intent(this, AdminService.class);
@@ -1045,7 +1176,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.HAIR);
                 statusPillText.setText("OFFLINE");
                 statusPillText.setTextColor(Ui.INK_SOFT);
-                statusDot.setBackgroundColor(0xFFC7C7CC);
+                statusDot.setBackgroundColor(Ui.DOT_OFF);
             }
         }
 
@@ -1075,7 +1206,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             if (bar == null) continue;
             android.graphics.drawable.Drawable bd = bar.getBackground();
             if (bd instanceof GradientDrawable) {
-                ((GradientDrawable) bd).setColor(i < bars ? Ui.INK : 0xFFD9D9DE);
+                ((GradientDrawable) bd).setColor(i < bars ? Ui.INK : Ui.BAR_OFF);
             }
         }
         if (latencyText != null) {
@@ -1090,7 +1221,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             int vc = a.visitorCount();
             visitorsCount.setText(String.valueOf(vc));
             visitorsCount.setTextColor(vc > 0 ? Ui.INK : Ui.INK_FAINT);
-            visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : 0xFFC7C7CC);
+            visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : Ui.DOT_OFF);
         }
         // v5.3 — keep the header diagnostics chip in sync (visible ⇔ a
         // report exists, incl. failures from this very session)
@@ -1279,12 +1410,19 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
      * Absolute fallback UI if the premium UI could not be built. Only
      * cannot-fail APIs (plain views, literal colors, no design-system
      * dependencies) so the app is ALWAYS openable and the feed still works.
+     * v5.6: colors follow the active theme when the design system is readable
+     * (literal light values remain as the hard fallback).
      */
     private void buildEmergencyUi() {
+        int cBg = 0xFFF4F4F6, cInk = 0xFF000000, cSoft = 0xFF8E8E93, cHair = 0xFFE3E3E8, cOnInk = 0xFFFFFFFF;
+        try {
+            cBg = Ui.BG; cInk = Ui.INK; cSoft = Ui.INK_SOFT; cHair = Ui.HAIR; cOnInk = Ui.ON_INK;
+        } catch (Throwable ignored) {
+        }
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(edp(24), edp(72), edp(24), edp(16));
-        root.setBackgroundColor(0xFFF4F4F6);
+        root.setBackgroundColor(cBg);
         // v5.4 — audit refs: the emergency UI is a simple vertical column; the
         // premium-only repairs must not try to "fix" it.
         rootRef = null;
@@ -1296,13 +1434,13 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         TextView title = new TextView(this);
         title.setText("mylove");
         title.setTextSize(26);
-        title.setTextColor(0xFF000000);
+        title.setTextColor(cInk);
         root.addView(title);
 
         emptyStatusText = new TextView(this);
         emptyStatusText.setText("Safe mode — full interface could not load");
         emptyStatusText.setTextSize(12);
-        emptyStatusText.setTextColor(0xFF8E8E93);
+        emptyStatusText.setTextColor(cSoft);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = 0;
@@ -1324,9 +1462,9 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         reconnect.setGravity(Gravity.CENTER);
         reconnect.setMinHeight(edp(46));
         reconnect.setPadding(edp(20), 0, edp(20), 0);
-        reconnect.setTextColor(0xFFFFFFFF);
+        reconnect.setTextColor(cOnInk);
         GradientDrawable rbg = new GradientDrawable();
-        rbg.setColor(0xFF000000);
+        rbg.setColor(cInk);
         rbg.setCornerRadius(edp(23));
         reconnect.setBackground(rbg);
         reconnect.setOnClickListener(v -> {
@@ -1345,11 +1483,11 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         viewReport.setMinHeight(edp(40));
         viewReport.setPadding(edp(20), 0, edp(20), 0);
         viewReport.setTextSize(11);
-        viewReport.setTextColor(0xFF8E8E93);
+        viewReport.setTextColor(cSoft);
         GradientDrawable vrb = new GradientDrawable();
         vrb.setColor(0x00000000);
         vrb.setCornerRadius(edp(20));
-        vrb.setStroke(Math.max(1, edp(1)), 0xFFE3E3E8);
+        vrb.setStroke(Math.max(1, edp(1)), cHair);
         viewReport.setBackground(vrb);
         viewReport.setOnClickListener(v -> {
             try {
@@ -1527,16 +1665,26 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                         return;
                     }
                     if (v == null) {
-                        // new card — insert at top with slide-in
+                        // new card — insert at top with a soft rise + fade (v5.6 polish)
                         v = new CardItemView(this, app, this);
                         v.setTag(sessionId);
                         v.bind(e);
                         cardViews.put(sessionId, v);
                         if (emptyState != null && emptyState.getParent() == cardList) cardList.removeView(emptyState);
                         cardList.addView(v, 0);
-                        TranslateAnimation slide = new TranslateAnimation(0, 0, Ui.dp(this, 18), 0);
-                        slide.setDuration(240);
-                        v.startAnimation(slide);
+                        try {
+                            android.view.animation.AnimationSet set =
+                                    new android.view.animation.AnimationSet(true);
+                            TranslateAnimation slide = new TranslateAnimation(0, 0, Ui.dp(this, 22), 0);
+                            slide.setDuration(260);
+                            AlphaAnimation fadeIn = new AlphaAnimation(0f, 1f);
+                            fadeIn.setDuration(260);
+                            set.addAnimation(slide);
+                            set.addAnimation(fadeIn);
+                            set.setInterpolator(Ui.decel());
+                            v.startAnimation(set);
+                        } catch (Throwable ignored) {
+                        }
                         feedScroll.post(() -> feedScroll.smoothScrollTo(0, 0));
                     } else {
                         v.bind(e);
@@ -1643,8 +1791,9 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         lp.topMargin = Ui.dp(c, 8);
         toastBox.addView(card, 0, lp);
 
-        TranslateAnimation slide = new TranslateAnimation(320, 0, 0, 0);
-        slide.setDuration(280);
+        TranslateAnimation slide = new TranslateAnimation(Ui.dp(c, 40), 0, 0, 0);
+        slide.setDuration(300);
+        slide.setInterpolator(Ui.decel());
         card.startAnimation(slide);
 
         card.postDelayed(() -> {
@@ -1705,7 +1854,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
 
         View grabber = new View(c);
         GradientDrawable gbg = new GradientDrawable();
-        gbg.setColor(0xFFDDDDE3);
+        gbg.setColor(Ui.GRABBER);
         gbg.setCornerRadius(Ui.dp(c, 2));
         grabber.setBackground(gbg);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 4));
@@ -1723,6 +1872,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.gravity = Gravity.BOTTOM;
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.dimAmount = 0.38f; // v5.6: deeper scrim — sheets read as overlays
             lp.windowAnimations = R.style.SheetAnim;
             w.setAttributes(lp);
         } catch (Throwable ignored) {}
@@ -1984,7 +2134,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 View bar = new View(c);
                 GradientDrawable bbg = new GradientDrawable();
                 boolean on = level > 0 && b < level;
-                bbg.setColor(on ? (selected ? Ui.ON_INK : Ui.INK) : (selected ? Ui.withAlpha(Ui.ON_INK, 0.25f) : 0xFFD9D9DE));
+                bbg.setColor(on ? (selected ? Ui.ON_INK : Ui.INK) : (selected ? Ui.withAlpha(Ui.ON_INK, 0.25f) : Ui.BAR_OFF));
                 bbg.setCornerRadius(Ui.dp(c, 1));
                 bar.setBackground(bbg);
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 3), heights[b]);

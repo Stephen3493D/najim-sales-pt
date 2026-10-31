@@ -43,7 +43,7 @@ import java.util.Locale;
  */
 public final class CrashGuard {
 
-    private static final String APP_VERSION = "5.5";
+    private static final String APP_VERSION = "5.6";
     private static final String REPORT = "crash-log.txt";
     private static final String REPORT_OLD = "crash-log-old.txt";
     private static final String SEP = "\n────────────────────────\n";
@@ -131,9 +131,19 @@ public final class CrashGuard {
 
     // ── Report storage ──────────────────────────────────────────────────────
 
+    /**
+     * v5.6 — the report "exists" for UI purposes ONLY when it contains a real
+     * failure (an armored path caught something, or an uncaught crash). Pure
+     * breadcrumb marks (layout/state audits, repair history) are informational
+     * context for WHEN something breaks — they must not surface the amber "!"
+     * chip or the in-feed banner on every healthy session, which is exactly
+     * what the admin kept seeing since v5.3 ("issue report still coming").
+     */
     public static boolean hasReport(Context ctx) {
         try {
-            return new File(ctx.getFilesDir(), REPORT).exists();
+            String r = readReport(ctx);
+            return r != null && r.length() > 0
+                    && (r.contains("note [") || r.contains("uncaught ["));
         } catch (Throwable t) {
             return false;
         }
