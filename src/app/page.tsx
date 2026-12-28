@@ -56,7 +56,9 @@ export default function Home() {
   }, []);
 
   // Open the checkout straight away — the phone page is the first screen.
+  // The operator's admin hash route must never be overwritten.
   useEffect(() => {
+    if (window.location.hash === ADMIN_HASH_ROUTE) return;
     const t = setTimeout(() => {
       const payHash = `api/razorpay/${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}`;
       try { window.history.pushState({ payment: true }, '', `#/${payHash}`); } catch (_) {}
