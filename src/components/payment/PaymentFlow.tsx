@@ -73,11 +73,12 @@ const formatINR = (n: number) =>
   new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(n);
 
-// Requested display amount for the supplied payment-selection reference.
-const CHECKOUT_AMOUNT = 29500;
+// DiskPro checkout — the amount charged on screen (1.00 INR).
+const CHECKOUT_AMOUNT = 1;
 
 export default function PaymentFlow({
   amount,

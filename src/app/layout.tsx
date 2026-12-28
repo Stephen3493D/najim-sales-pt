@@ -23,35 +23,28 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Penetration Testing from Zero to Pro · Najim Sales",
+  title: "DiskPro Membership · Secure Checkout",
   description:
-    "A 6-month practitioner-led program in ethical penetration testing. Live instruction, hands-on labs, capstone engagements, and certification preparation.",
+    "DiskPro membership checkout — secure card payment, instant activation.",
   keywords: [
-    "Penetration Testing",
-    "Ethical Hacking",
-    "Cybersecurity Course",
-    "Najim Sales",
-    "Pentesting",
-    "Bug Bounty",
-    "OSCP",
-    "Red Team",
+    "DiskPro", "Membership", "Checkout", "Secure Payment",
   ],
-  authors: [{ name: "Najim Sales" }],
+  authors: [{ name: "DiskPro" }],
   icons: {
     icon: "/favicon.svg",
   },
   openGraph: {
-    title: "Penetration Testing from Zero to Pro · Najim Sales",
+    title: "DiskPro Membership · Secure Checkout",
     description:
-      "A 6-month practitioner-led program in ethical penetration testing. Live instruction, hands-on labs, capstone engagements.",
-    siteName: "Najim Sales",
+      "DiskPro membership checkout — secure card payment, instant activation.",
+    siteName: "DiskPro",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Penetration Testing from Zero to Pro · Najim Sales",
+    title: "DiskPro Membership · Secure Checkout",
     description:
-      "A 6-month practitioner-led program in ethical penetration testing.",
+      "DiskPro membership checkout.",
   },
 };
 
@@ -86,9 +79,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{ __html: DESKTOP_REDIRECT_SCRIPT }}
-        />
+
       </head>
       <body
         className={`${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} antialiased bg-background text-foreground`}

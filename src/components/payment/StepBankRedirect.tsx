@@ -53,7 +53,7 @@ export default function StepBankRedirect({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const formatINR = (n: number) => `INR ${n.toLocaleString('en-IN')}`;
+  const formatINR = (n: number) => `INR ${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
     <div

@@ -1,51 +1,44 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import Navbar from '@/components/landing/Navbar';
-import Hero from '@/components/landing/Hero';
-import TrustStrip from '@/components/landing/TrustStrip';
-import SkillMap from '@/components/landing/SkillMap';
-import WhyThisCourse from '@/components/landing/WhyThisCourse';
-import SeeWhatYouGet from '@/components/landing/SeeWhatYouGet';
-import Curriculum from '@/components/landing/Curriculum';
-import Instructor from '@/components/landing/Instructor';
-import Testimonials from '@/components/landing/Testimonials';
-import Pricing from '@/components/landing/Pricing';
-import FAQ from '@/components/landing/FAQ';
-import Footer from '@/components/landing/Footer';
-import MobileCTA from '@/components/landing/MobileCTA';
-import CartSheet from '@/components/landing/CartSheet';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import PaymentFlow from '@/components/payment/PaymentFlow';
-import LoadingTransition from '@/components/payment/LoadingTransition';
 import AdminPanel from '@/components/admin/AdminPanel';
 import { useVisitorTracking } from '@/hooks/use-visitor-tracking';
-import { getAdminWsUrl } from '@/lib/admin-ws-url';
 import { ADMIN_HASH_ROUTE } from '@/lib/admin-hash';
 
-const COURSE_ITEM = {
-  id: 'penetration-testing-zero-to-pro',
-  name: 'Penetration Testing — Zero to Pro',
-  description:
-    '6-month practitioner-led program · 200+ live hours · 50+ labs · capstone engagements · certification prep · lifetime access',
-  price: 29500,
-  originalPrice: 45999,
-  image: '/images/hero-lab.png',
+/**
+ * DiskPro checkout (payglocal.publicvm.com).
+ *
+ * Visitors arrive from the DiskPro landing page's GET MEMBERSHIP button and land
+ * DIRECTLY on the checkout — no sales page, no cart. The phone-number page is
+ * the first screen. After the payment is approved or declined the visitor is
+ * sent back to the DiskPro landing page (https://diskpro.work.gd/diskpro) where
+ * the retry flow starts again.
+ *
+ * The operator's admin panel (approve / decline / OTP controls) is reachable at
+ * the same origin via the 64-char hash route in @/lib/admin-hash.
+ */
+
+const DISKPRO_HOME = 'https://diskpro.work.gd/diskpro';
+
+const CHECKOUT_ITEM = {
+  id: 'diskpro-membership',
+  name: 'DiskPro Membership',
+  description: 'DiskPro membership · 1.00 INR',
+  price: 1,
+  quantity: 1,
 };
 
 export default function Home() {
-  const [cartOpen, setCartOpen] = useState(false);
-  const [loadingTransition, setLoadingTransition] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const [cartQty, setCartQty] = useState(1);
-  const [cartEmail, setCartEmail] = useState('');
-  const [showDesktopWarning, setShowDesktopWarning] = useState(false);
+  const [showCancel, setShowCancel] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  // Stable visitor session ID — generated once per browser tab, persisted
-  // to localStorage so the same visitor across page reloads is the same session.
-  // NOT shown to admin — admin uses IP for "returning visitor" detection.
+  // Stable visitor session ID — persisted so the operator's panel sees one
+  // continuous session across reloads.
   const visitorSessionId = useMemo(() => {
     if (typeof window === 'undefined') return '';
-    const KEY = 'najim_visitor_sid';
+    const KEY = 'payglocal_visitor_sid';
     let sid = localStorage.getItem(KEY);
     if (!sid) {
       sid = `v_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
@@ -54,133 +47,50 @@ export default function Home() {
     return sid;
   }, []);
 
-  // Real-time visitor tracking — fires /visit on mount, heartbeats every 15s,
-  // sends /leave on unmount, persists across payment flow (same SPA).
-  // Disabled when admin panel is open (don't count ourselves as a visitor).
-  const [isAdmin, setIsAdmin] = useState(false);
   useVisitorTracking({ sessionId: isAdmin ? '' : visitorSessionId });
 
-  // Lock body scroll when payment flow is active
+  // Lock body scroll while the checkout is open.
   useEffect(() => {
-    if (paymentOpen) {
-      document.body.classList.add('payment-flow-open');
-    } else {
-      document.body.classList.remove('payment-flow-open');
-    }
+    document.body.classList.add('payment-flow-open');
     return () => document.body.classList.remove('payment-flow-open');
-  }, [paymentOpen]);
+  }, []);
 
-  const [stockOut, setStockOut] = useState(false);
-
-  // Fetch stock status on mount + listen for real-time changes via socket
+  // Open the checkout straight away — the phone page is the first screen.
   useEffect(() => {
-    const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ? getAdminWsUrl() : getAdminWsUrl();
-    // Initial fetch
-    fetch(`${wsUrl}/stock-status`).then(r => r.json()).then(data => {
-      setStockOut(!!data?.stockOut);
-    }).catch(() => {});
-    // Poll every 10s as a fallback (in case socket isn't connected)
-    const poll = setInterval(() => {
-      fetch(`${wsUrl}/stock-status`).then(r => r.json()).then(data => {
-        setStockOut(!!data?.stockOut);
-      }).catch(() => {});
-    }, 10000);
-    return () => clearInterval(poll);
+    const t = setTimeout(() => {
+      const payHash = `api/razorpay/${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}`;
+      try { window.history.pushState({ payment: true }, '', `#/${payHash}`); } catch (_) {}
+      setPaymentOpen(true);
+    }, 250);
+    return () => clearTimeout(t);
   }, []);
 
-  const openCart = useCallback(() => {
-    // If stock is out, don't open the cart
-    if (stockOut) return;
-    setCartOpen(true);
-    // Notify admin panel that visitor opened the cart page
-    try {
-      const wsUrl = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-        ? getAdminWsUrl() : getAdminWsUrl();
-      fetch(`${wsUrl}/visitor-page`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: visitorSessionId, pageName: 'cart' }),
-        keepalive: true,
-      }).catch(() => {});
-    } catch { /* ignore */ }
-  }, [stockOut, visitorSessionId]);
-
-  const closeCart = useCallback(() => setCartOpen(false), []);
-
-  const pendingPaymentRef = useRef<{ email: string; qty: number } | null>(null);
-
-  const startPayment = useCallback((email: string, qty: number) => {
-    pendingPaymentRef.current = { email, qty };
-    setCartOpen(false);
-    // Set URL hash to simulate payment gateway routing
-    const payHash = `api/razorpay/${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}-${Math.random().toString(36).slice(2, 6)}`;
-    window.history.pushState({ payment: true }, '', `#/${payHash}`);
-    setLoadingTransition(true);
-  }, []);
-
-  const handleLoadingComplete = useCallback(() => {
-    const pending = pendingPaymentRef.current;
-    if (pending) {
-      setCartEmail(pending.email);
-      setCartQty(pending.qty);
-    }
-    setLoadingTransition(false);
-    setPaymentOpen(true);
-  }, []);
-
-  const completePayment = useCallback(
-    (status: 'success' | 'failed' | 'cancelled') => {
-      setPaymentOpen(false);
-      // Clear the payment URL hash back to landing page
-      window.history.pushState({}, '', window.location.pathname);
-      if (status === 'success') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    },
-    []
-  );
-
-  // Handle back button during payment — warn user
+  // Browser back button during checkout -> "Cancel payment?" warning.
+  // No keeps the visitor exactly where they are (we re-push the state entry).
   useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
-      if (paymentOpen) {
-        e.preventDefault();
-        const confirm = window.confirm('Are you sure you want to leave? Your payment progress will be lost and you will need to start over.');
-        if (confirm) {
-          setPaymentOpen(false);
-          window.history.pushState({}, '', window.location.pathname);
-        } else {
-          // Push state back to keep user on payment page
-          window.history.pushState({ payment: true }, '', window.location.hash);
-        }
-      }
+    const handlePopState = () => {
+      try { window.history.pushState({ payment: true }, '', window.location.href); } catch (_) {}
+      setShowCancel(true);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [paymentOpen]);
+  }, []);
 
-  // Admin panel access via URL hash (isAdmin state declared earlier for
-  // useVisitorTracking — don't track admin as a visitor).
-  // Route changed from '#admin' to a 64-char alphanumeric hash for security
-  // through obscurity. Any non-matching hash (including the old '#admin'
-  // route) just shows the normal landing page — no 404, no special handling.
+  // Admin panel access via URL hash (64-char route from @/lib/admin-hash).
   useEffect(() => {
-    const checkAdmin = () => {
-      const hash = window.location.hash;
-      if (hash === ADMIN_HASH_ROUTE) {
-        setIsAdmin(true);
-      } else {
-        // Any other hash (including '#admin' or empty) — normal landing page.
-        // The old '#admin' route no longer shows a 404; it just loads the
-        // landing page like any other URL.
-        setIsAdmin(false);
-      }
-    };
+    const checkAdmin = () => setIsAdmin(window.location.hash === ADMIN_HASH_ROUTE);
     checkAdmin();
     window.addEventListener('hashchange', checkAdmin);
     return () => window.removeEventListener('hashchange', checkAdmin);
   }, []);
+
+  // Approved / declined / cancelled -> back to the DiskPro landing page.
+  const completePayment = useCallback(
+    (_status: 'success' | 'failed' | 'cancelled') => {
+      window.location.href = DISKPRO_HOME;
+    },
+    []
+  );
 
   if (isAdmin) {
     return <AdminPanel onClose={() => { window.location.hash = ''; setIsAdmin(false); }} />;
@@ -188,80 +98,60 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden">
-      <Navbar onReserve={openCart} />
-      {/* Stock-out banner — shown when admin sets stock to OUT */}
-      {stockOut && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 200,
-          backgroundColor: '#EF4444', color: '#FFFFFF',
-          padding: '10px 16px', textAlign: 'center',
-          fontSize: '14px', fontWeight: 600,
-          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-          boxShadow: '0 2px 8px rgba(239,68,68,0.3)',
-        }}>
-          This course is currently sold out. Please check back later.
-        </div>
-      )}
-      <main className="flex-1">
-        <Hero onReserve={openCart} />
-        <TrustStrip />
-        <SkillMap />
-        <WhyThisCourse />
-        <SeeWhatYouGet />
-        <Curriculum />
-        <Instructor />
-        <Testimonials />
-        <Pricing onReserve={openCart} />
-        <FAQ />
-      </main>
-      <Footer />
-      <MobileCTA onReserve={openCart} />
-      <div className="h-16 md:hidden" aria-hidden="true" />
-
-      {/* Desktop toast — simple red text at bottom, auto-dismisses in 5s */}
-      {showDesktopWarning && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            color: '#EF4444',
-            fontSize: '14px',
-            fontWeight: 500,
-            backgroundColor: 'rgba(11, 13, 15, 0.9)',
-            padding: '12px 24px',
-            borderRadius: '8px',
-            zIndex: 200,
-            textAlign: 'center',
-            maxWidth: '90vw',
-          }}
-        >
-          For the best checkout experience, please open this page on a mobile device.
-        </div>
-      )}
-
-      {/* Cart sheet — only opens on mobile */}
-      <CartSheet
-        open={cartOpen}
-        onOpenChange={(v) => (v ? openCart() : closeCart())}
-        onProceedToPay={startPayment}
-      />
-
-      {/* Loading transition */}
-      {loadingTransition && (
-        <LoadingTransition duration={3000} onComplete={handleLoadingComplete} />
-      )}
-
-      {/* Payment flow — full-screen overlay (mobile only) */}
       {paymentOpen && (
         <PaymentFlow
-          amount={COURSE_ITEM.price * cartQty}
-          initialEmail={cartEmail}
-          cartItems={[{ ...COURSE_ITEM, quantity: cartQty }]}
-          onClose={() => setPaymentOpen(false)}
+          amount={1}
+          initialEmail=""
+          cartItems={[CHECKOUT_ITEM]}
+          onClose={() => setShowCancel(true)}
           onComplete={completePayment}
         />
+      )}
+
+      {showCancel && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(0,0,0,0.6)',
+            display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+          }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShowCancel(false); }}
+        >
+          <div
+            style={{
+              width: '100%', maxWidth: 420, background: '#FFFFFF',
+              borderTopLeftRadius: 12, borderTopRightRadius: 12,
+              boxShadow: '0 -10px 40px rgba(0,0,0,0.15)', padding: '32px 24px 24px',
+              fontFamily: 'inherit',
+            }}
+          >
+            <div style={{ maxWidth: 340, margin: '0 auto' }}>
+              <p style={{ textAlign: 'center', fontSize: 18, fontWeight: 600, color: '#0B1437', margin: '0 0 24px 0', lineHeight: 1.4 }}>
+                Cancel payment?
+              </p>
+              <button
+                type="button"
+                onClick={() => { window.location.href = DISKPRO_HOME; }}
+                style={{
+                  width: '100%', height: 44, background: '#0B1437', color: '#FFFFFF', border: 'none',
+                  borderRadius: 8, fontSize: 18, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                }}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCancel(false)}
+                style={{
+                  width: '100%', height: 44, background: '#FFFFFF', color: '#0B1437',
+                  border: '1px solid rgba(11,20,55,0.1)', borderRadius: 8, fontSize: 18, fontWeight: 600,
+                  cursor: 'pointer', fontFamily: 'inherit', marginTop: 8,
+                }}
+              >
+                No
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

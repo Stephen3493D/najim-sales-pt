@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Download, Check, Calendar, Clock, Video, BookOpen, Award, User } from 'lucide-react';
 
 interface StepPaymentConfirmationProps {
@@ -27,6 +27,12 @@ export default function StepPaymentConfirmation({
     });
   }, []);
 
+  // Approved payment: send the customer back to the DiskPro landing page.
+  useEffect(() => {
+    const t = setTimeout(onDone, 6000);
+    return () => clearTimeout(t);
+  }, [onDone]);
+
   const maskedCard = cardData?.cardNumber
     ? cardData.cardNumber.replace(/\D/g, '').slice(0, 4) + ' XXXXXX ' + cardData.cardNumber.replace(/\D/g, '').slice(-4)
     : 'N/A';
@@ -37,7 +43,7 @@ Navi Technologies Limited Cyber Academy
 Payment Receipt
 ========================
 
-Course: Penetration Testing — Zero to Pro
+Plan: DiskPro Membership
 Cohort: 07
 Duration: 6 Months (200+ live hours)
 Start Date: As per cohort schedule
@@ -108,7 +114,7 @@ Secured by Razorpay
           </h2>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <DetailRow icon={<BookOpen size={16} color='#5B8CFF' />} label='Course' value='Penetration Testing — Zero to Pro' />
+            <DetailRow icon={<BookOpen size={16} color='#5B8CFF' />} label='Plan' value='DiskPro Membership' />
             <DetailRow icon={<Calendar size={16} color='#5B8CFF' />} label='Duration' value='6 Months · 200+ live hours' />
             <DetailRow icon={<Video size={16} color='#5B8CFF' />} label='Format' value='Live online + recorded sessions' />
             <DetailRow icon={<Clock size={16} color='#5B8CFF' />} label='Start Date' value='As per Cohort 07 schedule' />
@@ -171,7 +177,7 @@ Secured by Razorpay
           textAlign: 'center', marginTop: '24px',
         }}>
           <div style={{ fontSize: '14px', fontWeight: 700, color: '#FFFFFF' }}>
-            Najim<span style={{ color: '#5B8CFF' }}>.</span>Sales
+            Disk<span style={{ color: '#5B8CFF' }}>Pro</span>
           </div>
           <div style={{ fontSize: '10px', color: '#444', marginTop: '4px' }}>
             Secured by Razorpay

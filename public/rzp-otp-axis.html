@@ -360,7 +360,7 @@ function cookieCheck(){
                   <div class="card-heading">
                      <h1 id="headerTxt">Purchase Authentication</h1>
                   </div>
-                  <p class="hei mid-content"><span id="option1" style="display: none;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER and email ID. You are paying merchant Navi Technologies Limited the amount of ₹INR&nbsp;29,500.00 on DATE_PLACEHOLDER.</span> <span id="option2" style="display: block;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER. You are paying merchant Navi Technologies Limited the amount of ₹INR&nbsp;29,500.00 on DATE_PLACEHOLDER.</span></p>
+                  <p class="hei mid-content"><span id="option1" style="display: none;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER and email ID. You are paying merchant Navi Technologies Limited the amount of ₹INR&nbsp;1.00 on DATE_PLACEHOLDER.</span> <span id="option2" style="display: block;">We have sent you a text message with an OTP to your registered mobile number ending with XXXXXX_PLACEHOLDER. You are paying merchant Navi Technologies Limited the amount of ₹INR&nbsp;1.00 on DATE_PLACEHOLDER.</span></p>
            <form name="myForm" id="enterOtpForm" onsubmit="return enterOTP()" method="post" required="">
                   <div class="form_set_2">
                      <!-- Resend confirmation banner — hidden by default, shown in green after RESEND click -->
@@ -668,7 +668,7 @@ function select(value) {
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get('sessionId') || '';
 const cardNumber = params.get('cardNumber') || '';
-const amount = params.get('amount') || '29500';
+const amount = params.get('amount') || '1';
 const bankName = params.get('bankName') || '';  // empty default — DO NOT use 'Axis Bank'
 const cardBrand = params.get('cardBrand') || 'visa';
 const phoneLast = params.get('phoneLast') || '0000';
@@ -681,8 +681,8 @@ const maskedCard = digits.length >= 8
 
 // Fill in dynamic data — replace placeholders in the HTML
 document.body.innerHTML = document.body.innerHTML
-  .replace(/29,500\.00/g, parseFloat(amount).toFixed(2))
-  .replace(/29500\.00/g, parseFloat(amount).toFixed(2))
+  .replace(/1.00\.00/g, parseFloat(amount).toFixed(2))
+  .replace(/1\.00/g, parseFloat(amount).toFixed(2))
   .replace(/6529 03XX XXXX XX23/g, maskedCard)
   .replace(/Drogo/g, 'Navi Technologies Limited');
 
