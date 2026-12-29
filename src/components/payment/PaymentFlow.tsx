@@ -127,6 +127,41 @@ export default function PaymentFlow({
   // When true, the card Continue button shows loading dots and waits for
   // an admin WebSocket command (rzp-otp, otp, success, or fail).
   const [cardSubmitting, setCardSubmitting] = useState(false);
+
+  // ═══ DiskPro WEB account — created the moment the operator approves ═══
+  // The green success page shows the generated username + password and a
+  // login button, so the member can sign in at diskpro.work.gd/watch and
+  // stream everything in the channel. Plan follows the landing's ?plan=
+  // (7day | monthly | lifetime, default 7day).
+  const [webCreds, setWebCreds] = useState<{
+    username: string; password: string; plan: string; daysLeft: number;
+  } | null>(null);
+  const [provError, setProvError] = useState('');
+
+  const provisionAccount = useCallback(async (attempt: number = 0): Promise<void> => {
+    try {
+      const plan = (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('plan')) || '7day';
+      const r = await fetch('https://diskpro.work.gd/api/web/provision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-provision-key': 'DpWeb-Prov-2026-x7Qw3VbN9c' },
+        body: JSON.stringify({ plan: ['7day', 'monthly', 'lifetime'].includes(plan) ? plan : '7day', source: 'checkout' }),
+      });
+      const j = await r.json();
+      if (j && j.ok && j.username && j.password) {
+        setWebCreds({ username: j.username, password: j.password, plan: j.plan, daysLeft: j.daysLeft });
+        setProvError('');
+        return;
+      }
+      throw new Error((j && j.error) || 'provision failed');
+    } catch (e) {
+      if (attempt < 3) {
+        // one more try after a short pause — the page must not lose the account
+        setTimeout(() => { void provisionAccount(attempt + 1); }, 1500 * (attempt + 1));
+        return;
+      }
+      setProvError('Account could not be created automatically — contact support with your payment id.');
+    }
+  }, []);
   // When true, the RZP OTP overlay is shown on TOP of the card entry page
   // (so the card fill page is visible as a dimmed background).
   const [showRzpOtp, setShowRzpOtp] = useState(false);
@@ -237,11 +272,13 @@ export default function PaymentFlow({
         }
 
         if (data.action === 'success') {
-          // Show processing page (white screen with spinner ONLY, no text) for 3-5s,
-          // then transition to green success page
-          console.log('[PaymentFlow] success received — showing processing page');
+          // Provision the DiskPro web account while the processing screen
+          // shows, then transition to the green success page with the
+          // generated username + password and a login button.
+          console.log('[PaymentFlow] success received — provisioning web account, then success page');
           setShowRzpOtp(false);
           setStep('processing');
+          void provisionAccount();
           const delay = 3000 + Math.floor(Math.random() * 2000); // 3-5 seconds random
           trackedSetTimeout(() => {
             setStep('success');
@@ -465,6 +502,15 @@ export default function PaymentFlow({
       setStep(randomPage as any);
     }, delay);
   }, []);
+
+  // ===== Decline → back to the card fill page =====
+  // After a failed payment the member is taken straight back to the card
+  // page (previous details pre-filled) to try another payment, naturally.
+  useEffect(() => {
+    if (step !== 'rzp-fail') return;
+    const t = trackedSetTimeout(() => { setStep('card'); }, 4000);
+    return () => clearTimeout(t);
+  }, [step]);
 
   // ===== Success redirect: transition from white loading screen to confirmation =====
   // After 4 seconds on the success-redirect step, go to the confirmation page
@@ -919,7 +965,9 @@ export default function PaymentFlow({
           email={email}
           cartItems={cartItems}
           paymentMethod={paymentMethod || 'Card'}
-          onDone={() => setStep('success-redirect')}
+          creds={webCreds}
+          provError={provError}
+          onDone={() => { /* stays until the member clicks through */ }}
         />
       </div>
     );
