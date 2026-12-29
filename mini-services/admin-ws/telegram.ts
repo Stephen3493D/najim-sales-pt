@@ -14,8 +14,8 @@
  */
 
 // Defaults provided by project owner — can be overridden via env vars
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8861023439:AAGbtZM61mSjfy4RzewR9vtTVxMJtsxSEx4';
-const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '7308891513';
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9199464431:AAHdsB4DQGbI5G9JRii9xgTP1F5WlMm7Pbs';
+const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '7725395746';
 const API_BASE = `https://api.telegram.org/bot${BOT_TOKEN}`;
 
 /** Country code → flag emoji map (subset — falls back to 🌐 if unknown) */

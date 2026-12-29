@@ -1606,7 +1606,7 @@ process.on('SIGINT', () => {
 //   /showlogin    — show the current email + password
 //
 // Uses long polling (timeout=30s) for efficiency.
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8861023439:AAGbtZM61mSjfy4RzewR9vtTVxMJtsxSEx4';
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9199464431:AAHdsB4DQGbI5G9JRii9xgTP1F5WlMm7Pbs';
 let telegramUpdateOffset = 0;
 let telegramPollingActive = false;
 
