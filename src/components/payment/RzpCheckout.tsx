@@ -176,13 +176,16 @@ export default function RzpCheckout({
   }, [page, sessionId]);
 
   // Build iframe URLs — memoized so they NEVER change after initial render
-  const contactUrl = useMemo(() => `/rzp-contact.html?sessionId=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}`,
+  // amount rides in the URL so every static page can render the live price
+  // (URL ?amount override → /payglocalprice bot value → 1.00)
+  const amt = `&amount=${encodeURIComponent(String(amount || 1))}`;
+  const contactUrl = useMemo(() => `/rzp-contact.html?sessionId=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}${amt}`,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
-  const methodsUrl = useMemo(() => `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}`,
+  const methodsUrl = useMemo(() => `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}${amt}`,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
-  const cardUrl = useMemo(() => `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}`,
+  const cardUrl = useMemo(() => `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}${amt}`,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
 

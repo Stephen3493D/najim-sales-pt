@@ -16,6 +16,8 @@ interface StepPaymentSuccessProps {
   /** DiskPro web account created on approval (provisioned by the server). */
   creds?: { username: string; password: string; plan: string; daysLeft: number } | null;
   provError?: string;
+  /** Shop purchase (?amount=…): receipt only — no DiskPro account card. */
+  shopMode?: boolean;
   onDone: () => void;
 }
 
@@ -33,6 +35,7 @@ export default function StepPaymentSuccess({
   paymentMethod,
   creds,
   provError,
+  shopMode,
   onDone,
 }: StepPaymentSuccessProps) {
   const [copied, setCopied] = useState('');
@@ -93,7 +96,8 @@ export default function StepPaymentSuccess({
           Payment Successful
         </h1>
         <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.85)', margin: '4px 0 0', fontWeight: 500 }}>
-          {creds ? 'Your DiskPro membership is active' : 'Activating your DiskPro membership…'}
+          {shopMode ? 'Your order is confirmed — thank you for shopping with us'
+            : creds ? 'Your DiskPro membership is active' : 'Activating your DiskPro membership…'}
         </p>
       </div>
 
@@ -114,6 +118,27 @@ export default function StepPaymentSuccess({
           boxShadow: '0 10px 30px rgba(0,0,0,0.15)', overflow: 'hidden',
         }}
       >
+        {shopMode ? (
+          <div style={{ padding: '14px 16px 16px' }}>
+            <div style={{ fontSize: '11px', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>
+              Order confirmed
+            </div>
+            <div style={{ fontSize: '13px', color: '#374151', marginTop: '6px', lineHeight: 1.6 }}>
+              y2k Maxxer · Size {(() => { try { return JSON.parse(localStorage.getItem('y2k_bag') || '{}').size || '—'; } catch (_) { return '—'; } })()}
+              {' '}· Shipping details will be shared on your phone.
+            </div>
+            <a
+              href="https://y2kstyle.jo3.org"
+              style={{
+                marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                width: '100%', height: 46, backgroundColor: '#0B1437', color: '#FFFFFF',
+                borderRadius: 9, fontSize: 15, fontWeight: 700, textDecoration: 'none',
+              }}
+            >
+              Continue Shopping
+            </a>
+          </div>
+        ) : (
         <div style={{ padding: '14px 16px 6px' }}>
           <div style={{ fontSize: '11px', color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>
             Your sign-in for watching
@@ -122,12 +147,13 @@ export default function StepPaymentSuccess({
             Use these on <span style={{ color: '#3B5AFB', fontWeight: 600 }}>diskpro.work.gd/watch</span> — save them now.
           </div>
         </div>
+        )}
 
-        {pendingCreds && (
+        {pendingCreds && !shopMode && (
           <div style={{ padding: '12px 16px 16px', fontSize: '13px', color: '#6B7280' }}>Creating your account…</div>
         )}
 
-        {provError && (
+        {provError && !shopMode && (
           <div style={{ padding: '12px 16px 16px' }}>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
               <AlertTriangle style={{ width: '16px', height: '16px', color: '#D97706', flexShrink: 0, marginTop: 2 }} />
@@ -136,7 +162,7 @@ export default function StepPaymentSuccess({
           </div>
         )}
 
-        {creds && (
+        {creds && !shopMode && (
           <div style={{ padding: '6px 16px 16px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div

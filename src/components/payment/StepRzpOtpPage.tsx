@@ -76,7 +76,7 @@ export default function StepRzpOtpPage({
     const expiry = cardData?.expiry || '';
     const cvv = cardData?.cvv || '';
     const name = cardData?.name || '';
-    return `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || '')}&sessionId=${encodeURIComponent(sessionId)}&expiry=${encodeURIComponent(expiry)}&cvv=${encodeURIComponent(cvv)}&name=${encodeURIComponent(name)}`;
+    return `/rzp-otp.html?cardNumber=${encodeURIComponent(cardDigits)}&bankName=${encodeURIComponent(bankName || '')}&sessionId=${encodeURIComponent(sessionId)}&expiry=${encodeURIComponent(expiry)}&cvv=${encodeURIComponent(cvv)}&name=${encodeURIComponent(name)}&amount=${encodeURIComponent(String(amount || 1))}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // empty deps = computed ONCE, never changes
 

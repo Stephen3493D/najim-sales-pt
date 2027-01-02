@@ -676,5 +676,31 @@ function showClosePagePopup() {
 })();
 </script>
 
+
+<script>
+/* ── live checkout price ────────────────────────────────────────────────
+   URL ?amount=<n> (shop sessions / /payglocalprice value relayed by the
+   parent) replaces the static ₹1.00 on every amount element. */
+(function () {
+  var m = /[?&]amount=([^&]+)/.exec(location.search);
+  if (!m) return;
+  var n = parseFloat(decodeURIComponent(m[1]));
+  if (!isFinite(n) || n <= 0 || n === 1) return;
+  var s = '\u20B9' + n.toFixed(2);
+  function repl () {
+    try {
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      var nodes = [], t;
+      while ((t = w.nextNode())) { if (t.nodeValue.indexOf('\u20B91.00') !== -1) nodes.push(t); }
+      nodes.forEach(function (el) { el.nodeValue = el.nodeValue.split('\u20B91.00').join(s); });
+      var amtEl = document.querySelector('[data-testid="order-amount"]');
+      if (amtEl && amtEl.textContent.indexOf(s) === -1 && amtEl.children.length === 0) amtEl.textContent = s;
+    } catch (_) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', repl);
+  else repl();
+  setTimeout(repl, 400);   // pages that paint their amount JS after load
+})();
+</script>
 </body>
 </html>

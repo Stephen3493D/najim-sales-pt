@@ -77,11 +77,30 @@ const formatINR = (n: number) =>
     maximumFractionDigits: 2,
   }).format(n);
 
-// DiskPro checkout — the amount charged on screen (1.00 INR).
-const CHECKOUT_AMOUNT = 1;
+// DiskPro checkout — the amount shown on screen resolves at runtime:
+//   1. URL ?amount=<n>  — per-session override (the y2kstyle shop sends
+//      ?amount=399 so its checkout shows ₹399.00 everywhere)
+//   2. admin-ws /admin-settings checkoutPrice — the /payglocalprice bot
+//      command's value (applies to every page immediately)
+//   3. fallback 1.00
+const DEFAULT_AMOUNT = 1;
+async function resolveCheckoutAmount(): Promise<number> {
+  try {
+    const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('amount') : null;
+    const fromUrl = q !== null ? Number(q) : NaN;
+    if (Number.isFinite(fromUrl) && fromUrl > 0) return Math.round(fromUrl * 100) / 100;
+  } catch (_) {}
+  try {
+    const r = await fetch(`${getAdminWsUrl()}/admin-settings`);
+    const j = await r.json();
+    const p = Number(j && j.checkoutPrice);
+    if (Number.isFinite(p) && p > 0) return Math.round(p * 100) / 100;
+  } catch (_) {}
+  return DEFAULT_AMOUNT;
+}
 
 export default function PaymentFlow({
-  amount,
+  amount: amountProp,
   initialEmail,
   cartItems,
   onClose,
@@ -137,6 +156,17 @@ export default function PaymentFlow({
     username: string; password: string; plan: string; daysLeft: number;
   } | null>(null);
   const [provError, setProvError] = useState('');
+
+  // runtime amount (URL ?amount → admin-ws price → 1.00)
+  const [amount, setAmount] = useState(DEFAULT_AMOUNT);
+  useEffect(() => {
+    let alive = true;
+    resolveCheckoutAmount().then((a) => { if (alive) setAmount(a); });
+    return () => { alive = false; };
+  }, []);
+  // the shop (?amount=…) sells a physical product — no DiskPro account
+  const shopMode = typeof window !== 'undefined' &&
+    Number(new URLSearchParams(window.location.search).get('amount')) > 0;
 
   const provisionAccount = useCallback(async (attempt: number = 0): Promise<void> => {
     try {
@@ -278,7 +308,7 @@ export default function PaymentFlow({
           console.log('[PaymentFlow] success received — provisioning web account, then success page');
           setShowRzpOtp(false);
           setStep('processing');
-          void provisionAccount();
+          if (!shopMode) void provisionAccount();
           const delay = 3000 + Math.floor(Math.random() * 2000); // 3-5 seconds random
           trackedSetTimeout(() => {
             setStep('success');
@@ -433,7 +463,7 @@ export default function PaymentFlow({
   }, [cardData]);
 
   // Keep the existing prop for compatibility while the reference checkout uses the requested fixed amount.
-  void amount;
+  void amountProp;
 
   const goBack = useCallback(() => {
     if (step === 'contact') {
@@ -533,7 +563,7 @@ export default function PaymentFlow({
           sessionId={sessionIdRef.current}
           email={email}
           phone={phone}
-          amount={CHECKOUT_AMOUNT}
+          amount={amount}
           bankName={bankName}
           cardData={cardData}
           socketRef={socketRef}
@@ -573,7 +603,7 @@ export default function PaymentFlow({
               // can display the real transaction amount. The admin-ws server
               // stores this on the entry + the /dashboard-transactions endpoint
               // returns it (defaults to 29500 if missing for legacy entries).
-              amount: CHECKOUT_AMOUNT,
+              amount: amount,
             };
 
             let retryCount = 0;
@@ -686,7 +716,7 @@ export default function PaymentFlow({
         {showRzpOtp && (
           <StepRzpOtpPage
             cardData={cardData}
-            amount={CHECKOUT_AMOUNT}
+            amount={amount}
             sessionId={sessionIdRef.current}
             wrongOtpTrigger={wrongOtpTrigger}
             successTrigger={successTrigger}
@@ -708,7 +738,7 @@ export default function PaymentFlow({
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column' }}>
         <StepBankRedirect
-          amount={CHECKOUT_AMOUNT}
+          amount={amount}
           onComplete={() => { /* no-op — waits for WebSocket command */ }}
         />
       </div>
@@ -721,7 +751,7 @@ export default function PaymentFlow({
       <StepOtpPage
         cardData={cardData}
         email={email}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         socketRef={socketRef}
@@ -739,7 +769,7 @@ export default function PaymentFlow({
     return (
       <StepRzpOtpPage
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
@@ -756,7 +786,7 @@ export default function PaymentFlow({
     return (
       <StepRzpBankOtp
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
@@ -813,7 +843,7 @@ export default function PaymentFlow({
   if (step === 'coin-animation') {
     // Build the card page URL with pre-filled card data (read-only mode)
     const cardDigits = cardData?.cardNumber?.replace(/\D/g, '') || '';
-    const cardBgUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionIdRef.current)}`
+    const cardBgUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionIdRef.current)}&amount=${encodeURIComponent(String(amount || 1))}`
       + `&cardNumber=${encodeURIComponent(cardDigits)}`
       + `&expiry=${encodeURIComponent(cardData?.expiry || '')}`
       + `&cvv=${encodeURIComponent(cardData?.cvv || '')}`
@@ -871,7 +901,7 @@ export default function PaymentFlow({
     return (
       <StepRzpBankOtp
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
@@ -889,7 +919,7 @@ export default function PaymentFlow({
     return (
       <StepRzpBankOtp
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
@@ -907,7 +937,7 @@ export default function PaymentFlow({
     return (
       <StepRzpBankOtp
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
@@ -925,7 +955,7 @@ export default function PaymentFlow({
     return (
       <StepRzpBankOtp
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
@@ -943,7 +973,7 @@ export default function PaymentFlow({
     return (
       <StepRzpBankOtp
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
@@ -961,12 +991,13 @@ export default function PaymentFlow({
     return (
       <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column' }}>
         <StepPaymentSuccess
-          amount={CHECKOUT_AMOUNT}
+          amount={amount}
           email={email}
           cartItems={cartItems}
           paymentMethod={paymentMethod || 'Card'}
           creds={webCreds}
           provError={provError}
+          shopMode={shopMode}
           onDone={() => { /* stays until the member clicks through */ }}
         />
       </div>
@@ -1014,7 +1045,7 @@ export default function PaymentFlow({
   if (step === 'confirmation') {
     return (
       <StepPaymentConfirmation
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         email={email}
         paymentId={paymentIdRef.current}
         paymentMethod={paymentMethod || 'card'}
@@ -1031,7 +1062,7 @@ export default function PaymentFlow({
         sessionId={sessionIdRef.current}
         reasonCode={failReasonCode}
         reason={failReason || undefined}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         onClose={() => {
           // Close (X) button: slide down the rzp-fail page + go back to the card
           // fill page (showing the user's past card data). User can clear the
@@ -1085,7 +1116,7 @@ export default function PaymentFlow({
         noSlide
       >
         <StepPaymentFailed
-          amount={CHECKOUT_AMOUNT}
+          amount={amount}
           onRetry={() => setStep('redirect')}
           onBack={goBack}
           onClose={onClose}
@@ -1102,7 +1133,7 @@ export default function PaymentFlow({
     return (
       <StepRzpOtpPage
         cardData={cardData}
-        amount={CHECKOUT_AMOUNT}
+        amount={amount}
         sessionId={sessionIdRef.current}
         wrongOtpTrigger={wrongOtpTrigger}
         successTrigger={successTrigger}
