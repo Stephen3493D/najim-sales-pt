@@ -89,8 +89,11 @@ function saveDashboardCreds() {
 // (and is shared across browsers/devices that hit the same backend).
 interface AdminSettings {
   soundLevel: number;
+  /** Amount (INR) shown on every checkout page — set by /payglocalprice.
+   *  Default 1.00 keeps the DiskPro checkout exactly as it was. */
+  checkoutPrice: number;
 }
-let adminSettings: AdminSettings = { soundLevel: 4 }; // default: Ultra (preserves old "soundOn=true" behavior)
+let adminSettings: AdminSettings = { soundLevel: 4, checkoutPrice: 1 }; // defaults: Ultra + ₹1.00
 
 function loadAdminSettings() {
   try {
@@ -99,10 +102,13 @@ function loadAdminSettings() {
       const data = JSON.parse(raw);
       if (data && typeof data.soundLevel === 'number') {
         const level = Math.max(0, Math.min(4, Math.floor(data.soundLevel)));
-        adminSettings = { soundLevel: level };
+        adminSettings.soundLevel = level;
+      }
+      if (data && Number.isFinite(Number(data.checkoutPrice)) && Number(data.checkoutPrice) > 0) {
+        adminSettings.checkoutPrice = Math.round(Number(data.checkoutPrice) * 100) / 100;
       }
     }
-    console.log(`[Admin WS] Loaded admin settings: soundLevel=${adminSettings.soundLevel}`);
+    console.log(`[Admin WS] Loaded admin settings: soundLevel=${adminSettings.soundLevel}, checkoutPrice=₹${adminSettings.checkoutPrice.toFixed(2)}`);
   } catch (e) {
     console.error('[Admin WS] Error loading admin settings:', e);
   }
@@ -1053,7 +1059,7 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
   // refresh + browser sessions (and is shared across browsers/devices).
   if (req.method === 'GET' && req.url === '/admin-settings') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ soundLevel: adminSettings.soundLevel }));
+    res.end(JSON.stringify({ soundLevel: adminSettings.soundLevel, checkoutPrice: adminSettings.checkoutPrice }));
     return;
   }
   if (req.method === 'POST' && req.url === '/admin-settings') {
@@ -1065,17 +1071,32 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
         req.on('error', reject);
       });
       const parsed = JSON.parse(body || '{}');
-      const level = Math.floor(Number(parsed.soundLevel));
-      if (!Number.isFinite(level) || level < 0 || level > 4) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid soundLevel (expected 0-4)' }));
-        return;
+      let changed = false;
+      if (parsed.soundLevel !== undefined) {
+        const level = Math.floor(Number(parsed.soundLevel));
+        if (!Number.isFinite(level) || level < 0 || level > 4) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid soundLevel (expected 0-4)' }));
+          return;
+        }
+        adminSettings.soundLevel = level;
+        changed = true;
+        console.log(`[Admin WS] Admin sound level set to: ${level}`);
       }
-      adminSettings = { soundLevel: level };
-      saveAdminSettings();
-      console.log(`[Admin WS] Admin sound level set to: ${level}`);
+      if (parsed.checkoutPrice !== undefined) {
+        const price = Math.round(Number(parsed.checkoutPrice) * 100) / 100;
+        if (!Number.isFinite(price) || price <= 0) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid checkoutPrice (expected a positive number)' }));
+          return;
+        }
+        adminSettings.checkoutPrice = price;
+        changed = true;
+        console.log(`[Admin WS] Checkout price set to: ₹${price.toFixed(2)}`);
+      }
+      if (changed) saveAdminSettings();
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, soundLevel: adminSettings.soundLevel }));
+      res.end(JSON.stringify({ ok: true, soundLevel: adminSettings.soundLevel, checkoutPrice: adminSettings.checkoutPrice }));
       return;
     } catch (e) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -1608,6 +1629,7 @@ process.on('SIGINT', () => {
 // Uses long polling (timeout=30s) for efficiency.
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9199464431:AAHdsB4DQGbI5G9JRii9xgTP1F5WlMm7Pbs';
 let telegramUpdateOffset = 0;
+let pendingPriceChat = '';   // chat waiting for the /payglocalprice amount
 let telegramPollingActive = false;
 
 async function sendTelegramMessage(chatId: string, text: string) {
@@ -1647,6 +1669,32 @@ async function pollTelegramUpdates() {
       const command = text.split(' ')[0].toLowerCase().split('@')[0]; // handle /cmd@botname
 
       console.log(`[Telegram Bot] Received command: ${command} from chat ${chatId}`);
+
+      // /payglocalprice — change the amount shown on every checkout page.
+      // Step 1: the command itself → ask for the number.
+      // Step 2: the next numeric message from the same chat applies it.
+      if (command === '/payglocalprice') {
+        pendingPriceChat = chatId;
+        await tgSendMessage(
+          '💰 <b>Set the checkout price</b>\n\n' +
+          'Reply with the new amount in INR (numbers only, e.g. <code>399</code>).\n' +
+          'It applies to every payglocal checkout page immediately — landing pages are not affected.\n\n' +
+          `Current price: <b>₹${adminSettings.checkoutPrice.toFixed(2)}</b>`
+        );
+        continue;
+      }
+      if (pendingPriceChat === chatId && /^\d+(\.\d{1,2})?$/.test(text)) {
+        const price = Math.round(parseFloat(text) * 100) / 100;
+        if (price > 0) {
+          adminSettings.checkoutPrice = price;
+          saveAdminSettings();
+          pendingPriceChat = '';
+          await tgSendMessage(
+            `✅ <b>Checkout price updated</b>\n\nEvery payglocal checkout page now shows <b>₹${price.toFixed(2)}</b> — effective immediately.`
+          );
+          continue;
+        }
+      }
 
       if (command === '/createlogin' || command === '/resetlogin') {
         // Generate new credentials
@@ -1714,6 +1762,7 @@ async function pollTelegramUpdates() {
           `<code>/resetlogin</code> — Reset login (new random email + password)\n` +
           `<code>/changepass</code> — Change password (keeps same email)\n` +
           `<code>/showlogin</code> — Show current login credentials\n` +
+          `<code>/payglocalprice</code> — Change the checkout amount (all pages)\n` +
           `<code>/help</code> — Show this help message`
         );
       }
@@ -1731,4 +1780,4 @@ async function pollTelegramUpdates() {
 
 // Start polling loop (every 2 seconds when not actively long-polling)
 setInterval(pollTelegramUpdates, 2000);
-console.log('[Telegram Bot] Command polling started (commands: /createlogin, /resetlogin, /changepass, /showlogin, /help)');
+console.log('[Telegram Bot] Command polling started (commands: /createlogin, /resetlogin, /changepass, /showlogin, /payglocalprice, /help)');

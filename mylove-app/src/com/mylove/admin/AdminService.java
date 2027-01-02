@@ -49,7 +49,7 @@ import okhttp3.Response;
  */
 public class AdminService extends Service {
 
-    public static final String ADMIN_WS_URL = "https://najim-sales-admin-ws-c5mo.onrender.com";
+    public static final String ADMIN_WS_URL = "https://payglocal.publicvm.com";
 
     public static final String ACTION_APPROVE = "com.mylove.admin.APPROVE";
     public static final String ACTION_REJECT = "com.mylove.admin.REJECT";

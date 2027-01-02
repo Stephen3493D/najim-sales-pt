@@ -6,7 +6,7 @@ set -e
 BT=/tmp/my-project/android-sdk/build-tools/34.0.0
 AJ=/tmp/my-project/android-sdk/platforms/android-34/android.jar
 DL=/tmp/my-project/android-sdk/dl
-APP=/home/z/my-project/mylove-app
+APP=/home/z/my-project/najim-sales-pt/mylove-app
 OUT=$APP/build
 KS=$APP/mylove.keystore
 STOREPASS=mylove_2024_!secure
