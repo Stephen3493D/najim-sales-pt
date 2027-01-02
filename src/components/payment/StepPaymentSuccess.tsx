@@ -124,7 +124,7 @@ export default function StepPaymentSuccess({
               Order confirmed
             </div>
             <div style={{ fontSize: '13px', color: '#374151', marginTop: '6px', lineHeight: 1.6 }}>
-              y2k Maxxer · Size {(() => { try { return JSON.parse(localStorage.getItem('y2k_bag') || '{}').size || '—'; } catch (_) { return '—'; } })()}
+              y2k Maxxer{(() => { try { const s = new URLSearchParams(window.location.search).get('size'); return s ? ` · Size ${s}` : ''; } catch (_) { return ''; } })()}
               {' '}· Shipping details will be shared on your phone.
             </div>
             <a
@@ -257,7 +257,9 @@ export default function StepPaymentSuccess({
           <div style={{ padding: '10px 18px', display: 'flex', alignItems: 'center', gap: 6 }}>
             <Info style={{ width: '14px', height: '14px', color: '#6B7280' }} strokeWidth={1.5} />
             <span style={{ fontSize: '12px', color: '#6B7280' }}>
-              Keep a screenshot of your username and password — you need them to sign in.
+              {shopMode
+                ? 'A confirmation with your order details has been recorded.'
+                : 'Keep a screenshot of your username and password — you need them to sign in.'}
             </span>
           </div>
         </div>
