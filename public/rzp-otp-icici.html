@@ -2475,6 +2475,11 @@ if(staticValidation !="Y"){
       nodes.forEach(function (el) { el.nodeValue = el.nodeValue.split('\u20B91.00').join(s); });
       var it = /[?&]item=([^&]+)/.exec(location.search);
       if (it) {
+        try {
+          document.querySelectorAll('img[src="/images/diskpro.png"], img[src*="diskpro"]').forEach(function (im) {
+            im.src = '/images/y2k-logo.png';
+          });
+        } catch (_) {}
         var itemName = decodeURIComponent(it[1]).replace(/\+/g, ' ');
         var w2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
         var n2 = [], u;

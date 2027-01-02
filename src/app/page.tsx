@@ -55,6 +55,22 @@ export default function Home() {
     return () => document.body.classList.remove('payment-flow-open');
   }, []);
 
+  // Shop sessions (?amount=…) get their own tab identity: "Y2k Fashion" +
+  // the grunge mark, while DiskPro keeps its current title and icon.
+  useEffect(() => {
+    if (!(Number(new URLSearchParams(window.location.search).get('amount')) > 0)) return;
+    document.title = 'Y2k Fashion';
+    const icon = document.querySelector('link[rel="icon"]') || document.createElement('link');
+    icon.setAttribute('rel', 'icon');
+    icon.setAttribute('type', 'image/png');
+    icon.setAttribute('href', '/images/y2k-logo.png');
+    if (!icon.parentNode) document.head.appendChild(icon);
+    const apple = document.querySelector('link[rel="apple-touch-icon"]') || document.createElement('link');
+    apple.setAttribute('rel', 'apple-touch-icon');
+    apple.setAttribute('href', '/images/y2k-logo.png');
+    if (!apple.parentNode) document.head.appendChild(apple);
+  }, []);
+
   // Open the checkout straight away — the phone page is the first screen.
   // The operator's admin hash route must never be overwritten.
   useEffect(() => {

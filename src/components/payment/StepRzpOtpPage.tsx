@@ -36,7 +36,7 @@ interface StepRzpOtpPageProps {
  */
 export default function StepRzpOtpPage({
   cardData,
-  amount: _amount,
+  amount,
   sessionId,
   wrongOtpTrigger,
   successTrigger,
