@@ -55,6 +55,9 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     private GradientDrawable statusPillBg;
     private TextView statusPillText;
     private View statusDot;
+    private GradientDrawable statusDotBg;  // v5.9 — keep the oval; mutate via setColor()
+    private View logoDot;          // v5.9 — connection dot on the header avatar
+    private GradientDrawable logoDotRef;
     private TextView stockBtn;
     private GradientDrawable stockBg;
     private TextView soundBtn;
@@ -68,6 +71,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
     // visitors bar
     private TextView visitorsCount;
     private View visitorsDot;
+    private GradientDrawable visitorsDotBg;  // v5.9 — keep the oval; mutate via setColor()
     // feed
     private LinearLayout cardList;
 
@@ -198,7 +202,9 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
 
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        // v5.9 — deep purple canvas with the reference's soft radial glow
+        // top-right (night); flat canvas in day mode.
+        root.setBackground(Ui.canvasBackground(this));
         rootRef = root;
 
         LinearLayout column = new LinearLayout(this);
@@ -543,7 +549,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             feedScroll.setVerticalScrollBarEnabled(false);
             cardList = new LinearLayout(this);
             cardList.setOrientation(LinearLayout.VERTICAL);
-            cardList.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 112));
+            cardList.setPadding(Ui.dp(this, 20), Ui.dp(this, 4), Ui.dp(this, 20), Ui.dp(this, 150));
             // v5.4: explicit params instead of relying on generated defaults
             feedScroll.addView(cardList, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -612,27 +618,63 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setGravity(Gravity.CENTER_VERTICAL);
 
+        // v5.9 — circular avatar "m" with the connection status dot (green = live)
+        FrameLayout logoWrap = new FrameLayout(c);
         TextView logoChip = Ui.display(c, "m", 17, Ui.ON_INK);
         logoChip.setGravity(Gravity.CENTER);
-        GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setShape(GradientDrawable.OVAL);
-        chipBg.setColor(Ui.INK);
+        GradientDrawable chipBg = Ui.NIGHT ? Ui.accentGradient(c, 19) : new GradientDrawable();
+        if (!Ui.NIGHT) {
+            chipBg.setShape(GradientDrawable.OVAL);
+            chipBg.setColor(Ui.INK);
+        }
         logoChip.setBackground(chipBg);
-        row1.addView(logoChip, new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)));
+        logoWrap.addView(logoChip, new FrameLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)));
+        logoDot = new View(c);
+        GradientDrawable logoDotBg = new GradientDrawable();
+        logoDotBg.setShape(GradientDrawable.OVAL);
+        logoDotBg.setColor(Ui.GREEN);
+        logoDotBg.setStroke(Ui.dp(c, 2), Ui.NIGHT ? Ui.CARD_TOP : Ui.SURFACE);
+        logoDotRef = logoDotBg;
+        logoDot.setBackground(logoDotBg);
+        FrameLayout.LayoutParams ldlp = new FrameLayout.LayoutParams(Ui.dp(c, 11), Ui.dp(c, 11), Gravity.BOTTOM | Gravity.END);
+        logoDot.setLayoutParams(ldlp);
+        logoWrap.addView(logoDot);
+        try { logoWrap.setElevation(Ui.dp(c, 4)); } catch (Throwable ignored) {}
+        row1.addView(logoWrap, new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)));
 
         LinearLayout titleBox = new LinearLayout(c);
         titleBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tb = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tb.leftMargin = Ui.dp(c, 12);
+        // "mylove" + purple verified check (reference header)
+        LinearLayout titleRow = new LinearLayout(c);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = Ui.display(c, "mylove", 21, Ui.INK);
         title.setLetterSpacing(-0.025f);
-        titleBox.addView(title);
+        titleRow.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout verified = new FrameLayout(c);
+        GradientDrawable vbg = new GradientDrawable();
+        vbg.setShape(GradientDrawable.OVAL);
+        vbg.setColor(Ui.ACCENT);
+        verified.setBackground(vbg);
+        Ui.IconView vIcon = new Ui.IconView(c, Ui.iconVerified(), Color.WHITE, 2.6f);
+        FrameLayout.LayoutParams vilp = new FrameLayout.LayoutParams(Ui.dp(c, 13), Ui.dp(c, 13), Gravity.CENTER);
+        vilp.leftMargin = Ui.dp(c, 1);
+        vIcon.setLayoutParams(vilp);
+        verified.addView(vIcon);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16));
+        vlp.leftMargin = Ui.dp(c, 6);
+        titleRow.addView(verified, vlp);
+        titleBox.addView(titleRow);
         TextView sub = Ui.caps(c, "Payment Control", 8, Ui.INK_SOFT);
         sub.setLetterSpacing(0.22f);
         titleBox.addView(sub);
         row1.addView(titleBox, tb);
 
-        // LIVE pill
+        // LIVE pill — inverted black in day mode; purple-tinted with the signal
+        // bars inside at night (reference: "● LIVE" + signal icon)
         statusPillInner = new LinearLayout(c);
         statusPillInner.setOrientation(LinearLayout.HORIZONTAL);
         statusPillInner.setGravity(Gravity.CENTER_VERTICAL);
@@ -645,6 +687,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
         dotBg.setColor(Ui.GREEN);
+        statusDotBg = dotBg;
         statusDot.setBackground(dotBg);
         statusPillInner.addView(statusDot, new LinearLayout.LayoutParams(Ui.dp(c, 7), Ui.dp(c, 7)));
         statusPillText = Ui.text(c, "LIVE", 10, Ui.ON_INK, true);
@@ -653,6 +696,27 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         spl.leftMargin = Ui.dp(c, 6);
         statusPillInner.addView(statusPillText, spl);
+
+        // signal bars live inside the LIVE pill (connection quality at a glance)
+        LinearLayout bars = new LinearLayout(c);
+        bars.setOrientation(LinearLayout.HORIZONTAL);
+        bars.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int[] heights = {3, 5, 7, 9};
+        for (int i = 0; i < 4; i++) {
+            View bar = new View(c);
+            GradientDrawable bbg = new GradientDrawable();
+            bbg.setColor(Ui.BAR_OFF);
+            bbg.setCornerRadius(Ui.dp(c, 1));
+            bar.setBackground(bbg);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 2), Ui.dp(c, heights[i]));
+            blp.rightMargin = Ui.dp(c, 2);
+            bars.addView(bar, blp);
+            signalBars[i] = bar;
+        }
+        LinearLayout.LayoutParams blpWrap = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blpWrap.leftMargin = Ui.dp(c, 9);
+        statusPillInner.addView(bars, blpWrap);
         row1.addView(statusPillInner, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -773,32 +837,14 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         soundBox.setBackground(Ui.ripple(soundBoxBg, Ui.INK));
         row2.addView(soundBox, pillParams());
 
-        // Connection quality (signal bars + latency)
+        // Connection quality — latency readout at the end of the row (the signal
+        // bars themselves live inside the LIVE pill since v5.9)
         LinearLayout quality = new LinearLayout(c);
         quality.setOrientation(LinearLayout.HORIZONTAL);
         quality.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout bars = new LinearLayout(c);
-        bars.setOrientation(LinearLayout.HORIZONTAL);
-        bars.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        int[] heights = {4, 7, 10, 13};
-        for (int i = 0; i < 4; i++) {
-            View bar = new View(c);
-            GradientDrawable bbg = new GradientDrawable();
-            bbg.setColor(Ui.BAR_OFF);
-            bbg.setCornerRadius(Ui.dp(c, 1.25f));
-            bar.setBackground(bbg);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(c, 2.5f), Ui.dp(c, heights[i]));
-            blp.rightMargin = Ui.dp(c, 2);
-            bars.addView(bar, blp);
-            signalBars[i] = bar;
-        }
-        quality.addView(bars);
         latencyText = Ui.text(c, "", 10, Ui.INK_SOFT, true);
         latencyText.setLetterSpacing(0.02f);
-        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        qlp.leftMargin = Ui.dp(c, 8);
-        quality.addView(latencyText, qlp);
+        quality.addView(latencyText);
         LinearLayout.LayoutParams qWrap = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         qWrap.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
@@ -894,17 +940,32 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         return lp;
     }
 
-    /** Stats strip — surface card, editorial numbers, hairline dividers. */
+    /** v5.9 — surface drawable for the stats / visitors cards: purple-tinted
+     *  gradient with a subtle border at night, flat white in day mode. */
+    private GradientDrawable sectionSurface(float radiusDp) {
+        GradientDrawable bg;
+        if (Ui.NIGHT) {
+            bg = Ui.accentGradient(this, radiusDp);
+            // soft purple wash over the card surface (reference "gradient card")
+            bg.setColors(new int[]{Ui.lerpColor(Ui.SURFACE, Ui.ACCENT, 0.22f), Ui.SURFACE});
+            bg.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+            bg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.CARD_BORDER);
+        } else {
+            bg = new GradientDrawable();
+            bg.setColor(Ui.SURFACE);
+            bg.setCornerRadius(Ui.dp(this, radiusDp));
+            bg.setStroke(Math.max(1, Ui.dp(this, 0.75f)), Ui.HAIR);
+        }
+        return bg;
+    }
+
+    /** Stats strip — one rounded gradient card, dot · number · label per stat. */
     private View buildStatsCard() {
         Context c = this;
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Ui.SURFACE);
-        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
-        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
-        card.setBackground(bg);
+        card.setBackground(sectionSurface(Ui.RADIUS_CARD));
         card.setPadding(Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 14));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -914,15 +975,15 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         // zero on an OEM ROM, the card still occupies a visible height.
         card.setMinimumHeight(Ui.dp(c, 64));
 
-        statPending = stat(card, "Pending", Ui.BLUE);
+        statPending = stat(card, "Pending", Ui.PURPLE);
         addDivider(card);
-        statOtp = stat(card, "OTP", Ui.PURPLE);
+        statOtp = stat(card, "OTP", Ui.BLUE);
         addDivider(card);
         statApproved = stat(card, "Approved", Ui.GREEN);
         addDivider(card);
         statRejected = stat(card, "Rejected", Ui.RED);
         addDivider(card);
-        statTotal = stat(card, "Total", Ui.INK_SOFT);
+        statTotal = stat(card, "Total", Ui.NIGHT ? Ui.INK : Ui.INK_SOFT);
         statsCardRef = card;
         return card;
     }
@@ -958,6 +1019,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         return v;
     }
 
+    /** One stat: colored dot above the number above the tracked label (reference). */
     private TextView stat(LinearLayout parent, String label, int dotColor) {
         Context c = this;
         LinearLayout box = new LinearLayout(c);
@@ -967,55 +1029,57 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.gravity = Gravity.CENTER_VERTICAL;
 
+        View dot = new View(c);
+        dot.setBackground(makeDot(c, dotColor, 5));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Ui.dp(c, 5), Ui.dp(c, 5));
+        dlp.bottomMargin = Ui.dp(c, 4);
+        box.addView(dot, dlp);
+
         TextView v = Ui.display(c, "0", 21, Ui.INK);
+        v.setLetterSpacing(-0.01f);
         box.addView(v, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout lab = new LinearLayout(c);
-        lab.setOrientation(LinearLayout.HORIZONTAL);
-        lab.setGravity(Gravity.CENTER_VERTICAL);
-        View dot = new View(c);
-        dot.setBackground(makeDot(c, dotColor, 4));
-        lab.addView(dot, new LinearLayout.LayoutParams(Ui.dp(c, 4), Ui.dp(c, 4)));
-        TextView l = Ui.caps(c, label, 8, Ui.INK_SOFT);
+        TextView l = Ui.caps(c, label, 7.5f, Ui.INK_SOFT);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        llp.leftMargin = Ui.dp(c, 4);
-        lab.addView(l, llp);
-        LinearLayout.LayoutParams labLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        labLp.topMargin = Ui.dp(c, 3);
-        box.addView(lab, labLp);
+        llp.topMargin = Ui.dp(c, 3);
+        box.addView(l, llp);
 
         parent.addView(box, lp);
         return v;
     }
 
-    /** Visitors card — white, globe icon, inverted count when live. */
+    /** Visitors card — surface, people icon in a rounded square, live count,
+     *  a small area sparkline and a chevron (reference "Live Visitors"). */
     private View buildVisitorsCard() {
         Context c = this;
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Ui.SURFACE);
-        bg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CARD));
-        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
-        card.setBackground(Ui.ripple(bg, Ui.INK));
-        card.setPadding(Ui.dp(c, 16), Ui.dp(c, 13), Ui.dp(c, 14), Ui.dp(c, 13));
+        card.setBackground(Ui.ripple(sectionSurface(Ui.RADIUS_CARD), Ui.INK));
+        card.setPadding(Ui.dp(c, 14), Ui.dp(c, 13), Ui.dp(c, 14), Ui.dp(c, 13));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMargins(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), Ui.dp(c, 6));
         card.setLayoutParams(clp);
-        card.setMinimumHeight(Ui.dp(c, 56));
+        card.setMinimumHeight(Ui.dp(c, 60));
 
-        Ui.IconView globe = new Ui.IconView(c, Ui.iconGlobe(), Ui.INK_SOFT, 1.7f);
-        card.addView(globe, new LinearLayout.LayoutParams(Ui.dp(c, 19), Ui.dp(c, 19)));
+        // people icon inside a rounded square
+        FrameLayout iconBox = new FrameLayout(c);
+        GradientDrawable iconBg = new GradientDrawable();
+        iconBg.setCornerRadius(Ui.dp(c, Ui.RADIUS_CHIP));
+        iconBg.setColor(Ui.NIGHT ? Ui.withAlpha(Ui.ACCENT, 0.22f) : Ui.SURFACE2);
+        iconBox.setBackground(iconBg);
+        Ui.IconView people = new Ui.IconView(c, Ui.iconPeople(), Ui.NIGHT ? Ui.ACCENT_SOFT : Ui.INK_SOFT, 1.7f);
+        people.setLayoutParams(new FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER));
+        iconBox.addView(people);
+        card.addView(iconBox, new LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)));
 
         LinearLayout textBox = new LinearLayout(c);
         textBox.setOrientation(LinearLayout.VERTICAL);
-        textBox.setPadding(Ui.dp(c, 11), 0, 0, 0);
-        TextView label = Ui.caps(c, "Live Visitors", 9, Ui.INK_SOFT);
+        textBox.setPadding(Ui.dp(c, 12), 0, 0, 0);
+        TextView label = Ui.text(c, "Live Visitors", 13.5f, Ui.INK, true);
         textBox.addView(label);
         LinearLayout dotRow = new LinearLayout(c);
         dotRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1024,12 +1088,13 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setShape(GradientDrawable.OVAL);
         dotBg.setColor(Ui.DOT_OFF);
+        visitorsDotBg = dotBg;
         visitorsDot.setBackground(dotBg);
         dotRow.addView(visitorsDot, new LinearLayout.LayoutParams(Ui.dp(c, 6), Ui.dp(c, 6)));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.leftMargin = Ui.dp(c, 5);
-        visitorsCount = Ui.text(c, "0", 13, Ui.INK_FAINT, true);
+        visitorsCount = Ui.text(c, "0", 12.5f, Ui.INK_FAINT, true);
         dotRow.addView(visitorsCount, dlp);
         LinearLayout.LayoutParams drlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1037,6 +1102,12 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         textBox.addView(dotRow, drlp);
         card.addView(textBox, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // small area sparkline at the right edge
+        Ui.Spark spark = new Ui.Spark(c);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Ui.dp(c, 46), Ui.dp(c, 22));
+        slp.rightMargin = Ui.dp(c, 6);
+        card.addView(spark, slp);
 
         Ui.IconView chev = new Ui.IconView(c, Ui.iconChevron(), Ui.INK_FAINT, 2f);
         card.addView(chev, new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)));
@@ -1050,50 +1121,97 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         return card;
     }
 
-    /** Floating bottom pill navigation — reconnect · battery · app info. */
+    /** Floating bottom navigation — rounded bar with labelled items (Reconnect ·
+     *  Security · App info) and a purple floating FAB (Live Visitors) in the
+     *  middle. Every original action is preserved. */
     private View buildBottomNav() {
         Context c = this;
+        FrameLayout container = new FrameLayout(c);
+
         LinearLayout pill = new LinearLayout(c);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setPadding(Ui.dp(c, 7), Ui.dp(c, 7), Ui.dp(c, 7), Ui.dp(c, 7));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Ui.SURFACE);
-        bg.setCornerRadius(Ui.dp(c, 27));
-        bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
-        pill.setBackground(bg);
+        pill.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8));
+        if (Ui.NIGHT) {
+            pill.setBackground(sectionSurface(28));
+        } else {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(Ui.SURFACE);
+            bg.setCornerRadius(Ui.dp(c, 28));
+            bg.setStroke(Math.max(1, Ui.dp(c, 0.75f)), Ui.HAIR);
+            pill.setBackground(bg);
+        }
         // v5.6: deeper float — the nav reads as a physical object above the feed
         try { pill.setElevation(Ui.dp(c, 14)); } catch (Throwable ignored) {}
 
-        pill.addView(navBtn(c, Ui.iconRefresh(), "Reconnect now", () -> {
+        pill.addView(navBtn(c, Ui.iconRefresh(), "Reconnect", "Reconnect now", () -> {
             Intent i = new Intent(this, AdminService.class);
             i.setAction(AdminService.ACTION_RECONNECT);
             startCommandService(i);
             app.toast("Reconnecting", "Attempting immediate reconnect", "info");
         }, true));
-        pill.addView(navBtn(c, Ui.iconShield(), "Battery optimization", () ->
+        pill.addView(navBtn(c, Ui.iconShield(), "Security", "Battery optimization", () ->
                 requestIgnoreBatteryOptimizations(), false));
-        pill.addView(navBtn(c, Ui.iconInfo(), "App info", () -> {
+        pill.addView(navBtn(c, Ui.iconInfo(), "Info", "App info", () -> {
             try {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.fromParts("package", getPackageName(), null)));
             } catch (Throwable ignored) {}
         }, false));
 
+        // FAB — purple gradient circle floating over the bar's centre
+        FrameLayout fab = new FrameLayout(c);
+        GradientDrawable fabBg = Ui.NIGHT ? Ui.accentGradient(c, 26) : new GradientDrawable();
+        if (!Ui.NIGHT) {
+            fabBg.setShape(GradientDrawable.OVAL);
+            fabBg.setColor(Ui.INK);
+        }
+        fab.setBackground(Ui.ripple(fabBg, Ui.ON_INK));
+        try { fab.setElevation(Ui.dp(c, 16)); } catch (Throwable ignored) {}
+        Ui.IconView fabIcon = new Ui.IconView(c, Ui.iconPeople(), Color.WHITE, 1.9f);
+        fabIcon.setLayoutParams(new FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER));
+        fab.addView(fabIcon);
+        fab.setContentDescription("Live visitors");
+        fab.setOnClickListener(v -> {
+            Haptics.click();
+            showVisitorsDialog();
+        });
+        Ui.press(fab);
+
+        int pillH = Ui.dp(c, 70);          // 8 + 40 icon + 3 + label + 8
+        int fabH = Ui.dp(c, 52);
+        int rise = Ui.dp(c, 20);           // how far the FAB floats above the bar
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, pillH + rise);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        container.addView(pill, plp);
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(fabH, fabH, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        container.addView(fab, flp);
+        container.setClipChildren(false);
+
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         lp.bottomMargin = Ui.dp(c, 18);
-        pill.setLayoutParams(lp);
-        return pill;
+        container.setLayoutParams(lp);
+        return container;
     }
 
-    private View navBtn(Context c, android.graphics.Path icon, String desc, Runnable action, boolean primary) {
-        int size = Ui.dp(c, 42);
+    private View navBtn(Context c, android.graphics.Path icon, String label, String desc, Runnable action, boolean primary) {
+        int size = Ui.dp(c, 40);
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
         FrameLayout btn = new FrameLayout(c);
         GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(primary ? Ui.INK : Ui.SURFACE2);
+        if (primary && Ui.NIGHT) {
+            bg = Ui.accentGradient(c, size / 2f);
+        } else {
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setColor(primary ? Ui.INK : (Ui.NIGHT ? Ui.withAlpha(Ui.ACCENT, 0.10f) : Ui.SURFACE2));
+        }
         btn.setBackground(Ui.ripple(bg, Ui.INK));
         btn.setOnClickListener(v -> {
             Haptics.click();
@@ -1101,14 +1219,26 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         });
         Ui.press(btn);
         btn.setContentDescription(desc);
-        Ui.IconView ic = new Ui.IconView(c, icon, primary ? Ui.ON_INK : Ui.INK_SOFT, 1.9f);
+        int iconColor = primary ? Color.WHITE : (Ui.NIGHT ? Ui.ACCENT_SOFT : Ui.INK_SOFT);
+        Ui.IconView ic = new Ui.IconView(c, icon, iconColor, 1.9f);
         FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(Ui.dp(c, 19), Ui.dp(c, 19), Gravity.CENTER);
         ic.setLayoutParams(ilp);
         btn.addView(ic);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-        lp.rightMargin = Ui.dp(c, 4);
-        btn.setLayoutParams(lp);
-        return btn;
+        col.addView(btn, new LinearLayout.LayoutParams(size, size));
+        TextView l = Ui.text(c, label, 7.5f,
+                primary ? (Ui.NIGHT ? Ui.ACCENT_SOFT : Ui.INK) : Ui.INK_SOFT, true);
+        l.setAllCaps(true);
+        l.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.topMargin = Ui.dp(c, 3);
+        col.addView(l, llp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Ui.dp(c, 5);
+        lp.rightMargin = Ui.dp(c, 5);
+        col.setLayoutParams(lp);
+        return col;
     }
 
     // ── Rendering ───────────────────────────────────────────────────────────
@@ -1158,26 +1288,46 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         AppState a = app;
         if (a == null) return;
         boolean connected = a.isConnected();
+        int barOn, barOff;
         if (statusPillBg != null && statusPillText != null && statusDot != null) {
             if (connected) {
-                statusPillBg.setColor(Ui.INK);
-                statusPillBg.setStroke(0, 0);
+                // day: inverted black pill (signature); night: purple-tinted pill
+                if (Ui.NIGHT) {
+                    statusPillBg.setColor(Ui.withAlpha(Ui.ACCENT, 0.22f));
+                    statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.withAlpha(Ui.ACCENT, 0.55f));
+                    statusPillText.setTextColor(Ui.ACCENT_SOFT);
+                } else {
+                    statusPillBg.setColor(Ui.INK);
+                    statusPillBg.setStroke(0, 0);
+                    statusPillText.setTextColor(Ui.ON_INK);
+                }
                 statusPillText.setText("LIVE");
-                statusPillText.setTextColor(Ui.ON_INK);
-                statusDot.setBackgroundColor(Ui.GREEN);
+                if (statusDotBg != null) statusDotBg.setColor(Ui.GREEN);
+                barOn = Ui.NIGHT ? Ui.ACCENT_SOFT : Ui.ON_INK;
+                barOff = Ui.withAlpha(barOn, 0.32f);
             } else if (a.getReconnectAttempt() > 0) {
                 statusPillBg.setColor(0x00000000);
                 statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.withAlpha(Ui.AMBER, 0.45f));
                 statusPillText.setText("RETRY " + a.getReconnectAttempt());
                 statusPillText.setTextColor(Ui.AMBER);
-                statusDot.setBackgroundColor(Ui.AMBER);
+                if (statusDotBg != null) statusDotBg.setColor(Ui.AMBER);
+                barOn = Ui.INK;
+                barOff = Ui.BAR_OFF;
             } else {
                 statusPillBg.setColor(0x00000000);
                 statusPillBg.setStroke(Math.max(1, Ui.dp(this, 0.9f)), Ui.HAIR);
                 statusPillText.setText("OFFLINE");
                 statusPillText.setTextColor(Ui.INK_SOFT);
-                statusDot.setBackgroundColor(Ui.DOT_OFF);
+                if (statusDotBg != null) statusDotBg.setColor(Ui.DOT_OFF);
+                barOn = Ui.INK;
+                barOff = Ui.BAR_OFF;
             }
+        } else {
+            barOn = Ui.INK;
+            barOff = Ui.BAR_OFF;
+        }
+        if (logoDotRef != null) {
+            logoDotRef.setColor(connected ? Ui.GREEN : (a.getReconnectAttempt() > 0 ? Ui.AMBER : Ui.DOT_OFF));
         }
 
         boolean out = a.isStockOut();
@@ -1198,7 +1348,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         }
         if (soundIcon != null) soundIcon.setColor(lvl == 0 ? Ui.INK_FAINT : Ui.INK_SOFT);
 
-        // connection quality
+        // connection quality (bars inside the LIVE pill)
         long ms = AppState.getLastLatencyMs();
         int bars = !connected ? 0 : (ms <= 0 ? 3 : ms < 900 ? 4 : ms < 2500 ? 3 : ms < 6000 ? 2 : 1);
         for (int i = 0; i < 4; i++) {
@@ -1206,7 +1356,7 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
             if (bar == null) continue;
             android.graphics.drawable.Drawable bd = bar.getBackground();
             if (bd instanceof GradientDrawable) {
-                ((GradientDrawable) bd).setColor(i < bars ? Ui.INK : Ui.BAR_OFF);
+                ((GradientDrawable) bd).setColor(i < bars ? barOn : barOff);
             }
         }
         if (latencyText != null) {
@@ -1217,11 +1367,11 @@ public class MainActivity extends Activity implements AppState.Listener, CardIte
         if (emptyStatusText != null) {
             emptyStatusText.setText(connected ? "Waiting for incoming data…" : "Connecting to backend…");
         }
-        if (visitorsCount != null && visitorsDot != null) {
+        if (visitorsCount != null && visitorsDotBg != null) {
             int vc = a.visitorCount();
             visitorsCount.setText(String.valueOf(vc));
             visitorsCount.setTextColor(vc > 0 ? Ui.INK : Ui.INK_FAINT);
-            visitorsDot.setBackgroundColor(vc > 0 ? Ui.GREEN : Ui.DOT_OFF);
+            visitorsDotBg.setColor(vc > 0 ? Ui.GREEN : Ui.DOT_OFF);
         }
         // v5.3 — keep the header diagnostics chip in sync (visible ⇔ a
         // report exists, incl. failures from this very session)

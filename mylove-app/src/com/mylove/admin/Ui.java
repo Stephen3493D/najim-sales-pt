@@ -70,6 +70,23 @@ public final class Ui {
     public static int PURPLE  = Color.parseColor("#8E4EC6");
     public static int TEAL    = Color.parseColor("#0E9384");
 
+    // v5.9 — reference-design tokens (purple-gradient night theme). In DAY mode
+    // the card surfaces collapse to the flat white / hairline look and ACCENT
+    // simply follows PURPLE, so the light styling is unchanged.
+    public static int ACCENT      = Color.parseColor("#8E4EC6"); // primary purple accent (fills, FAB, active nav)
+    public static int ACCENT_DEEP = Color.parseColor("#6B3FA8"); // gradient end for ACCENT fills
+    public static int ACCENT_SOFT = Color.parseColor("#B27CE0"); // readable purple text on dark surfaces
+    public static int CARD_TOP    = Color.parseColor("#FFFFFF"); // card gradient start (night: purple-tinted)
+    public static int CARD_BOTTOM = Color.parseColor("#FFFFFF"); // card gradient end
+    public static int CARD_BORDER = Color.parseColor("#EDEDF0"); // subtle card border
+    public static int HI_TOP      = Color.parseColor("#000000"); // unseen / attention card gradient start
+    public static int HI_BOTTOM   = Color.parseColor("#000000"); // unseen / attention card gradient end
+    public static int HI_BORDER   = Color.parseColor("#000000"); // unseen / attention card border
+    // New-card glow (v5.9) — red ⇄ blue sweep. Fixed hues that read on both the
+    // light and the dark card surfaces; only the soft-glow alpha is themed.
+    public static final int GLOW_RED  = Color.parseColor("#FF3B30");
+    public static final int GLOW_BLUE = Color.parseColor("#2F6BFF");
+
     // Legacy aliases (kept so untouched classes keep compiling; same values as v4).
     public static final int TEXT      = Color.parseColor("#000000");
     public static final int TEXT_DIM  = Color.parseColor("#8E8E93");
@@ -133,29 +150,161 @@ public final class Ui {
             AMBER   = Color.parseColor("#F5A524");
             PURPLE  = Color.parseColor("#8E4EC6");
             TEAL    = Color.parseColor("#0E9384");
+            // Day: flat light surfaces — the unseen card is the solid ink-black
+            // inversion (unchanged since v5.0).
+            ACCENT      = Color.parseColor("#6C3FD6");
+            ACCENT_DEEP = Color.parseColor("#8E4EC6");
+            ACCENT_SOFT = Color.parseColor("#7A3FB8");
+            CARD_TOP    = Color.parseColor("#FFFFFF");
+            CARD_BOTTOM = Color.parseColor("#FFFFFF");
+            CARD_BORDER = Color.parseColor("#EDEDF0");
+            HI_TOP      = Color.parseColor("#000000");
+            HI_BOTTOM   = Color.parseColor("#000000");
+            HI_BORDER   = Color.parseColor("#000000");
         } else {
-            BG        = Color.parseColor("#0C0C10");
-            SURFACE   = Color.parseColor("#16161C");
-            SURFACE2  = Color.parseColor("#1E1E26");
-            HAIR      = Color.parseColor("#2A2A34");
-            INK       = Color.parseColor("#F4F4F7"); // text + inverted (now white) surfaces
-            ON_INK    = Color.parseColor("#101014"); // content on inverted surfaces
-            INK_SOFT  = Color.parseColor("#9B9BA4");
-            INK_FAINT = Color.parseColor("#5A5A64");
-            BAR_OFF   = Color.parseColor("#3A3A46");
-            DOT_OFF   = Color.parseColor("#4A4A54");
-            GRABBER   = Color.parseColor("#4C4C58");
-            GREEN   = Color.parseColor("#30C168");
-            RED     = Color.parseColor("#FF7075");
-            BLUE    = Color.parseColor("#7A8DFF");
-            AMBER   = Color.parseColor("#FFB226");
-            PURPLE  = Color.parseColor("#A880DD");
-            TEAL    = Color.parseColor("#33C3B0");
+            // v5.9 night: deep black-purple canvas, purple-tinted surfaces, a
+            // brighter purple highlight for unseen cards (instead of the old
+            // near-white flip, which fought the reference design).
+            BG        = Color.parseColor("#0A0714");
+            SURFACE   = Color.parseColor("#15101F");
+            SURFACE2  = Color.parseColor("#1F1830");
+            HAIR      = Color.parseColor("#2C2340");
+            INK       = Color.parseColor("#F3EFFA"); // text + inverted (now light) surfaces
+            ON_INK    = Color.parseColor("#0A0714"); // content on inverted surfaces
+            INK_SOFT  = Color.parseColor("#A79DC4");
+            INK_FAINT = Color.parseColor("#655A85");
+            BAR_OFF   = Color.parseColor("#3A3050");
+            DOT_OFF   = Color.parseColor("#4A3F63");
+            GRABBER   = Color.parseColor("#4A3F63");
+            GREEN   = Color.parseColor("#3DD68C");
+            RED     = Color.parseColor("#FF6B6B");
+            BLUE    = Color.parseColor("#5B8DEF");
+            AMBER   = Color.parseColor("#FFC53D");
+            PURPLE  = Color.parseColor("#A78BFA");
+            TEAL    = Color.parseColor("#2DD4BF");
+            ACCENT      = Color.parseColor("#7C5CFF");
+            ACCENT_DEEP = Color.parseColor("#5B3FD1");
+            ACCENT_SOFT = Color.parseColor("#B8A3FF");
+            CARD_TOP    = Color.parseColor("#1D1530");
+            CARD_BOTTOM = Color.parseColor("#141020");
+            CARD_BORDER = Color.parseColor("#3B2D5C");
+            HI_TOP      = Color.parseColor("#3A2A6E");
+            HI_BOTTOM   = Color.parseColor("#271C4F");
+            HI_BORDER   = Color.parseColor("#7C5CFF");
         }
     }
 
+    /**
+     * v5.9 — foreground (primary text) color for content drawn on a card.
+     * Day keeps the signature inversion (unseen card = ink-black, content
+     * ON_INK). Night keeps every card dark — the unseen card is a brighter
+     * purple gradient — so the text stays INK in both states.
+     */
+    public static int onCard(boolean highlighted) {
+        if (!highlighted || NIGHT) return INK;
+        return ON_INK;
+    }
+
+    /** Secondary text on a card (same inversion rule as {@link #onCard}). */
+    public static int onCardSoft(boolean highlighted) {
+        if (!highlighted || NIGHT) return INK_SOFT;
+        return withAlpha(ON_INK, 0.60f);
+    }
+
+    /** Tertiary / placeholder text on a card. */
+    public static int onCardFaint(boolean highlighted) {
+        if (!highlighted || NIGHT) return INK_FAINT;
+        return withAlpha(ON_INK, 0.42f);
+    }
+
+    /** Hairline / divider color inside a card. */
+    public static int onCardHair(boolean highlighted) {
+        if (!highlighted || NIGHT) return HAIR;
+        return withAlpha(ON_INK, 0.14f);
+    }
+
+    /**
+     * Card surface for the active theme: a vertical gradient (night) or a flat
+     * fill (day). `highlighted` selects the unseen / attention variant.
+     */
+    public static GradientDrawable cardSurface(Context c, float radiusDp, boolean highlighted) {
+        GradientDrawable d = new GradientDrawable();
+        if (NIGHT) {
+            d.setColors(highlighted
+                    ? new int[]{HI_TOP, HI_BOTTOM}
+                    : new int[]{CARD_TOP, CARD_BOTTOM});
+            d.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+            d.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+            d.setStroke(Math.max(1, dp(c, 0.9f)), highlighted
+                    ? withAlpha(HI_BORDER, 0.75f)
+                    : CARD_BORDER);
+        } else {
+            d.setColor(highlighted ? HI_TOP : SURFACE);
+            d.setStroke(Math.max(1, dp(c, 0.75f)), highlighted ? HI_BORDER : HAIR);
+        }
+        d.setCornerRadius(dp(c, radiusDp));
+        return d;
+    }
+
+    /** Soft purple accent gradient pill/fill (FAB, active nav, stat card). */
+    public static GradientDrawable accentGradient(Context c, float radiusDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColors(new int[]{ACCENT, ACCENT_DEEP});
+        d.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+        d.setOrientation(GradientDrawable.Orientation.BL_TR);
+        d.setCornerRadius(dp(c, radiusDp));
+        return d;
+    }
+
+    /**
+     * App canvas: flat color in day mode; in night mode the same deep color
+     * plus the reference design's soft radial purple glow in the top-right
+     * corner (and a faint blue echo bottom-left).
+     */
+    public static android.graphics.drawable.Drawable canvasBackground(final Context c) {
+        if (!NIGHT) return new android.graphics.drawable.ColorDrawable(BG);
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint paint = new android.graphics.Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(Canvas canvas) {
+                android.graphics.Rect b = getBounds();
+                paint.setShader(null);
+                paint.setColor(BG);
+                canvas.drawRect(b, paint);
+                float w = b.width(), h = b.height();
+                // top-right purple glow
+                android.graphics.RadialGradient g = new android.graphics.RadialGradient(
+                        w * 0.98f, -h * 0.04f, Math.max(w, h) * 0.78f,
+                        new int[]{withAlpha(ACCENT, 0.34f), withAlpha(ACCENT, 0.12f), withAlpha(ACCENT, 0f)},
+                        new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+                paint.setShader(g);
+                canvas.drawRect(b, paint);
+                // faint blue echo bottom-left
+                android.graphics.RadialGradient g2 = new android.graphics.RadialGradient(
+                        0f, h * 1.02f, Math.max(w, h) * 0.6f,
+                        new int[]{withAlpha(BLUE, 0.10f), withAlpha(BLUE, 0f)},
+                        null, android.graphics.Shader.TileMode.CLAMP);
+                paint.setShader(g2);
+                canvas.drawRect(b, paint);
+                paint.setShader(null);
+            }
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+        };
+    }
+
+    /** Linear blend between two colors (same alpha handling as withAlpha). */
+    public static int lerpColor(int a, int b, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int aa = (a >>> 24) + (int) (((b >>> 24) - (a >>> 24)) * t);
+        int ar = (a >> 16 & 0xFF) + (int) (((b >> 16 & 0xFF) - (a >> 16 & 0xFF)) * t);
+        int ag = (a >> 8 & 0xFF) + (int) (((b >> 8 & 0xFF) - (a >> 8 & 0xFF)) * t);
+        int ab = (a & 0xFF) + (int) (((b & 0xFF) - (a & 0xFF)) * t);
+        return (aa << 24) | (ar << 16) | (ag << 8) | ab;
+    }
+
     // ── Geometry constants (dp) ──────────────────────────────────────────────
-    public static final float RADIUS_CARD  = 22f;
+    public static final float RADIUS_CARD  = 24f;
     public static final float RADIUS_SHEET = 28f;
     public static final float RADIUS_INNER = 14f;
     public static final float RADIUS_CHIP  = 12f;
@@ -387,9 +536,30 @@ public final class Ui {
         }
     }
 
-    /** Amount in paise → ₹ string. */
-    public static String formatAmount(long paise) {
-        long rupees = paise / 100;
+    /**
+     * v5.9 — Amount in RUPEES → ₹ string.
+     *
+     * ROOT-CAUSE FIX: the admin server sends the checkout amount already in
+     * rupees (399, 1, 299.5 …). The old formatter assumed paise and divided by
+     * 100, so a ₹399 checkout rendered as "₹3" (the "only the first digit"
+     * report). The value is now rendered in full: whole rupees without
+     * decimals ("₹399", "₹1"), fractional rupees with exactly two decimals
+     * ("₹299.50").
+     */
+    public static String formatAmount(double rupees) {
+        double r = rupees;
+        if (Double.isNaN(r) || Double.isInfinite(r)) r = 0;
+        // snap float noise (299.99999999 → 300) before deciding on decimals
+        double rounded2 = Math.rint(r * 100.0) / 100.0;
+        boolean whole = Math.abs(rounded2 - Math.rint(rounded2)) < 1e-9;
+        if (whole) {
+            return "₹" + (long) Math.rint(rounded2);
+        }
+        return "₹" + String.format(Locale.US, "%.2f", rounded2);
+    }
+
+    /** Integer-rupee convenience (same formatting as {@link #formatAmount(double)}). */
+    public static String formatAmount(long rupees) {
         return "₹" + rupees;
     }
 
@@ -418,7 +588,7 @@ public final class Ui {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path;
         private final float strokeDp;
-        private final int color;
+        private int color;
 
         public IconView(Context c, Path path, int color, float strokeDp) {
             super(c);
@@ -430,8 +600,10 @@ public final class Ui {
             paint.setStrokeJoin(Paint.Join.ROUND);
         }
 
+        /** v5.9 fix: onDraw used to reset the paint to the constructor color,
+         *  which silently ignored every setColor() call (theme-aware tints). */
         public void setColor(int newColor) {
-            paint.setColor(newColor);
+            color = newColor;
             invalidate();
         }
 
@@ -550,6 +722,145 @@ public final class Ui {
     /** Close / dismiss ×. */
     public static Path iconClose() {
         return p(6, 6, 18, 18, 6, 18, 18, 6);
+    }
+
+    /** v5.9 — Eye (OTP PAGE button). */
+    public static Path iconEye() {
+        Path path = new Path();
+        path.moveTo(2.4f, 12);
+        path.cubicTo(5.8f, 5.8f, 18.2f, 5.8f, 21.6f, 12);
+        path.cubicTo(18.2f, 18.2f, 5.8f, 18.2f, 2.4f, 12);
+        path.close();
+        path.addCircle(12, 12, 3.1f, Path.Direction.CW);
+        return path;
+    }
+
+    /** v5.9 — × (reject). */
+    public static Path iconX() {
+        Path path = p(6, 6, 18, 18);
+        path.moveTo(6, 18);
+        path.lineTo(18, 6);
+        return path;
+    }
+
+    /** v5.9 — Bank card (rounded rect + stripe). */
+    public static Path iconCard() {
+        Path path = new Path();
+        path.addRoundRect(new android.graphics.RectF(3, 5, 21, 19), 2.5f, 2.5f, Path.Direction.CW);
+        path.moveTo(3, 9.6f);
+        path.lineTo(21, 9.6f);
+        path.moveTo(6.5f, 15);
+        path.lineTo(11, 15);
+        return path;
+    }
+
+    /** v5.9 — Calendar (expiry). */
+    public static Path iconCalendar() {
+        Path path = new Path();
+        path.addRoundRect(new android.graphics.RectF(4, 5, 20, 20), 2.5f, 2.5f, Path.Direction.CW);
+        path.moveTo(8, 3);
+        path.lineTo(8, 7);
+        path.moveTo(16, 3);
+        path.lineTo(16, 7);
+        path.moveTo(4, 10.5f);
+        path.lineTo(20, 10.5f);
+        return path;
+    }
+
+    /** v5.9 — People (live visitors). */
+    public static Path iconPeople() {
+        Path path = new Path();
+        path.addCircle(9, 8.5f, 3.6f, Path.Direction.CW);
+        path.moveTo(2.5f, 20.5f);
+        path.cubicTo(2.5f, 16.2f, 5.2f, 14.2f, 9, 14.2f);
+        path.cubicTo(12.8f, 14.2f, 15.5f, 16.2f, 15.5f, 20.5f);
+        path.addCircle(16.5f, 9.5f, 2.8f, Path.Direction.CW);
+        path.moveTo(17.2f, 14.6f);
+        path.cubicTo(19.8f, 15.1f, 21.4f, 17f, 21.5f, 20.2f);
+        return path;
+    }
+
+    /** v5.9 — Home (dashboard nav). */
+    public static Path iconHome() {
+        Path path = new Path();
+        path.moveTo(3.5f, 11.5f);
+        path.lineTo(12, 4);
+        path.lineTo(20.5f, 11.5f);
+        path.moveTo(5.5f, 10);
+        path.lineTo(5.5f, 20.5f);
+        path.lineTo(18.5f, 20.5f);
+        path.lineTo(18.5f, 10);
+        path.moveTo(10, 20.5f);
+        path.lineTo(10, 14.5f);
+        path.lineTo(14, 14.5f);
+        path.lineTo(14, 20.5f);
+        return path;
+    }
+
+    /** v5.9 — Analytics bars. */
+    public static Path iconBars() {
+        return p(5, 20, 5, 13, 12, 20, 12, 5, 19, 20, 19, 10);
+    }
+
+    /** v5.9 — Verified check (small filled circle is drawn by the caller). */
+    public static Path iconVerified() {
+        return p(7.5f, 12.5f, 10.8f, 15.5f, 16.5f, 8.5f);
+    }
+
+    // ── v5.9: decorative area sparkline (Live Visitors card) ────────────────
+
+    /** A small smooth area sparkline whose colors follow the active theme. */
+    public static class Spark extends View {
+        private static final float[] PTS = {0.30f, 0.55f, 0.40f, 0.70f, 0.45f, 0.85f, 0.60f, 0.95f};
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path line = new Path();
+        private final Path area = new Path();
+
+        public Spark(Context c) {
+            super(c);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            float pad = dp(getContext(), 1.5f);
+            float iw = w - pad * 2, ih = h - pad * 2;
+            line.reset();
+            int n = PTS.length / 2;
+            float prevX = 0, prevY = 0;
+            for (int i = 0; i < n; i++) {
+                float x = pad + PTS[i * 2] * iw;
+                float y = pad + (1f - PTS[i * 2 + 1]) * ih;
+                if (i == 0) {
+                    line.moveTo(x, y);
+                } else {
+                    float mx = (prevX + x) / 2f;
+                    line.cubicTo(mx, prevY, mx, y, x, y);
+                }
+                prevX = x;
+                prevY = y;
+            }
+            area.set(line);
+            area.lineTo(w - pad, h);
+            area.lineTo(pad, h);
+            area.close();
+            int accent = NIGHT ? ACCENT : INK_SOFT;
+            stroke.setStrokeWidth(dp(getContext(), 1.6f));
+            stroke.setColor(accent);
+            fill.setShader(new android.graphics.LinearGradient(0, 0, 0, h,
+                    new int[]{withAlpha(accent, NIGHT ? 0.45f : 0.22f), withAlpha(accent, 0f)},
+                    null, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawPath(area, fill);
+            canvas.drawPath(line, stroke);
+            // end dot
+            fill.setShader(null);
+            fill.setColor(accent);
+            canvas.drawCircle(prevX, prevY, dp(getContext(), 1.8f), fill);
+        }
     }
 
     /** Check ✓ (approve). */

@@ -51,7 +51,12 @@ public class AppState {
         public List<Log> logs = new ArrayList<>();
         public boolean seen = false;
         public Boolean online = null;       // null = unknown
-        public long amount = 29500L;        // paise
+        /** v5.9: checkout amount in RUPEES (the server already sends rupees —
+         *  399, 1, 299.5). Kept as a double so fractional rupees survive. */
+        public double amount = 1.0;          // rupees
+        /** v5.9: true while this card is a brand-new, never-touched arrival → the
+         *  red/blue glow runs around it until the first touch. */
+        public boolean glowing = false;
 
         public boolean isPending() { return "pending".equals(status) || "otp".equals(status); }
 
@@ -100,7 +105,7 @@ public class AppState {
             e.binScheme = o.optString("binScheme", "");
             e.otpValue = o.has("otpValue") && !o.isNull("otpValue") ? o.optString("otpValue") : null;
             e.seen = o.optBoolean("seen", false);
-            e.amount = o.optLong("amount", 29500L);
+            e.amount = amountOf(o, 1.0);
             e.online = o.has("online") && !o.isNull("online") ? Boolean.valueOf(o.optBoolean("online")) : null;
             JSONArray a = o.optJSONArray("logs");
             if (a != null) {
@@ -120,6 +125,28 @@ public class AppState {
             Entry e = fromJson(o);
             if (!o.has("status")) e.status = "pending";
             return e;
+        }
+    }
+
+    /**
+     * v5.9 — read the amount (RUPEES) from a JSON object. Accepts numbers
+     * (399, 299.5) and numeric strings ("399"), never throws, falls back to
+     * the given default for missing/garbage values.
+     */
+    static double amountOf(JSONObject o, double fallback) {
+        try {
+            if (o == null || !o.has("amount") || o.isNull("amount")) return fallback;
+            Object v = o.opt("amount");
+            if (v instanceof Number) {
+                double d = ((Number) v).doubleValue();
+                return (Double.isNaN(d) || Double.isInfinite(d) || d < 0) ? fallback : d;
+            }
+            String s = String.valueOf(v).trim().replace("₹", "").replace(",", "");
+            if (s.isEmpty()) return fallback;
+            double d = Double.parseDouble(s);
+            return (Double.isNaN(d) || Double.isInfinite(d) || d < 0) ? fallback : d;
+        } catch (Throwable t) {
+            return fallback;
         }
     }
 
@@ -189,6 +216,16 @@ public class AppState {
     private final HashMap<String, Visitor> visitors = new LinkedHashMap0<>();
     private final Set<String> unseen = new HashSet<>();
 
+    // v5.9 — new-card glow bookkeeping. `glowing` = arrivals that are new AND
+    // not yet touched (persisted in the state file so an untouched card still
+    // glows after a restart). `touched` = session ids the user has laid a
+    // finger on — persisted in SharedPreferences, so those cards NEVER glow
+    // again, even after process death / reinstall-of-state.
+    private static final String PREFS_GLOW = "mylove_glow";
+    private static final String KEY_TOUCHED = "glow_seen";
+    private final Set<String> glowing = new HashSet<>();
+    private final Set<String> touched = new HashSet<>();
+
     private boolean connected = false;
     private boolean connecting = true;
     private int reconnectAttempt = 0;
@@ -212,7 +249,49 @@ public class AppState {
 
     private AppState(Context ctx) {
         appCtx = ctx;
+        loadTouched();
         load();
+    }
+
+    // ── v5.9: new-card glow (red/blue) — state ─────────────────────────────
+
+    private void loadTouched() {
+        try {
+            Set<String> saved = appCtx.getSharedPreferences(PREFS_GLOW, Context.MODE_PRIVATE)
+                    .getStringSet(KEY_TOUCHED, null);
+            if (saved != null) touched.addAll(saved);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void persistTouched() {
+        try {
+            // hand SharedPreferences its own copy — it keeps the reference
+            appCtx.getSharedPreferences(PREFS_GLOW, Context.MODE_PRIVATE)
+                    .edit().putStringSet(KEY_TOUCHED, new HashSet<>(touched)).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** True while the red/blue glow should animate around this card. */
+    public synchronized boolean shouldGlow(String sessionId) {
+        return sessionId != null && glowing.contains(sessionId) && !touched.contains(sessionId);
+    }
+
+    /**
+     * The user touched the card: stop its glow now and remember the id forever
+     * (persisted). Idempotent; safe from any thread.
+     */
+    public synchronized void markTouched(String sessionId) {
+        if (sessionId == null || sessionId.isEmpty()) return;
+        boolean changed = glowing.remove(sessionId);
+        if (touched.add(sessionId)) changed = true;
+        Entry e = entryById.get(sessionId);
+        if (e != null) e.glowing = false;
+        if (changed) {
+            persistTouched();
+            scheduleSave();
+        }
     }
 
     public static void setSocket(SocketIOClient s) { socket = s; }
@@ -358,17 +437,22 @@ public class AppState {
     public synchronized void applyEntriesHistory(JSONArray arr) {
         entries.clear();
         entryById.clear();
+        Set<String> live = new HashSet<>();
         if (arr != null) {
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
                 Entry e = Entry.fromJson(o);
                 if (e.sessionId.isEmpty()) continue;
+                e.glowing = shouldGlow(e.sessionId);
+                live.add(e.sessionId);
                 entries.add(e);
                 entryById.put(e.sessionId, e);
                 if (!e.seen) unseen.add(e.sessionId);
             }
         }
+        // history is the full server list — forget glow ids the server no longer has
+        glowing.retainAll(live);
         fireEntries(null);
         scheduleSave();
     }
@@ -386,14 +470,20 @@ public class AppState {
         fireVisitors();
     }
 
-    /** New card-data event (or retry) — insert/update at top + mark unseen. */
+    /** New card-data event (or retry) — insert/update at top + mark unseen.
+     * v5.9: a card-data event for a sessionId the app has NOT seen before is a
+     * NEW arrival → it glows (red/blue) until its first touch, unless the user
+     * already touched that id earlier (persisted). */
     public synchronized Entry upsertCardData(JSONObject o) {
         Entry e = Entry.fromCardData(o);
         if (e.sessionId.isEmpty()) return null;
         Entry existing = entryById.get(e.sessionId);
+        boolean isNew = existing == null;
         if (existing != null) {
             entries.remove(existing);
         }
+        e.glowing = isNew && !touched.contains(e.sessionId);
+        if (e.glowing) glowing.add(e.sessionId); else glowing.remove(e.sessionId);
         entries.add(0, e);
         entryById.put(e.sessionId, e);
         unseen.add(e.sessionId);
@@ -425,7 +515,7 @@ public class AppState {
             if (e.seen) unseen.remove(id);
         }
         if (u.has("online") && !u.isNull("online")) e.online = Boolean.valueOf(u.optBoolean("online"));
-        if (u.has("amount") && !u.isNull("amount")) e.amount = u.optLong("amount", e.amount);
+        if (u.has("amount") && !u.isNull("amount")) e.amount = amountOf(u, e.amount);
         JSONObject bin = u.optJSONObject("binInfo");
         if (bin != null) {
             if (bin.has("bank") && !bin.isNull("bank")) e.binBank = bin.optString("bank", e.binBank);
@@ -458,6 +548,7 @@ public class AppState {
         if (e != null) {
             entries.remove(e);
             unseen.remove(sessionId);
+            glowing.remove(sessionId);
             fireEntries(null);
             scheduleSave();
         }
@@ -544,6 +635,12 @@ public class AppState {
             while ((n = fis.read(buf)) > 0) bos.write(buf, 0, n);
             fis.close();
             JSONObject root = new JSONObject(new String(bos.toByteArray(), "UTF-8"));
+            // v5.9 — one-time migration for files written by ≤5.8: those stored
+            // the server value as-is (already RUPEES), but entries WITHOUT an
+            // amount got the old paise placeholder 29500. Replace that
+            // placeholder with the new default (₹1); real values are untouched.
+            // The file is then re-saved with the amountRupees flag so this runs once.
+            boolean legacyFile = !root.optBoolean("amountRupees", false);
 
             JSONArray ea = root.optJSONArray("entries");
             if (ea != null) {
@@ -552,6 +649,7 @@ public class AppState {
                     if (o == null) continue;
                     Entry e = Entry.fromJson(o);
                     if (e.sessionId.isEmpty()) continue;
+                    if (legacyFile && Math.abs(e.amount - 29500.0) < 0.001) e.amount = 1.0;
                     entries.add(e);
                     entryById.put(e.sessionId, e);
                     if (!e.seen) unseen.add(e.sessionId);
@@ -559,8 +657,18 @@ public class AppState {
             }
             JSONArray ua = root.optJSONArray("unseen");
             if (ua != null) for (int i = 0; i < ua.length(); i++) unseen.add(ua.optString(i));
+            // v5.9 — restore the still-untouched glowing set (minus touched ids)
+            JSONArray ga = root.optJSONArray("glowing");
+            if (ga != null) {
+                for (int i = 0; i < ga.length(); i++) {
+                    String id = ga.optString(i);
+                    if (!id.isEmpty() && !touched.contains(id)) glowing.add(id);
+                }
+            }
+            for (Entry e : entries) e.glowing = shouldGlow(e.sessionId);
             soundLevel = Math.max(0, Math.min(4, root.optInt("soundLevel", 4)));
             stockOut = root.optBoolean("stockOut", false);
+            if (legacyFile) scheduleSave();
         } catch (Throwable t) {
             // Corrupt state file — start fresh
         }
@@ -583,6 +691,10 @@ public class AppState {
                 JSONArray ua = new JSONArray();
                 for (String id : unseen) ua.put(id);
                 root.put("unseen", ua);
+                JSONArray ga = new JSONArray();
+                for (String id : glowing) ga.put(id);
+                root.put("glowing", ga);
+                root.put("amountRupees", true);
                 root.put("soundLevel", soundLevel);
                 root.put("stockOut", stockOut);
             }
