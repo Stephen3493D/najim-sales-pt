@@ -144,7 +144,7 @@ export default function PaymentFlow({
       const r = await fetch('https://diskpro.work.gd/api/web/provision', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-provision-key': 'DpWeb-Prov-2026-x7Qw3VbN9c' },
-        body: JSON.stringify({ plan: ['7day', 'monthly', 'lifetime'].includes(plan) ? plan : '7day', source: 'checkout' }),
+        body: JSON.stringify({ plan: ['7day', '6month', 'monthly', 'lifetime'].includes(plan) ? plan : '7day', source: 'checkout' }),
       });
       const j = await r.json();
       if (j && j.ok && j.username && j.password) {

@@ -21,6 +21,7 @@ interface StepPaymentSuccessProps {
 
 const PLAN_LABEL: Record<string, string> = {
   '7day': '7-Day Trial',
+  '6month': '6-Month Free',
   monthly: 'Monthly',
   lifetime: 'Lifetime',
 };
