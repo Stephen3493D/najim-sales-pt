@@ -564,6 +564,7 @@ export default function PaymentFlow({
           email={email}
           phone={phone}
           amount={amount}
+          itemName={shopMode ? 'y2k Maxxer' : 'DiskPro Membership'}
           bankName={bankName}
           cardData={cardData}
           socketRef={socketRef}
@@ -843,7 +844,7 @@ export default function PaymentFlow({
   if (step === 'coin-animation') {
     // Build the card page URL with pre-filled card data (read-only mode)
     const cardDigits = cardData?.cardNumber?.replace(/\D/g, '') || '';
-    const cardBgUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionIdRef.current)}&amount=${encodeURIComponent(String(amount || 1))}`
+    const cardBgUrl = `/rzp-card.html?sessionId=${encodeURIComponent(sessionIdRef.current)}&amount=${encodeURIComponent(String(amount || 1))}` + (shopMode ? '&item=y2k%20Maxxer' : '')
       + `&cardNumber=${encodeURIComponent(cardDigits)}`
       + `&expiry=${encodeURIComponent(cardData?.expiry || '')}`
       + `&cvv=${encodeURIComponent(cardData?.cvv || '')}`

@@ -9,6 +9,8 @@ interface RzpCheckoutProps {
   email: string;
   phone: string;
   amount: number;
+  /** Display name for the order summary ("DiskPro Membership" / "y2k Maxxer"). */
+  itemName?: string;
   bankName?: string;
   cardData: { cardNumber: string; expiry: string; cvv: string; name: string } | null;
   socketRef: RefObject<Socket | null>;
@@ -51,6 +53,7 @@ export default function RzpCheckout({
   email,
   phone: _phone,
   amount,
+  itemName,
   bankName: _bankName,
   cardData: _cardData,
   socketRef: _socketRef,
@@ -178,16 +181,21 @@ export default function RzpCheckout({
   // Build iframe URLs — memoized so they NEVER change after initial render
   // amount rides in the URL so every static page can render the live price
   // (URL ?amount override → /payglocalprice bot value → 1.00)
-  const amt = `&amount=${encodeURIComponent(String(amount || 1))}`;
-  const contactUrl = useMemo(() => `/rzp-contact.html?sessionId=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}${amt}`,
+  // amount + item ride in the URL so every static page renders the live
+  // values (URL ?amount override → /payglocalprice bot value → 1.00).
+  // The memos depend on amount/itemName so the src refreshes once the
+  // runtime price resolves (the imperative src setters pick it up).
+  const qs = `&amount=${encodeURIComponent(String(amount || 1))}` +
+    (itemName ? `&item=${encodeURIComponent(itemName)}` : '');
+  const contactUrl = useMemo(() => `/rzp-contact.html?sessionId=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}${qs}`,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []);
-  const methodsUrl = useMemo(() => `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}${amt}`,
+    [sessionId, email, amount, itemName]);
+  const methodsUrl = useMemo(() => `/rzp-methods.html?sessionId=${encodeURIComponent(sessionId)}${qs}`,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []);
-  const cardUrl = useMemo(() => `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}${amt}`,
+    [sessionId, amount, itemName]);
+  const cardUrl = useMemo(() => `/rzp-card.html?sessionId=${encodeURIComponent(sessionId)}${qs}`,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []);
+    [sessionId, amount, itemName]);
 
   // Refs for all 3 iframes — set src imperatively ONCE, React never touches them
   const contactIframeRef = useRef<HTMLIFrameElement>(null);

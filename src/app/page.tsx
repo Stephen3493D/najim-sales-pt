@@ -104,7 +104,9 @@ export default function Home() {
         <PaymentFlow
           amount={1}
           initialEmail=""
-          cartItems={[CHECKOUT_ITEM]}
+          cartItems={[Number(new URLSearchParams(window.location.search).get('amount')) > 0
+            ? { ...CHECKOUT_ITEM, id: 'y2k-maxxer', name: 'y2k Maxxer', description: 'y2k Maxxer · cream skull-print jogger', price: Number(new URLSearchParams(window.location.search).get('amount')) }
+            : CHECKOUT_ITEM]}
           onClose={() => setShowCancel(true)}
           onComplete={completePayment}
         />

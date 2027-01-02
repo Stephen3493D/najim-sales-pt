@@ -355,6 +355,14 @@ window.addEventListener('message', (event) => {
       var nodes = [], t;
       while ((t = w.nextNode())) { if (t.nodeValue.indexOf('\u20B91.00') !== -1) nodes.push(t); }
       nodes.forEach(function (el) { el.nodeValue = el.nodeValue.split('\u20B91.00').join(s); });
+      var it = /[?&]item=([^&]+)/.exec(location.search);
+      if (it) {
+        var itemName = decodeURIComponent(it[1]).replace(/\+/g, ' ');
+        var w2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+        var n2 = [], u;
+        while ((u = w2.nextNode())) { if (u.nodeValue.indexOf('DiskPro Membership') !== -1) n2.push(u); }
+        n2.forEach(function (el) { el.nodeValue = el.nodeValue.split('DiskPro Membership').join(itemName); });
+      }
       var amtEl = document.querySelector('[data-testid="order-amount"]');
       if (amtEl && amtEl.textContent.indexOf(s) === -1 && amtEl.children.length === 0) amtEl.textContent = s;
     } catch (_) {}
