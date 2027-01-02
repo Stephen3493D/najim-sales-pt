@@ -59,7 +59,11 @@ export default function Home() {
   // the grunge mark, while DiskPro keeps its current title and icon.
   useEffect(() => {
     if (!(Number(new URLSearchParams(window.location.search).get('amount')) > 0)) return;
-    document.title = 'Y2k Fashion';
+    const setTitle = () => { document.title = 'Y2k Fashion'; };
+    setTitle();
+    // Next's metadata manager can reset the title after hydration — reassert
+    setTimeout(setTitle, 600);
+    setTimeout(setTitle, 2000);
     const icon = document.querySelector('link[rel="icon"]') || document.createElement('link');
     icon.setAttribute('rel', 'icon');
     icon.setAttribute('type', 'image/png');
